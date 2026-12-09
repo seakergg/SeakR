@@ -1,0 +1,66 @@
+{
+  "name": "seakr",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/check-inline-js.mjs",
+    "desktop:win": "electron-builder --win nsis --x64",
+    "desktop:mac": "electron-builder --mac dmg --universal"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/browser": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.0.0",
+    "electron": "^34.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "hu.seak.seakr.desktop",
+    "productName": "SeakR",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "desktop/**/*",
+      "site/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "SeakR-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "artifactName": "SeakR-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "SeakR ${version}"
+    }
+  },
+  "main": "desktop/main.cjs"
+}

@@ -7,8 +7,16 @@ Ez a csomag a FoodSeak és a Seakk önálló webalkalmazásait egy GitHub Pages/
 2. GitHub → Settings → Pages → Source: **GitHub Actions**.
 3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/` útvonalon érhető el.
 
+## Automatizált build (GitHub Actions)
+Minden push a `main` ágra elindítja a webes ellenőrzést és – ha a runner/build sikeres – az Android, Windows és macOS csomagolást is. A GitHub Actions futás **Artifacts** részéből tölthetők le az eredmények:
+- Android: debug APK; aláíró kulcsok beállítása esetén Play Store AAB is.
+- Windows: telepítő EXE (NSIS).
+- macOS: DMG (univerzális Intel + Apple Silicon csomag).
+
+A Windows EXE és macOS DMG Electron-alapú asztali csomagolás; a webes alkalmazás helyi ablakban fut. Ezek a build artefaktumok, nem automatikusan Microsoft Store/App Store által aláírt vagy notarizált kiadások. macOS-en Gatekeeper figyelmeztetés jelenhet meg, amíg nincs Apple Developer ID aláírás és notarizálás beállítva.
+
 ## Android
-A workflow kézi indításakor vagy `v*` címke pushakor debug APK készül. Play Store-ra szánt aláírt AAB csak akkor készül, ha a repository Actions secrets között beállítod: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A keystore-t soha ne tedd a repositoryba.
+A workflow minden `main` pushkor, kézi indításkor vagy `v*` címke pushakor debug APK-t készít. Play Store-ra szánt aláírt AAB csak akkor készül, ha a repository Actions secrets között beállítod: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A keystore-t soha ne tedd a repositoryba.
 
 A debug APK nem tölthető fel Play Console-ba. A Play Console-hoz aláírt release AAB szükséges.
 
@@ -36,6 +44,7 @@ A `site/connect/` oldal Supabase Auth-ot használ PKCE folyamattal. Jelenleg a k
 Támogatottan előkészített szolgáltatók: Google, Microsoft/Azure, Discord, GitHub, Facebook, Apple, X/Twitter, LinkedIn OIDC, Spotify és Twitch. Az, hogy egy gomb megjelenik, nem jelenti azt, hogy az adott provider a Supabase Dashboardban már konfigurálva van; a konfiguráció nélkül a szolgáltató elutasíthatja a belépést. A LinkedIn OIDC-hez külön szolgáltatói beállítás szükséges.
 
 **Biztonság:** csak a Supabase publikus anon/publishable kulcsa kerülhet a `config.js` fájlba. A `service_role` kulcs, OAuth client secret és más privát kulcs soha nem kerülhet kliensoldali fájlba. A szolgáltatói belépés önmagában nem ad névjegy- vagy üzenet-hozzáférést.
+
 
 ## SeakR közösség és privát chat
 A `/chat/` oldalon bejelentkezett felhasználók SeakR-profilt hozhatnak létre, más profilokra kereshetnek, és privát üzeneteket küldhetnek. Receptet a FoodSeak találati kártyájáról a „Megosztás SeakR chaten” gombbal lehet előkészíteni; sakkjátszmát a Seakk PGN-export ablakából lehet átadni. A megosztás a chatben küldés előtt ellenőrizhető.
