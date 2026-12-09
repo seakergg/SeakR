@@ -24,6 +24,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      # Give GitHub's artifact API a moment to index the uploaded Pages artifact.
+      - name: Wait for Pages artifact indexing
+        run: sleep 10
       - id: deployment
         uses: actions/deploy-pages@v4
   android:
