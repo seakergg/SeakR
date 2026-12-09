@@ -24,15 +24,10 @@ const cfg=window.SEAK_AUTH_CONFIG||{};
 const $=id=>document.getElementById(id);
 const providers=[
  {id:'google',name:'Google',hint:'Google-fiók',icon:'G'},
- {id:'azure',name:'Microsoft',hint:'Microsoft / Outlook / Entra ID',icon:'M'},
- {id:'discord',name:'Discord',hint:'Discord-profil',icon:'D'},
  {id:'github',name:'GitHub',hint:'GitHub-fiók',icon:'GH'},
- {id:'facebook',name:'Facebook',hint:'Meta-fiók',icon:'f'},
- {id:'apple',name:'Apple',hint:'Apple ID',icon:'A'},
- {id:'twitter',name:'X',hint:'X / Twitter',icon:'X'},
- {id:'linkedin_oidc',name:'LinkedIn',hint:'OIDC-szolgáltatóként konfigurálandó',icon:'in'},
- {id:'spotify',name:'Spotify',hint:'Spotify-profil',icon:'S'},
- {id:'twitch',name:'Twitch',hint:'Twitch-profil',icon:'T'}
+ {id:'discord',name:'Discord',hint:'Discord-profil',icon:'D'},
+ {id:'azure',name:'Microsoft',hint:'Microsoft / Outlook / Entra ID',icon:'M'},
+ {id:'apple',name:'Apple',hint:'Apple ID',icon:'A'}
 ];
 let supabase=null,session=null;
 const configured=typeof cfg.supabaseUrl==='string'&&cfg.supabaseUrl.startsWith('https://')&&typeof cfg.supabaseAnonKey==='string'&&cfg.supabaseAnonKey.length>10;
@@ -42,7 +37,7 @@ function setConfiguredState(){ $('refreshBtn').disabled=!configured; for(const b
 async function refresh(){if(!supabase)return;const {data,error}=await supabase.auth.getSession();if(error){msg(error.message,'error');return}session=data.session;renderAccount();await renderIdentities()}
 function renderAccount(){const user=session?.user;if(user){$('accountText').textContent=user.email||user.phone||user.id;$('accountBadge').textContent='Bejelentkezve';$('accountBadge').className='status ok';$('logoutBtn').classList.remove('hidden')}else{$('accountText').textContent='Jelentkezz be egy szolgáltatóval.';$('accountBadge').textContent='Nincs bejelentkezve';$('accountBadge').className='status';$('logoutBtn').classList.add('hidden');$('identitiesCard').classList.add('hidden')}}
 async function renderIdentities(){if(!session)return;const {data,error}=await supabase.auth.getUserIdentities();if(error){msg('Az azonosítók lekérése nem sikerült: '+error.message,'error');return}const ids=data?.identities||[];$('identities').innerHTML='';$('identityCount').textContent=ids.length+' db';$('identitiesCard').classList.remove('hidden');for(const identity of ids){const row=document.createElement('div');row.className='identity';const info=document.createElement('div');const name=document.createElement('b');name.textContent=identity.provider||'Ismeretlen szolgáltató';const detail=document.createElement('small');detail.textContent=identity.identity_data?.email||identity.identity_data?.preferred_username||identity.id;info.append(name,detail);const unlink=document.createElement('button');unlink.className='danger';unlink.textContent='Leválasztás';unlink.disabled=ids.length<2;unlink.addEventListener('click',()=>unlinkIdentity(identity));row.append(info,unlink);$('identities').append(row)}}
-async function oauth(provider,action){if(!supabase)return;if(action==='link'&&!session){msg('Előbb jelentkezz be, utána tudsz új szolgáltatói fiókot kapcsolni.','error');return}msg(action==='link'?'Kapcsolódás indítása…':'Bejelentkezés indítása…');const redirectTo=cfg.redirectUrl||location.href.split('#')[0].split('?')[0];const options={redirectTo,skipBrowserRedirect:false};if(provider==='azure')options.scopes='openid email profile';const result=action==='link'?await supabase.auth.linkIdentity({provider,options}):await supabase.auth.signInWithOAuth({provider,options});if(result.error)msg(result.error.message,'error')}
+async function oauth(provider,action){if(!supabase)return;if(action==='link'&&!session){msg('Előbb jelentkezz be, utána tudsz új szolgáltatói fiókot kapcsolni.','error');return}msg(action==='link'?'Kapcsolódás indítása…':'Bejelentkezés indítása…');const redirectTo=cfg.redirectUrl||location.href.split('#')[0].split('?')[0];const options={redirectTo,skipBrowserRedirect:false};if(provider==='azure')options.scopes='openid email';const result=action==='link'?await supabase.auth.linkIdentity({provider,options}):await supabase.auth.signInWithOAuth({provider,options});if(result.error)msg(result.error.message,'error')}
 async function unlinkIdentity(identity){if(!supabase)return;const {data,error}=await supabase.auth.getUserIdentities();if(error){msg(error.message,'error');return}if((data?.identities||[]).length<2){msg('Legalább két bejelentkezési módnak meg kell maradnia.','error');return}if(!confirm('Biztosan leválasztod ezt a szolgáltatói azonosítót: '+identity.provider+'?'))return;const {error:unlinkError}=await supabase.auth.unlinkIdentity(identity);if(unlinkError)msg(unlinkError.message,'error');else{msg('A szolgáltatói azonosító leválasztva.','success');await renderIdentities()}}
 renderProviders();setConfiguredState();
 $('providers').addEventListener('click',e=>{const b=e.target.closest('button[data-provider]');if(b&&!b.disabled)oauth(b.dataset.provider,b.dataset.action)});
