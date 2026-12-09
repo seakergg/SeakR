@@ -1,0 +1,45 @@
+# SeakR – FoodSeak + Seakk
+
+Ez a csomag a FoodSeak és a Seakk önálló webalkalmazásait egy GitHub Pages/PWA és Capacitor Android projektbe csomagolja. Az eredeti Seakk repositoryt nem módosítja.
+
+## GitHub Pages
+1. A csomag tartalmát töltsd fel egy saját repository `main` ágára.
+2. GitHub → Settings → Pages → Source: **GitHub Actions**.
+3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/` útvonalon érhető el.
+
+## Android
+A workflow kézi indításakor vagy `v*` címke pushakor debug APK készül. Play Store-ra szánt aláírt AAB csak akkor készül, ha a repository Actions secrets között beállítod: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A keystore-t soha ne tedd a repositoryba.
+
+A debug APK nem tölthető fel Play Console-ba. A Play Console-hoz aláírt release AAB szükséges.
+
+## Seakk és OAuth
+A Seakk HTML/JS kódja és a Lichess PKCE-folyamata a `site/seakk/` alatt marad. Androidon a `hu.seakk.app://oauth` (a Seakk saját Lichess-visszatérése; a SeakR Android-csomagazonosító ettől különbözik) visszatérő URI-t a manifest deep link kezeli. A webes OAuth redirect a Seakk aloldal URL-jét használja.
+
+A SeakR fiókközpont oldalon a jövőbeli szolgáltatók és az integrációs állapotok láthatók. A csomag jelenleg nem állítja, hogy Google/Microsoft/Discord/Meta/X/Viber/ChatGPT/Claude OAuth már működik: ezekhez külön szolgáltatói app-regisztráció, engedélyezett scope-ok, és ahol szükséges, biztonságos szerveroldali tokenkezelés kell. A Lichess a Seakk meglévő OAuth-integrációját használja.
+
+## Google keresés FoodSeakben
+A FoodSeak keresési panelje a Google iframe-módját próbálja használni (`igu=1`), ezért nem nyit szándékosan új böngészőlapot. A Google bármikor korlátozhatja a beágyazott megjelenítést; ha ez történik, a panelben hiba/üres tartalom jelenhet meg, de a FoodSeak nem navigál el. Stabil, saját találati listához Google Programmable Search Engine konfiguráció vagy más engedélyezett keresési API és szerveroldali köztes réteg szükséges.
+
+## Ellenőrzés
+`node scripts/check-inline-js.mjs` ellenőrzi a két fő HTML inline JavaScript szintaxisát. A tényleges Android buildet a GitHub Actions végzi; a csomag átadása önmagában még nem jelent sikeres Play Store buildet.
+
+## SeakR fiókközpont – valódi OAuth beállítása
+A `site/connect/` oldal Supabase Auth-ot használ PKCE folyamattal. Jelenleg a kliensoldali kezelő elkészült: szolgáltatói belépés, meglévő Seak-fiókhoz kapcsolás, kapcsolt azonosítók megjelenítése és leválasztása.
+
+1. A Supabase projekt URL-je és publikus kulcsa már be van állítva a `site/connect/config.js` fájlban. Nyisd meg az Authentication beállításokat.
+2. A `site/connect/config.js` fájlban már szerepel a SeakR Supabase projekt URL-je és a publikus publishable kulcs. A `redirectUrl` üresen hagyható; ilyenkor az aktuális SeakR fiókközpont URL-je lesz használva.
+3. Az Authentication → URL Configuration résznél állítsd be a Site URL-t, és add hozzá az engedélyezett Redirect URLs listához a SeakR fiókközpont teljes URL-jét, például `https://SAJAT-OLDALAD/connect/`.
+4. A kívánt szolgáltatókhoz hozz létre OAuth alkalmazást a szolgáltató fejlesztői felületén. A szolgáltató által kért callback/redirect URI a Supabase projekt callback címe: `https://<project-ref>.supabase.co/auth/v1/callback` (a pontos értéket a Supabase Dashboard mutatja).
+5. A szolgáltatói Client ID és Client Secret értékeket a Supabase Dashboard megfelelő provider beállításába másold, ne a weboldal kódjába.
+6. Fiók-összekapcsoláshoz engedélyezd a Supabase Authentication identity linking funkcióját. A kézi összekapcsolás a Supabase dokumentációja szerint béta funkció lehet.
+
+Támogatottan előkészített szolgáltatók: Google, Microsoft/Azure, Discord, GitHub, Facebook, Apple, X/Twitter, LinkedIn OIDC, Spotify és Twitch. Az, hogy egy gomb megjelenik, nem jelenti azt, hogy az adott provider a Supabase Dashboardban már konfigurálva van; a konfiguráció nélkül a szolgáltató elutasíthatja a belépést. A LinkedIn OIDC-hez külön szolgáltatói beállítás szükséges.
+
+**Biztonság:** csak a Supabase publikus anon/publishable kulcsa kerülhet a `config.js` fájlba. A `service_role` kulcs, OAuth client secret és más privát kulcs soha nem kerülhet kliensoldali fájlba. A szolgáltatói belépés önmagában nem ad névjegy- vagy üzenet-hozzáférést.
+
+## SeakR közösség és privát chat
+A `/chat/` oldalon bejelentkezett felhasználók SeakR-profilt hozhatnak létre, más profilokra kereshetnek, és privát üzeneteket küldhetnek. Receptet a FoodSeak találati kártyájáról a „Megosztás SeakR chaten” gombbal lehet előkészíteni; sakkjátszmát a Seakk PGN-export ablakából lehet átadni. A megosztás a chatben küldés előtt ellenőrizhető.
+
+**Adatbázis telepítése:** a `supabase/migrations/202612090001_seakr_profiles_chat.sql` teljes tartalmát futtasd le a Supabase Dashboard → SQL Editor felületén. Ez létrehozza a profil- és üzenettáblákat, az RLS-szabályokat és az új felhasználók profil-triggerét, valamint a már meglévő fiókok profiljait is feltölti. A profilok csak bejelentkezett felhasználók számára láthatók; az üzeneteket kizárólag a feladó és a címzett olvashatja.
+
+A chathez a felhasználóknak ugyanabba a Supabase Auth projektbe kell belépniük. A chat 5 másodpercenként frissíti a megnyitott beszélgetést; a Supabase Realtime külön engedélyezése nem szükséges. A megosztott PGN és receptleírás az üzenet JSON-adatában tárolódik.
