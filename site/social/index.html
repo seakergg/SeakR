@@ -35,11 +35,14 @@ function avatarMarkup(p,large){const cls='avatar'+(large?' large':'');return p.a
 function profileButton(p){return '<button type="button" class="profile-link" data-profile="'+esc(p.id)+'">'+avatarMarkup(p,false)+'<span><b>'+esc(p.display_name)+'</b><span class="handle" style="display:block">@'+esc(p.username)+'</span></span></button>'}
 function stamp(v){return new Date(v).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 async function loadNotifications(){
- const {data,error}=await db.from('seakr_notifications').select('id,actor_id,kind,post_id,created_at,read_at').order('created_at',{ascending:false}).limit(30);
+ const {data,error}=await db.from('seakr_notifications').select('id,actor_id,kind,post_id,community_id,created_at,read_at').order('created_at',{ascending:false}).limit(40);
  if(error){$('unreadCount').textContent='';$('notifications').innerHTML='<div class="small">Az értesítések most nem érhetők el.</div>';return}
  notifications=data||[];
  const ids=[...new Set(notifications.map(n=>n.actor_id))].filter(id=>!profiles.has(id));
  if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
+ const communityIds=[...new Set(notifications.map(n=>n.community_id).filter(Boolean))];
+ const communityNames=new Map();
+ if(communityIds.length){const {data:cs}=await db.from('seakr_communities').select('id,name,slug').in('id',communityIds);for(const c of cs||[])communityNames.set(c.id,c.name)}
  const unread=notifications.filter(n=>!n.read_at).length;
  $('unreadCount').textContent=unread?'· '+unread+' új':'';
  $('toggleNotifications').textContent=notificationsOpen?'Elrejtés':'Megnyitás';
@@ -48,9 +51,12 @@ async function loadNotifications(){
  if(!notifications.length){$('notifications').innerHTML='<div class="small" style="padding:10px">Még nincsenek értesítéseid.</div>';return}
  for(const n of notifications){
   const who=profile(n.actor_id);
-  const action=n.kind==='follow'?'követni kezdett.':n.kind==='reaction'?'kedvelte az egyik bejegyzésedet.':'hozzászólt az egyik bejegyzésedhez.';
+  const actions={follow:'követni kezdett.',reaction:'kedvelte az egyik bejegyzésedet.',comment:'hozzászólt az egyik bejegyzésedhez.',community_invite:'meghívott egy közösségbe.',community_invite_accepted:'elfogadta a közösségi meghívásodat.',community_invite_declined:'elutasította a közösségi meghívásodat.',community_role:'módosította a közösségi szerepkörödet.'};
+  const action=actions[n.kind]||'új értesítést küldött.';
+  const communityName=n.community_id?communityNames.get(n.community_id):'';
+  const communityLink=n.community_id?'<a class="secondary" style="display:inline-block;padding:6px 9px;border:1px solid #34516e;border-radius:8px;color:#dcecff;text-decoration:none" href="../communities/index.html">Közösség megnyitása'+(communityName?' · '+esc(communityName):'')+'</a>':'';
   const el=document.createElement('div');el.className='notice-item'+(n.read_at?'':' unread');
-  el.innerHTML='<div>'+profileButton(who)+' '+action+'</div><div class="row"><span class="small">'+esc(stamp(n.created_at))+'</span>'+(!n.read_at?'<button class="secondary" data-read-notice="'+esc(n.id)+'">Olvasottnak jelölés</button>':'<span class="small">Olvasva</span>')+'</div>';
+  el.innerHTML='<div>'+profileButton(who)+' '+action+'</div>'+(communityLink?'<div style="margin-top:7px">'+communityLink+'</div>':'')+'<div class="row"><span class="small">'+esc(stamp(n.created_at))+'</span>'+(!n.read_at?'<button class="secondary" data-read-notice="'+esc(n.id)+'">Olvasottnak jelölés</button>':'<span class="small">Olvasva</span>')+'</div>';
   $('notifications').append(el);
  }
 }
