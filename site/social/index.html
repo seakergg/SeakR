@@ -28,6 +28,7 @@ body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#
 @media(max-width:520px){.profile-edit{grid-template-columns:1fr}.profile-edit label.wide{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}@media(max-width:520px){.profile-lists{grid-template-columns:1fr}}@media(max-width:720px){.grid{grid-template-columns:1fr}.grid aside{order:2}.grid main{order:1}}
 </style>
+<link rel="stylesheet" href="../assets/seakr-fx.css">
 </head>
 <body><main class="wrap">
 
@@ -45,6 +46,7 @@ body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#
 <section id="profilePanel" class="card hidden"><div class="row"><b>SeakR-profil</b><button id="closeProfile" class="secondary">Bezárás</button></div><div id="profileContent" style="margin-top:12px"><div class="empty">Profil betöltése…</div></div></section>
 </main>
 <script src="../connect/config.js"></script>
+<script src="../assets/seakr-fx.js"></script>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const cfg=window.SEAK_AUTH_CONFIG||{},$=id=>document.getElementById(id);
@@ -186,12 +188,12 @@ async function publish(){
  const content=$('postText').value.trim();if(!content)return;
  const {error}=await db.from('seakr_posts').insert({author_id:user.id,content});
  if(error){note('Bejegyzés közzététele nem sikerült: '+error.message);return}
- $('postText').value='';$('charCount').textContent='0 / 3000';note('Bejegyzés közzétéve.');await loadFeed();
+ $('postText').value='';$('charCount').textContent='0 / 3000';note('Bejegyzés közzétéve.');window.SeakRFX?.celebrate('Megosztva! 🎉');await loadFeed();
 }
 async function toggleReaction(id){
  const found=reactions.find(r=>r.post_id===id&&r.user_id===user.id);
  const result=found?await db.from('seakr_post_reactions').delete().eq('post_id',id).eq('user_id',user.id):await db.from('seakr_post_reactions').insert({post_id:id,user_id:user.id,reaction:'like'});
- if(result.error){note('A reakció mentése nem sikerült: '+result.error.message);return}await loadFeed();
+ if(result.error){note('A reakció mentése nem sikerült: '+result.error.message);return}if(!found){const button=document.querySelector('[data-reaction="'+CSS.escape(id)+'"]');window.SeakRFX?.like(button)}await loadFeed();
 }
 async function addComment(id,input){
  const body=input.value.trim();if(!body)return;
@@ -227,7 +229,7 @@ else{
  db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await db.auth.getSession();if(error)note(error.message);user=data.session?.user||null;
  if(!user){$('account').textContent='Nincs bejelentkezve';note('A közösségi feed használatához jelentkezz be a SeakR fiókközpontban.');$('feed').innerHTML='<div class="empty"><a href="../connect/index.html">Bejelentkezés a SeakR fiókkal →</a></div>'}
- else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();const profileView=new URLSearchParams(location.search);const requestedProfile=profileView.get('profile');if(profileView.get('view')==='profile'||requestedProfile){document.body.classList.add('profile-focus');await openProfile(requestedProfile||user.id);}db.channel('seakr-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'seakr_notifications',filter:'recipient_id=eq.'+user.id},()=>loadNotifications()).subscribe();note('Kapcsolódva.')}
+ else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();const profileView=new URLSearchParams(location.search);const requestedProfile=profileView.get('profile');if(profileView.get('view')==='profile'||requestedProfile){document.body.classList.add('profile-focus');await openProfile(requestedProfile||user.id);}db.channel('seakr-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'seakr_notifications',filter:'recipient_id=eq.'+user.id},payload=>{if(payload.eventType==='INSERT')window.SeakRFX?.notice('Új aktivitás érkezett!');loadNotifications()}).subscribe();note('Kapcsolódva.')}
  db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(!user){$('account').textContent='Nincs bejelentkezve';$('feed').innerHTML='<div class="empty">Jelentkezz be a közösségi feed használatához.</div>'}});
 }
 </script>
