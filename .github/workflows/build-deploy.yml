@@ -8,11 +8,10 @@ permissions:
   contents: write
   pages: write
   id-token: write
-# Do not cancel platform builds when a newer commit is pushed.
-# This lets Windows, macOS and Android jobs finish independently.
+# Keep only the newest build for each branch; obsolete queued builds must not block desktop installers.
 concurrency:
   group: seakr-build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   pages:
     if: github.ref == 'refs/heads/main'
