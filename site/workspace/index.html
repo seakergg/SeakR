@@ -123,7 +123,7 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -10%,#1
       <div class="terminal-command"><input id="gitBranchName" maxlength="200" autocomplete="off" placeholder="Ág neve (pl. feature/workspace)"><button type="button" class="secondary" id="gitCreateBranch">Új ág létrehozása</button><button type="button" class="secondary" id="gitSwitchBranch">Váltás erre az ágra</button></div>
       <pre class="code-output terminal-output" id="gitOutput" aria-live="polite">A Git-műveletek itt jelennek meg. A stage-elés és commit csak a gombok megnyomásakor történik.</pre></div></details>
       <details class="desktop-terminal" id="desktopTests" hidden><summary>✓ Tesztfuttató</summary><div class="terminal-body"><div class="terminal-command"><select id="workspaceTestSelect" aria-label="Tesztcsomag"><option value="">Tesztkeresés…</option></select><button type="button" id="runWorkspaceTests">Tesztek futtatása</button></div><div class="small" id="workspaceTestHint">A projekt fájljai alapján keresi a támogatott tesztfuttatókat.</div><pre class="code-output terminal-output" id="workspaceTestOutput" aria-live="polite">A teszteredmények itt jelennek meg.</pre></div></details>
-      <details class="desktop-terminal" id="desktopTerminal" hidden><summary>⌘ Integrált terminál</summary><div class="terminal-body"><div class="small">A parancsok a kiválasztott projekt helyi mappájában futnak. Csak megbízható parancsot futtass.</div><div class="terminal-command"><span>›</span><input id="terminalCommand" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="pl. git status vagy npm test"><button type="button" id="runTerminalCommand">Futtatás</button></div><pre class="code-output terminal-output" id="terminalOutput" aria-live="polite">A terminál kimenete itt jelenik meg.</pre></div></details>
+      <details class="desktop-terminal" id="desktopTerminal" hidden><summary>⌘ Integrált terminál</summary><div class="terminal-body"><div class="small">A parancsok a kiválasztott projekt helyi mappájában futnak. Csak megbízható parancsot futtass.</div><div class="terminal-command"><span>›</span><input id="terminalCommand" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="pl. git status vagy npm test"><button type="button" id="runTerminalCommand">Futtatás</button><button type="button" class="secondary" id="installProjectDependencies">Függőségek telepítése</button></div><pre class="code-output terminal-output" id="terminalOutput" aria-live="polite">A terminál kimenete itt jelenik meg.</pre></div></details>
       <p class="small" id="runtimePrivacyNote">A webes felület JavaScriptet és Pythont elkülönített futtatókörnyezetben, a többi nyelvet távoli futtatószolgáltatással kezeli. Desktopon a SeakR saját helyi fordító- és futtatókörnyezeteket telepít; a kód a gépeden fut, ezért csak megbízható projektet indíts el.</p>
     </div>
   </div>
@@ -319,6 +319,47 @@ async function syncDesktopProjectFiles(){
  if(!window.seakrDesktop||!activeCodeProject)return;
  const files=codeFiles.map(file=>({path:file.id===activeCodeFile?$('codeFilePath').value.trim():file.path,content:file.id===activeCodeFile?getCodeValue():file.content}));
  await window.seakrDesktop.syncLanguageWorkspace({projectId:activeCodeProject,files});
+}
+async function installWorkspaceDependencies(){
+ if(!window.seakrDesktop||!activeCodeProject)return note('Válassz desktop projektet.','warning');
+ if(!await saveCodeFile())return;
+ const paths=new Set(codeFiles.map(f=>f.path.replace(/\\/g,'/')));
+ const commands=[];
+ if(paths.has('bun.lock')||paths.has('bun.lockb'))commands.push(['Bun','bun install --frozen-lockfile']);
+ else if(paths.has('pnpm-lock.yaml'))commands.push(['pnpm','pnpm install --frozen-lockfile']);
+ else if(paths.has('yarn.lock'))commands.push(['Yarn','yarn install --frozen-lockfile']);
+ else if(paths.has('package-lock.json'))commands.push(['npm','npm ci']);
+ else if(paths.has('package.json'))commands.push(['npm','npm install']);
+ if(paths.has('uv.lock'))commands.push(['Python · uv','uv sync']);
+ else if(paths.has('poetry.lock'))commands.push(['Python · Poetry','poetry install']);
+ else if(paths.has('requirements.txt'))commands.push(['Python · pip','python -m pip install -r requirements.txt']);
+ else if(paths.has('pyproject.toml'))commands.push(['Python · pip','python -m pip install -e .']);
+ if(paths.has('Cargo.toml'))commands.push(['Rust · Cargo','cargo fetch']);
+ if(paths.has('go.mod'))commands.push(['Go modules','go mod download']);
+ if(paths.has('composer.json'))commands.push(['PHP · Composer','composer install --no-interaction']);
+ if(paths.has('Gemfile'))commands.push(['Ruby · Bundler','bundle install']);
+ if([...paths].some(p=>p.endsWith('.csproj')||p.endsWith('.fsproj')||p.endsWith('.vbproj')||p.endsWith('.sln')))commands.push(['.NET','dotnet restore']);
+ if(paths.has('pom.xml'))commands.push(['Java · Maven','mvn dependency:resolve']);
+ if([...paths].some(p=>/^(build\\.gradle|build\\.gradle\\.kts|settings\\.gradle|settings\\.gradle\\.kts)$/.test(p)))commands.push(['JVM · Gradle','gradle dependencies']);
+ if(!commands.length)return note('Nem találtam támogatott függőségi leírófájlt.','warning');
+ const summary=commands.map(x=>'• '+x[0]+': '+x[1]).join('\\n');
+ if(!confirm('A SeakR ezeket a projektparancsokat fogja futtatni:\\n\\n'+summary+'\\n\\nA csomagkezelők projektkódot is futtathatnak (például telepítési szkripteket). Csak megbízható projekt esetén folytasd.'))return;
+ const button=$('installProjectDependencies');button.disabled=true;$('terminalOutput').textContent='Projektfájlok szinkronizálása…';
+ try{
+  await syncDesktopProjectFiles();
+  const output=[];
+  for(const [label,command] of commands){
+   $('terminalOutput').textContent=output.join('\\n')+'\\n> '+label+': '+command+'\\nTelepítés folyamatban…';
+   const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});
+   const block=[result.stdout,result.stderr].filter(Boolean).join('\\n');
+   output.push('> '+label+' · '+command+'\\n'+(block||'(nincs kimenet)'));
+   $('terminalOutput').textContent=output.join('\\n\\n');
+   if(result.code!==0)throw new Error(label+' telepítése sikertelen (kilépési kód: '+result.code+').');
+  }
+  $('terminalOutput').textContent+='\\n\\nMinden felismert függőség telepítése befejeződött.';
+  note('A felismert projektfüggőségek telepítése befejeződött.','success');
+ }catch(error){$('terminalOutput').textContent+='\\n\\n'+error.message;note('A függőségtelepítés megszakadt: '+error.message,'warning');}
+ finally{button.disabled=false;}
 }
 async function replaceProjectText(){
  const query=$('projectSearch').value,replace=$('projectReplace').value;
@@ -521,7 +562,7 @@ $('gitCommit').addEventListener('click',()=>{const message=$('gitCommitMessage')
 $('gitCreateBranch').addEventListener('click',()=>{const branchName=$('gitBranchName').value.trim();runWorkspaceGit('createBranch',{branchName})});
 $('gitSwitchBranch').addEventListener('click',()=>{const branchName=$('gitBranchName').value.trim();runWorkspaceGit('switchBranch',{branchName})});
 $('gitBranchName').addEventListener('keydown',e=>{if(e.key==='Enter')$('gitCreateBranch').click()});
-$('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('gitCommit').click()});$('runTerminalCommand').addEventListener('click',async()=>{const command=$('terminalCommand').value.trim();if(!command||!activeCodeProject)return;const btn=$('runTerminalCommand');btn.disabled=true;$('terminalOutput').textContent='Parancs fut…';try{await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('terminalOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(nincs kimenet)'}catch(error){$('terminalOutput').textContent=error.message}finally{btn.disabled=false}});$('terminalCommand').addEventListener('keydown',e=>{if(e.key==='Enter')$('runTerminalCommand').click()});initCodeEditor();initDesktopRuntimePanel();start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
+$('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('gitCommit').click()});$('runTerminalCommand').addEventListener('click',async()=>{const command=$('terminalCommand').value.trim();if(!command||!activeCodeProject)return;const btn=$('runTerminalCommand');btn.disabled=true;$('terminalOutput').textContent='Parancs fut…';try{await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('terminalOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(nincs kimenet)'}catch(error){$('terminalOutput').textContent=error.message}finally{btn.disabled=false}});$('terminalCommand').addEventListener('keydown',e=>{if(e.key==='Enter')$('runTerminalCommand').click()});$('installProjectDependencies').addEventListener('click',installWorkspaceDependencies);initCodeEditor();initDesktopRuntimePanel();start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));
 </script>
 <script src="../assets/module-transition.js"></script>
