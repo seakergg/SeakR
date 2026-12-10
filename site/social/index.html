@@ -193,7 +193,7 @@ async function publish(){
 async function toggleReaction(id){
  const found=reactions.find(r=>r.post_id===id&&r.user_id===user.id);
  const result=found?await db.from('seakr_post_reactions').delete().eq('post_id',id).eq('user_id',user.id):await db.from('seakr_post_reactions').insert({post_id:id,user_id:user.id,reaction:'like'});
- if(result.error){note('A reakció mentése nem sikerült: '+result.error.message);return}if(!found){const button=document.querySelector('[data-reaction="'+CSS.escape(id)+'"]');window.SeakRFX?.like(button)}await loadFeed();
+ if(result.error){note('A reakció mentése nem sikerült: '+result.error.message);return}if(!found){const button=document.querySelector('[data-react="'+CSS.escape(id)+'"]');window.SeakRFX?.like(button)}await loadFeed();
 }
 async function addComment(id,input){
  const body=input.value.trim();if(!body)return;
