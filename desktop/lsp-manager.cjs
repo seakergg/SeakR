@@ -15,6 +15,7 @@ const SERVERS={
  java:{tool:'jdtls',version:'latest',command:'jdtls',args:[]},
  php:{tool:'npm:intelephense',version:'latest',command:'intelephense',args:['--stdio'],needsNode:true},
  csharp:{tool:'dotnet:csharp-ls',version:'latest',command:'csharp-ls',args:[],needsDotnet:true},
+ fsharp:{tool:'dotnet:fsautocomplete',version:'latest',command:'fsautocomplete',args:[],needsDotnet:true},
  html:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-html-language-server',args:['--stdio'],needsNode:true},
  css:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-css-language-server',args:['--stdio'],needsNode:true},
  json:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-json-language-server',args:['--stdio'],needsNode:true},
