@@ -27,6 +27,7 @@ async function getPython() {
       const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/' });
       py.setStdout({ batched: value => send('stdout', value) });
       py.setStderr({ batched: value => send('stderr', value) });
+      await py.runPythonAsync('import builtins\\n_original_import = builtins.__import__\\n_blocked_imports = {"js", "pyodide", "socket", "ssl", "urllib", "http", "ftplib", "smtplib", "imaplib", "poplib", "telnetlib", "xmlrpc"}\\ndef _seakr_safe_import(name, globals=None, locals=None, fromlist=(), level=0):\\n    if name.split(".")[0] in _blocked_imports: raise ImportError("Ez a modul nem érhető el a korlátozott Workspace-futtatóban: " + name)\\n    return _original_import(name, globals, locals, fromlist, level)\\nbuiltins.__import__ = _seakr_safe_import');
       lockNetwork();
       return py;
     })();
@@ -55,6 +56,7 @@ self.onmessage = async event => {
       const entryPath = '/workspace/' + safeEntry;
       await py.runPythonAsync('import sys, runpy\nsys.path.insert(0, "/workspace")\nrunpy.run_path(' + JSON.stringify(entryPath) + ', run_name="__main__")');
     } else if (language === 'javascript') {
+      if (/\\bimport\\s*(?:\\(|[\\w*{])/m.test(code)) throw new Error('A külső modulimportok nem támogatottak a korlátozott JavaScript-futtatóban.');
       lockNetwork();
       send('running', 'JavaScript kód fut…');
       const safeConsole = {
