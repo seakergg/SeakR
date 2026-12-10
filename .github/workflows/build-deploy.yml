@@ -220,7 +220,7 @@ jobs:
       - name: Build universal macOS native desktop controller
         if: matrix.platform == 'macos'
         run: |
-          npx node-gyp rebuild --target=34.0.0 --arch=x64 --dist-url=https://electronjs.org/headers
+          npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=x64 --dist-url=https://electronjs.org/headers
           cp build/Release/desktop_control.node /tmp/desktop_control_x64.node
           rm -rf build
           npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=arm64 --dist-url=https://electronjs.org/headers
