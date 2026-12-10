@@ -66,3 +66,7 @@ Pending private invitations are visible to their recipient so the invitation inb
 
 ### Community role administration
 Community owners can assign or revoke admin and moderator roles. Admins can manage moderators and members but cannot grant admin, edit another admin, or modify the owner. Membership role changes are performed through an authenticated RPC; direct membership-table updates are disabled. Owner records cannot be removed by other members, and admin removal is limited to moderators and members.
+
+
+### Unified community notifications
+Community invitations, invitation responses, and membership role changes now create entries in the shared Social notification feed. The notifications table carries an optional community reference and is included in Supabase Realtime; Social refreshes the signed-in user's notification list when a notification row changes. Existing follow, reaction, and comment notifications remain supported.

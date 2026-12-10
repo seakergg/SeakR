@@ -100,3 +100,5 @@ after update of role on public.seakr_community_members
 for each row
 when (old.role is distinct from new.role)
 execute function seakr_private.notify_community_role_change();
+
+alter publication supabase_realtime add table public.seakr_notifications;
