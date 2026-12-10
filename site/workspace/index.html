@@ -193,8 +193,8 @@ function workspaceAiBuildPrompt(){
   ask:'Válaszolj a felhasználó programozási kérésére.'
  }[action];
  const selectionNote=selected?'A felhasználó kódkijelölést adott meg; elsősorban ezt vizsgáld.':'A teljes aktuális fájlt vizsgáld.';
- const projectContext=codeFiles.filter(file=>file.id!==activeCodeFile).slice(0,8).map(file=>'--- '+String(file.path||'').slice(0,100)+' ---\\n'+String(file.content||'').slice(0,220)).join('\\n').slice(0,1100);
- return 'Feladat: '+instructions+'\\nFelhasználói kérés: '+(custom||'Nincs külön kérés.')+'\\nNyelv: '+language+'\\nFájl: '+(path||'ismeretlen')+'\\n'+selectionNote+'\\nDiagnosztika:\\n'+diagnostics+'\\n\\nAktuális forráskód:\\n```'+language+'\\n'+source+'\\n```'+(projectContext?'\\n\\nA projekt többi fájlja (rövid kontextus):\\n'+projectContext:'')+'\\n\\nFontos: ne állítsd, hogy futtattad vagy tesztelted a kódot. Ha módosított kódot adsz, egyetlen teljes, beilleszthető kódblokkban add vissza; a magyarázat legyen a blokkon kívül.';
+ const projectContext=codeFiles.filter(file=>file.id!==activeCodeFile).slice(0,8).map(file=>'--- '+String(file.path||'').slice(0,100)+' ---\n'+String(file.content||'').slice(0,220)).join('\n').slice(0,1100);
+ return 'Feladat: '+instructions+'\nFelhasználói kérés: '+(custom||'Nincs külön kérés.')+'\nNyelv: '+language+'\nFájl: '+(path||'ismeretlen')+'\n'+selectionNote+'\nDiagnosztika:\n'+diagnostics+'\n\nAktuális forráskód:\n```'+language+'\n'+source+'\n```'+(projectContext?'\n\nA projekt többi fájlja (rövid kontextus):\n'+projectContext:'')+'\n\nFontos: ne állítsd, hogy futtattad vagy tesztelted a kódot. Ha módosított kódot adsz, egyetlen teljes, beilleszthető kódblokkban add vissza; a magyarázat legyen a blokkon kívül.';
 }
 async function workspaceAiSend(){
  if(!user||!db)return workspaceAiNote('Előbb jelentkezz be a SeakR-fiókoddal.');
