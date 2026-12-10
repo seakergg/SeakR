@@ -252,32 +252,42 @@ function createWindow() {
       try { requestedPath = path.resolve(fileURLToPath(target)); }
       catch { event.preventDefault(); return; }
 
-      // Resolve directory-style routes (for example, /social/?view=profile)
-      // to an explicit index.html. This is required by Electron's file://
-      // loader and works independently of the folder where the app was unpacked.
+      // Every in-app file navigation is resolved explicitly through loadFile.
+      // This avoids Chromium trying to resolve directory-style routes or stale
+      // relative paths itself inside resources/app.asar.
       const siteRoot = path.resolve(app.getAppPath(), 'site');
       const relative = path.relative(siteRoot, requestedPath);
-      if (relative.startsWith('..') || path.isAbsolute(relative)) {
+      if (relative === '..' || relative.startsWith('..' + path.sep) || path.isAbsolute(relative)) {
         event.preventDefault();
         return;
       }
 
       let stat;
       try { stat = fs.statSync(requestedPath); } catch { stat = null; }
-      if (stat?.isDirectory()) {
-        const indexPath = path.join(requestedPath, 'index.html');
-        if (!fs.existsSync(indexPath)) { event.preventDefault(); return; }
+      let targetPath = requestedPath;
+      if (stat?.isDirectory()) targetPath = path.join(requestedPath, 'index.html');
+      else if (!stat?.isFile()) {
         event.preventDefault();
-        const query = Object.fromEntries(target.searchParams.entries());
-        win.loadFile(indexPath, { query, hash: target.hash.replace(/^#/, '') });
+        console.warn('Blocked missing local SeakR route:', requestedPath);
+        return;
       }
+
+      if (!fs.existsSync(targetPath)) {
+        event.preventDefault();
+        console.warn('Blocked missing local SeakR page:', targetPath);
+        return;
+      }
+
+      event.preventDefault();
+      const query = Object.fromEntries(target.searchParams.entries());
+      win.loadFile(targetPath, { query, hash: target.hash.replace(/^#/, '') });
       return;
     }
 
     if (target.protocol === 'https:' && target.hostname === 'seakergg.github.io' && target.pathname.startsWith('/SeakR/')) return;
     event.preventDefault();
     if (target.protocol === 'https:' || target.protocol === 'http:') shell.openExternal(target.href);
-  });
+  });;
   createMenu(win);
   return win;
 }
