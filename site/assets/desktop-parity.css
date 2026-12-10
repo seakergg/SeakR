@@ -1,0 +1,39 @@
+/* Shared desktop/web visual system. Both GitHub Pages and Electron load this file. */
+:root{color-scheme:dark;scroll-behavior:smooth}
+html{scrollbar-color:#28547b #06101d;scrollbar-width:thin}
+body{min-height:100vh;letter-spacing:.005em}
+body>main,.wrap,.container,.app,.shell{max-width:1600px!important;margin-left:auto!important;margin-right:auto!important}
+nav[aria-label*="SeakR"],.nav{position:sticky;top:0;z-index:1000;justify-content:flex-start!important;flex-wrap:nowrap!important;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:9px 14px!important;margin:0 0 16px!important;background:rgba(3,10,22,.94);border:1px solid rgba(73,142,195,.24);border-radius:0 0 14px 14px;backdrop-filter:blur(18px);box-shadow:0 8px 26px #0005}
+nav[aria-label*="SeakR"] a,.nav a{white-space:nowrap;flex:0 0 auto;transition:background .16s,border-color .16s,transform .16s}
+nav[aria-label*="SeakR"] a:hover,.nav a:hover{transform:translateY(-1px);border-color:#72dfff!important;background:#123251!important}
+button,a,input,textarea,select{outline-offset:3px}
+button{transition:filter .15s,transform .15s,border-color .15s}
+button:hover{filter:brightness(1.13)}
+button:active{transform:translateY(1px)}
+input,textarea,select{font-size:14px}
+input:focus,textarea:focus,select:focus{border-color:#72dfff!important;box-shadow:0 0 0 3px #72dfff20}
+:focus-visible{outline:2px solid #72dfff!important}
+.card,.panel,.module,.tool{box-shadow:0 8px 28px #0002}
+img,video,canvas{max-width:100%}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 11px;text-align:left}
+tr{border-bottom:1px solid #24476c55}
+::selection{background:#1b78a5;color:#fff}
+@media(min-width:761px){body{min-width:720px}}
+@media(min-width:1200px){.wrap{padding:20px 26px!important}.grid{gap:16px}.layout{gap:16px}.hero{margin-top:22px}}
+@media(max-width:760px){body{min-width:0}.wrap,.container,.app,.shell{max-width:100%;padding-inline:12px}nav[aria-label*="SeakR"],.nav{max-width:100%;border-radius:0 0 12px 12px}}
+@media(max-height:760px){.hero{padding-top:8px!important;padding-bottom:8px!important}.nav{margin-bottom:8px!important}}
+/* Desktop-first Code Lab: identical wide-screen editor proportions, responsive on narrow screens. */
+body:has(#codeStudio) main.wrap{max-width:1840px!important;padding-inline:24px!important}
+body:has(#codeStudio) #codeStudio{margin-top:20px;min-height:calc(100vh - 180px)}
+body:has(#codeStudio) #codeStudio .code-toolbar{grid-template-columns:minmax(0,1fr) auto}
+body:has(#codeStudio) #codeStudio .code-layout{grid-template-columns:230px minmax(0,1fr);gap:16px}
+body:has(#codeStudio) #codeStudio .code-files{max-height:58vh;overflow:auto;overscroll-behavior:contain}
+body:has(#codeStudio) #codeStudio .cm-host,body:has(#codeStudio) #codeStudio .cm-host .cm-editor,body:has(#codeStudio) #codeStudio .cm-host .cm-scroller{min-height:62vh}
+body:has(#codeStudio) #codeStudio .cm-host .cm-scroller{max-height:72vh}
+body:has(#codeStudio) #codeStudio .code-editor{min-height:62vh}
+body:has(#codeStudio) #codeStudio .diagnostics-panel{max-height:220px}
+body:has(#codeStudio) #codeStudio .code-output{max-height:260px}
+body:has(#codeStudio) #codeStudio .desktop-toolchains{max-width:100%}
+@media(max-width:980px){body:has(#codeStudio) main.wrap{padding-inline:14px!important}body:has(#codeStudio) #codeStudio .code-layout{grid-template-columns:180px minmax(0,1fr)}}
+@media(max-width:760px){body:has(#codeStudio) main.wrap{padding-inline:12px!important}body:has(#codeStudio) #codeStudio .code-layout{grid-template-columns:1fr}body:has(#codeStudio) #codeStudio .code-files{max-height:170px}body:has(#codeStudio) #codeStudio .cm-host,body:has(#codeStudio) #codeStudio .cm-host .cm-editor,body:has(#codeStudio) #codeStudio .cm-host .cm-scroller{min-height:48vh}}
