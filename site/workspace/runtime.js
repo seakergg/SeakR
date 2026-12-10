@@ -1,0 +1,141 @@
+const PYODIDE_VERSION = '314.0.8';
+const PYODIDE_BASE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
+
+export const RUNTIME_CATALOG = Object.freeze({
+  javascript: { id: 'javascript', label: 'JavaScript', extension: '.js', mode: 'worker', ready: true },
+  python: { id: 'python', label: 'Python', extension: '.py', mode: 'pyodide', ready: true, version: PYODIDE_VERSION }
+});
+
+const WORKER_SOURCE = String.raw`
+const send = (type, value = '') => postMessage({ type, value: String(value).slice(0, 12000) });
+let pyodidePromise = null;
+
+function lockNetwork() {
+  const blocked = () => Promise.reject(new Error('Hálózati hozzáférés letiltva a Workspace futtatókörnyezetében.'));
+  self.fetch = blocked;
+  self.XMLHttpRequest = class { constructor(){ throw new Error('Hálózati hozzáférés letiltva.'); } };
+  self.WebSocket = class { constructor(){ throw new Error('Hálózati hozzáférés letiltva.'); } };
+  self.EventSource = class { constructor(){ throw new Error('Hálózati hozzáférés letiltva.'); } };
+  self.importScripts = () => { throw new Error('Külső szkriptek betöltése letiltva.'); };
+  self.open = () => { throw new Error('Külső ablak megnyitása letiltva.'); };
+}
+
+async function getPython() {
+  if (!pyodidePromise) {
+    send('status', 'Python futtatókörnyezet letöltése és indítása…');
+    pyodidePromise = (async () => {
+      const { loadPyodide } = await import('https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.mjs');
+      const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/' });
+      py.setStdout({ batched: value => send('stdout', value) });
+      py.setStderr({ batched: value => send('stderr', value) });
+      lockNetwork();
+      return py;
+    })();
+  }
+  return pyodidePromise;
+}
+
+self.onmessage = async event => {
+  const { language, code } = event.data || {};
+  try {
+    send('status', 'Futtatás előkészítése…');
+    if (language === 'python') {
+      const py = await getPython();
+      send('running', 'Python kód fut…');
+      const result = await py.runPythonAsync(code);
+      if (result !== undefined && result !== null) {
+        let output = '';
+        try { output = result.toString(); } catch (_) {}
+        if (output && output !== 'None') send('result', output);
+        if (result && typeof result.destroy === 'function') result.destroy();
+      }
+    } else if (language === 'javascript') {
+      lockNetwork();
+      send('running', 'JavaScript kód fut…');
+      const safeConsole = {
+        log: (...args) => send('stdout', args.map(String).join(' ')),
+        info: (...args) => send('stdout', args.map(String).join(' ')),
+        warn: (...args) => send('stderr', args.map(String).join(' ')),
+        error: (...args) => send('stderr', args.map(String).join(' '))
+      };
+      const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
+      const execute = new AsyncFunction('console', 'print', '"use strict";\\n' + code);
+      const result = await execute(safeConsole, (...args) => send('stdout', args.map(String).join(' ')));
+      if (result !== undefined) send('result', String(result));
+    } else {
+      throw new Error('Ehhez a nyelvhez még nincs telepített futtatómodul.');
+    }
+    send('done', 'A futtatás befejeződött.');
+  } catch (error) {
+    send('error', error && (error.stack || error.message) || String(error));
+  }
+};
+`;
+
+export class WorkspaceRuntime {
+  constructor(onEvent = () => {}) {
+    this.onEvent = onEvent;
+    this.worker = null;
+    this.url = null;
+    this.loadTimer = null;
+    this.runTimer = null;
+    this.started = false;
+  }
+
+  emit(type, value) { this.onEvent({ type, value: String(value ?? '') }); }
+
+  stop(message = 'A futtatás leállítva.') {
+    clearTimeout(this.loadTimer);
+    clearTimeout(this.runTimer);
+    if (this.worker) this.worker.terminate();
+    this.worker = null;
+    if (this.url) URL.revokeObjectURL(this.url);
+    this.url = null;
+    this.started = false;
+    if (message) this.emit('stopped', message);
+  }
+
+  run(language, code) {
+    this.stop('');
+    if (!RUNTIME_CATALOG[language]?.ready) {
+      this.emit('error', 'Ehhez a nyelvhez még nincs telepített futtatómodul.');
+      return;
+    }
+    if (typeof code !== 'string' || !code.trim()) {
+      this.emit('error', 'A kódfájl üres.');
+      return;
+    }
+    if (code.length > 100000) {
+      this.emit('error', 'A futtatható kód legfeljebb 100 000 karakter lehet.');
+      return;
+    }
+    this.url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
+    this.worker = new Worker(this.url);
+    this.started = true;
+    this.worker.onmessage = event => {
+      const { type, value } = event.data || {};
+      if (type === 'running') {
+        clearTimeout(this.loadTimer);
+        this.runTimer = setTimeout(() => this.stop('Időkorlát: a futtatás 20 másodperc után leállt.'), 20000);
+      }
+      if (type === 'done' || type === 'error') {
+        clearTimeout(this.loadTimer);
+        clearTimeout(this.runTimer);
+        this.started = false;
+      }
+      this.emit(type || 'stdout', value || '');
+      if (type === 'done' || type === 'error') {
+        if (this.worker) this.worker.terminate();
+        this.worker = null;
+        if (this.url) URL.revokeObjectURL(this.url);
+        this.url = null;
+      }
+    };
+    this.worker.onerror = error => {
+      this.emit('error', error.message || 'A futtatómodul hibába ütközött.');
+      this.stop('');
+    };
+    this.loadTimer = setTimeout(() => this.stop('A futtatókörnyezet betöltése túllépte a 120 másodperces időkorlátot.'), 120000);
+    this.worker.postMessage({ language, code });
+  }
+}
