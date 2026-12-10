@@ -166,7 +166,7 @@ select{width:100%}.row>select{width:100%;flex:1 1 0}html,body{overflow-x:clip}
 <div class="row"><button id="rls">Pörgetés</button><button id="rln">Új kerék</button></div>
 <div id="rlr" hidden><h4 id="rlt" style="margin-bottom:2px"></h4><div class="mu" id="rll"></div><div id="rlv" class="bd" style="max-width:300px;margin:8px auto"></div>
 <div class="mu" id="rlg" hidden>A házigazda választ színt és indítja a játékot.</div><div class="row"><button class="rlc" data-c="1">Világossal</button><button class="rlc" data-c="-1">Sötéttel</button><button class="rlc" data-c="0">Véletlen</button></div><div class="mu">A kiindulás a kisorsolt állás, a gép az aktuális szinten játszik. Nem értékelt.</div></div></section>
-<section id="to" hidden>
+<section id="to" hidden><div class="card" style="margin:8px 0;border-color:#42cfff"><h4>SEAKR MULTIPLAYER · SUPABASE</h4><div class="mu" id="cloudState">A SeakR-fiók ellenőrzése…</div><div class="mu" id="cloudInviteActions" style="margin-top:8px"></div><div class="row" style="margin-top:8px"><button id="cloudAccept" hidden>Meghívó elfogadása</button><button id="cloudDecline" class="secondary" hidden>Elutasítás</button><button id="cloudRefresh" class="secondary">Frissítés</button></div></div>
 <details class="dd" open><summary>LICHESS-FIÓK (OAUTH)</summary><div id="li" class="mu"></div>
 <div class="row"><button id="lil">Bejelentkezés</button><button id="lio">Kijelentkezés</button></div>
 <div class="row"><select id="lt"><option value="3,2">3+2</option><option value="5,3">5+3</option><option value="10,0" selected>10 perc</option><option value="15,10">15+10</option></select><button id="lis">Játék keresése</button></div>
@@ -357,7 +357,10 @@ return{m:best[0],v:best[1],all}}
 function think(s,L){const l=legal(s);if(l.length<2)return l[0]||null;const r=srch(s,L.d+(EW.dd||0),L.t*G.tm,L.k+EW.rnd*(L.d<4?1:.3));return r&&r.m}
 
 let EW=null;onmessage=e=>{const{id,s,d,tm,rnd,ew,cf,v9,vr,rl}=e.data;VR=vr||'';RLR=rl?1:0;if(cf)setCF(cf,v9);EW=ew;const r=srch(s,d,tm,rnd);postMessage({id,r:r&&{m:r.m,v:r.v,all:(r.all||[]).slice(0,4).map(x=>({m:{f:x[0].f,t:x[0].t,p:x[0].p},v:x[1]}))}})};</script>
-<script>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const cloudCfg=window.SEAK_AUTH_CONFIG||{};const cloudDb=cloudCfg.supabaseUrl&&cloudCfg.supabaseAnonKey?createClient(cloudCfg.supabaseUrl,cloudCfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+let cloudUser=null,cloudInvite=null,cloudInviteChannel=null,cloudGameId=null,cloudGameRow=null,cloudChannel=null,cloudPly=0,cloudStarting=false;
 const $=s=>document.querySelector(s),bd=$('#bd'),pl=$('#pl'),files='abcdefgh',V=[0,100,320,330,500,900,0];
 const KN=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],KG=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],DG=[[-1,-1],[-1,1],[1,-1],[1,1]],ST=[[-1,0],[1,0],[0,-1],[0,1]],AL=DG.concat(ST);
 let CF={k:4,q:0,h:7},V960=0;const MK=Array(64).fill(15);function setCF(c,v){CF=c;V960=v?1:0;MK.fill(15);MK[56+c.k]=12;MK[56+c.h]=14;MK[56+c.q]=13;MK[c.k]=3;MK[c.h]=11;MK[c.q]=7}setCF(CF,0);
@@ -605,7 +608,7 @@ if(res!==null)return setTimeout(()=>end(res,why),500);
 stat();if(n.t!=G.human)setTimeout(eng,450)}
 const insuf=b=>{const o=b.filter(p=>p&&Math.abs(p)!=6);return!o.length||(o.length==1&&[2,3].includes(Math.abs(o[0])))};
 function eng(){if(G.over||G.ro||G.mode!='ai')return;G.busy=1;stat();const tk=G.tk;setTimeout(async()=>{const m=bookMove()||await thinkA();if(tk!=G.tk)return;G.busy=0;if(m&&!G.over&&!G.ro)doMove(m)},80)}
-function end(res,why){if(G.surv)return survEnd(res,why);G.over=1;if(FG())setTimeout(paint,50);tone(res==0?330:res==G.human?660:200,.5);if(G.mode=='duo')G.human=res||1;const sc=res==0?.5:res==G.human?1:0;
+function end(res,why){if(G.surv)return survEnd(res,why);G.over=1;if(cloudGameId&&cloudDb&&cloudUser){const result=res===0?'draw':res>0?'white':'black';cloudDb.rpc('seakr_finish_chess_game',{p_game_id:cloudGameId,p_result:result}).then(()=>{}).catch(()=>{})}if(FG())setTimeout(paint,50);tone(res==0?330:res==G.human?660:200,.5);if(G.mode=='duo')G.human=res||1;const sc=res==0?.5:res==G.human?1:0;
 if(why=='Matt'){const k=els[kp(G.s.b,G.s.t)];if(k)k.firstChild.animate([{transform:'rotate(0)'},{transform:'rotate(80deg) translate(10%,15%)',opacity:.5}],{duration:700,fill:'forwards'})}
 const unr=G.cheat||G.mode!='ai'||G.fen||(G.v&&G.v!='n')||(why=='Feladtad'&&G.ml.length<4),old=GL.r,opp=G.opp||oppR();let ex=0;
 if(!unr){const g=glicko(GL,opp,60,sc);ex=g.E;delete g.E;GL=g;SV('seakk_gl',GL);const h=LS('seakk_gh',[]);h.push([Date.now(),Math.round(GL.r),Math.round(GL.rd),opp,sc]);SV('seakk_gh',h.slice(-60))}
@@ -664,7 +667,7 @@ $('#ad').textContent=(k?`Utolsó lépés: ${AN.tx[k-1]}${['',' (pontatlanság)',
 document.querySelectorAll('#al .mq').forEach(x=>x.classList.toggle('cur',+x.dataset.k==k))}
 $('#abody').onclick=e=>{const t=e.target,n=AN.c.ml.length;if(t.dataset.g!=null){const g=+t.dataset.g;gt(g==0?0:g==2?n:Math.max(0,Math.min(n,AN.k+g)))}if(t.dataset.k!=null)gt(+t.dataset.k)};
 $('#gr').onclick=e=>{if(!AN||!AN.ev.length)return;const r=e.currentTarget.getBoundingClientRect();gt(Math.max(0,Math.min(AN.c.ml.length,Math.round((e.clientX-r.left)/r.width*AN.c.ml.length))))};
-onkeydown=e=>{if(inAna&&AN&&AN.cls&&(e.key=='ArrowLeft'||e.key=='ArrowRight'))gt(Math.max(0,Math.min(AN.c.ml.length,AN.k+(e.key=='ArrowLeft'?-1:1))))};
+window.onkeydown=e=>{if(inAna&&AN&&AN.cls&&(e.key=='ArrowLeft'||e.key=='ArrowRight'))gt(Math.max(0,Math.min(AN.c.ml.length,AN.k+(e.key=='ArrowLeft'?-1:1))))};
 /* beállítások */
 function applyAnim(){G.anim=+$('#an').value;document.body.classList.toggle('na',!G.anim)}
 function boot(){$('#eng').innerHTML=ENG.map((e,i)=>`<option value="${i}">${e.n}${i?'':' (alap)'}</option>`).join('');
@@ -1172,16 +1175,110 @@ const r=await fetch(SIGU()+'/seakk-'+c,{method:'POST',body:JSON.stringify({s:RM.
 RM.to=setTimeout(()=>{if(!RM.peer){rmStop();rmSay('Nincs ilyen szoba, vagy a házigazda nem válaszol.')}},15e3)}
 catch(e){rmStop();rmSay('Nem sikerült csatlakozni: a közvetítő szerver (ntfy.sh) most nem érhető el.')}}
 addEventListener('pagehide',()=>{if(CH&&CH.readyState=='open'&&RM.code&&navigator.sendBeacon){try{navigator.sendBeacon(SIGU()+'/seakk-'+RM.code,JSON.stringify({s:RM.id,q:++RM.q,k:'bye'}))}catch(e){}}});
-function rmMenu(){$('#rmm').hidden=0;$('#rmo').hidden=1;$('#rmw').textContent='Kapcsolódva: '+(PI?PI.n:'?')+(PS=='host'?'. Te vagy a házigazda, te indítod a játékot.':'. A házigazda indítja a játékot, vagy kérheted tőle.')}
+function rmMenu(){$('#rmm').hidden=0;$('#rmo').hidden=1;$('#rmw').textContent='Kapcsolódva: '+(PI?PI.n:'?')+(PS=='host'?'. Te vagy a házigazda, te indítod a játékot.':'. A házigazda indítja a játékot, vagy kérheted tőle.');if(cloudGameRow&&cloudGameRow.status==='active'){$('#rg1').disabled=true;$('#rg1').textContent='Játszma folyamatban'}else{$('#rg1').disabled=false;$('#rg1').textContent='Sakkjátszma'}}
 const rgGo=g=>{if(!CH||CH.readyState!='open')return toast('Nincs kapcsolat.');if(G.mode=='p2p'&&!G.over)return toast('Előbb fejezzétek be a játszmát.');if(PS!='host'){psend({k:'ask',g});return toast('Kérés elküldve a házigazdának.')}if(g=='chess')rmChess();else if(g=='gte')vsGte();else rlVs()};
 ['rg1','rg2','rg3'].forEach((id,i)=>$('#'+id).onclick=()=>rgGo(['chess','gte','rl'][i]));
-function rmChess(){const hc=+$('#col').value||(Math.random()<.5?1:-1);let v=$('#vr').value;if(v=='hex')v='n';let fen=null;if(v=='960'||/^[hH]/.test(v))fen=vFen(v,hc,'p2p');const vv=v=='960'||v=='tp'||V4.includes(v)?v:'n',bm=bmInit(init(),null,vv,1);psend({k:'go',h:-hc,fen,v:vv,bm});startP2P(hc,{fen,v:vv,bm})}
+async function rmChess(){if(cloudGameId&&!cloudStarting){cloudStarting=true;const {data:started,error}=await cloudDb.rpc('seakr_start_chess_game',{p_game_id:cloudGameId});cloudStarting=false;if(error||!started){toast('A játszma nem indítható el.');return}if(cloudGameRow)cloudGameRow.status='active'}const hc=cloudGameId?1:(+$('#col').value||(Math.random()<.5?1:-1));let v=$('#vr').value;if(v=='hex')v='n';let fen=null;if(!cloudGameId&&(v=='960'||/^[hH]/.test(v)))fen=vFen(v,hc,'p2p');const vv=cloudGameId?'n':(v=='960'||v=='tp'||V4.includes(v)?v:'n'),bm=bmInit(init(),null,vv,1);psend({k:'go',h:-hc,fen,v:vv,bm});startP2P(hc,{fen,v:vv,bm})}
 function rmGo(o){if(G.mode=='p2p'&&!G.over)return;let fen=typeof o.fen=='string'&&o.fen.length<100?o.fen:null;if(fen){try{setV('n');fromFen(fen)}catch(e){fen=null}finally{setV(G.v||'n',G.cf)}}
 startP2P(o.h==1?1:-1,{fen,bm:bmOk(o.bm),v:o.v=='960'||o.v=='tp'||V4.includes(o.v)?o.v:'n',nm:typeof o.nm=='string'?o.nm.slice(0,40):''})}
 $('#rmn').onclick=rmOpen;$('#rmj').onclick=()=>rmJoin($('#rmc').value);$('#rmc').onkeydown=e=>{if(e.key=='Enter')rmJoin($('#rmc').value)};
 $('#rmcp').onclick=()=>navigator.clipboard.writeText(RM.code||'').then(()=>toast('Kód másolva.'),()=>toast('Jelöld ki és másold kézzel.'));
 $('#rml').onclick=()=>{const u=location.origin+location.pathname.replace(/index\.html$/,'')+'?invite='+(RM.code||'');
 if(navigator.share)navigator.share({title:'Seakk',text:'Játsszunk egy sakkot! Szobakód: '+(RM.code||''),url:u}).catch(()=>{});else navigator.clipboard.writeText(u).then(()=>toast('Link másolva.'),()=>toast(u))};
+
+/* Supabase-backed SeakR multiplayer. Moves are persisted server-side in strict turn order. */
+const cloudSay=t=>{const el=$('#cloudState');if(el)el.textContent=t};
+async function cloudRefreshInvite(){
+ if(!cloudDb||!cloudUser)return;
+ const id=new URLSearchParams(location.search).get('invite');if(!id)return;
+ if(!/^[0-9a-f-]{36}$/i.test(id)){cloudSay('Érvénytelen meghívóazonosító.');return}
+ const {data,error}=await cloudDb.from('seakr_chess_invites').select('id,sender_id,recipient_id,status,game_id,expires_at').eq('id',id).maybeSingle();
+ if(error||!data){cloudSay('A meghívó nem található vagy nem hozzáférhető.');return}
+ if(data.sender_id!==cloudUser.id&&data.recipient_id!==cloudUser.id){cloudSay('Ez a meghívó nem a te fiókodhoz tartozik.');return}
+ cloudInvite=data;
+ if(data.status==='accepted'&&data.game_id){cloudSay('A meghívót elfogadták. Kapcsolódás…');await cloudJoinGame(data.game_id);return}
+ if(data.status!=='pending'||new Date(data.expires_at).getTime()<Date.now()){cloudSay('Ez a meghívó már nem érvényes.');$('#cloudAccept').hidden=true;$('#cloudDecline').hidden=true;return}
+ if(data.recipient_id===cloudUser.id){cloudSay('Sakkmeghívót kaptál. Elfogadhatod vagy elutasíthatod.');$('#cloudAccept').hidden=false;$('#cloudDecline').hidden=false}
+ else{cloudSay('A meghívó elküldve. Várakozás a másik játékos válaszára…');$('#cloudAccept').hidden=true;$('#cloudDecline').hidden=true}
+ if(cloudInviteChannel)cloudDb.removeChannel(cloudInviteChannel);
+ cloudInviteChannel=cloudDb.channel('seakk:invite:'+id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'seakr_chess_invites',filter:'id=eq.'+id},payload=>{
+  const row=payload.new;if(row.status==='accepted'&&row.game_id){cloudInvite=row;cloudSay('Meghívó elfogadva. Kapcsolódás…');cloudJoinGame(row.game_id)}
+  else if(row.status!=='pending')cloudSay('A meghívót lezárták.');
+ }).subscribe();
+}
+async function cloudJoinGame(id){
+ if(!cloudDb||!cloudUser||cloudGameId===id)return;
+ const {data:game,error}=await cloudDb.from('seakr_chess_games').select('*').eq('id',id).single();
+ if(error||!game){cloudSay('A játszma betöltése nem sikerült: '+(error?.message||'nem található'));return}
+ if(![game.white_id,game.black_id].includes(cloudUser.id)){cloudSay('Nem vagy résztvevője ennek a játszmának.');return}
+ cloudGameId=id;cloudGameRow=game;cloudPly=game.ply||0;
+ const opponentId=game.white_id===cloudUser.id?game.black_id:game.white_id;
+ const {data:profile}=await cloudDb.from('seakr_profiles').select('id,username,display_name').eq('id',opponentId).maybeSingle();
+ if(profile){PI={id:profile.id,n:profile.display_name||profile.username||'SeakR-játékos',av:'♞',r:'',t:'seakr'}}
+ PS=game.host_id===cloudUser.id?'host':'guest';
+ try{await cloudDb.realtime.setAuth()}catch(e){}
+ const channel=cloudDb.channel('seakk:game:'+id,{config:{private:true,broadcast:{ack:true}}});
+ channel.on('broadcast',{event:'game'},({payload})=>{
+  if(!payload||payload.from===cloudUser.id||!payload.message)return;
+  const msg=payload.message;
+  if(msg.k==='m'){
+   if(G.mode==='p2p'&&G.s&&G.s.t!==G.human){const move=legal(G.s).find(x=>x.f===msg.f&&x.t===msg.t&&(!x.p||x.p===(msg.p||5))&&!!x.pay===!!msg.y);if(move){cloudPly=Math.max(cloudPly,+payload.ply||cloudPly+1);remote(move)}}
+  }else pmsg(msg);
+ });
+ channel.subscribe(status=>{
+  if(status!=='SUBSCRIBED')return;
+  cloudChannel=channel;
+  const adapter={readyState:'open',send:raw=>cloudSend(raw),close(){if(adapter.readyState!=='open')return;adapter.readyState='closed';try{cloudDb.removeChannel(channel)}catch(e){}if(CH===adapter)CH=null;adapter.onclose&&adapter.onclose()}};
+  chan(adapter);
+  cloudSay('Kapcsolódva a Supabase-játszmához · '+(PS==='host'?'te vagy a házigazda':'ellenfél csatlakozott'));
+  if(game.status==='active'&&G.mode!=='p2p'){
+   startP2P(game.white_id===cloudUser.id?1:-1,{v:'n'});
+   G.rem=1;for(const moveUci of (game.moves||[])){const m=u2m(moveUci,G.s);if(!m)break;doMove(m)}G.rem=0;
+   cloudSay('Folyamatban lévő játszma visszaállítva. '+cloudPly+' lépés betöltve.');
+  }
+ });
+}
+async function cloudSend(raw){
+ let msg;try{msg=JSON.parse(raw)}catch(e){return}
+ if(!cloudChannel||!cloudGameId||!cloudUser)return;
+ if(msg.k==='m'){
+  const move={f:+msg.f,t:+msg.t,p:+msg.p||0,pay:!!msg.y},expected=cloudPly;
+  const {data,error}=await cloudDb.rpc('seakr_submit_chess_move',{p_game_id:cloudGameId,p_expected_ply:expected,p_move_uci:uci(move)});
+  if(error){toast('A lépés mentése nem sikerült: '+error.message);const {data:latest}=await cloudDb.from('seakr_chess_games').select('ply').eq('id',cloudGameId).maybeSingle();if(latest)cloudPly=latest.ply;return}
+  cloudPly=Number(data)||expected+1;
+  const sendStatus=await cloudChannel.send({type:'broadcast',event:'game',payload:{from:cloudUser.id,ply:cloudPly,message:msg}});
+  if(sendStatus!=='ok')toast('A lépés elmentve, de az élő értesítés késik.');
+ }else{
+  const sendStatus=await cloudChannel.send({type:'broadcast',event:'game',payload:{from:cloudUser.id,message:msg}});
+  if(sendStatus!=='ok')toast('A játéküzenet küldése nem sikerült.');
+ }
+}
+async function cloudAcceptInvite(){
+ if(!cloudInvite||!cloudDb)return;
+ $('#cloudAccept').disabled=true;
+ const {data:gameId,error}=await cloudDb.rpc('seakr_accept_chess_invite',{p_invite_id:cloudInvite.id});
+ $('#cloudAccept').disabled=false;
+ if(error){cloudSay('A meghívó elfogadása nem sikerült: '+error.message);return}
+ cloudSay('Meghívó elfogadva. A játék betöltése…');await cloudJoinGame(gameId);
+}
+async function cloudDeclineInvite(){
+ if(!cloudInvite||!cloudDb)return;
+ const {data,error}=await cloudDb.rpc('seakr_decline_chess_invite',{p_invite_id:cloudInvite.id});
+ if(error||!data){cloudSay('A meghívót nem sikerült elutasítani.');return}
+ $('#cloudAccept').hidden=true;$('#cloudDecline').hidden=true;cloudSay('Meghívó elutasítva.');
+}
+async function cloudInit(){
+ if(!cloudDb){cloudSay('A Supabase-kapcsolat nincs konfigurálva.');return}
+ const {data,error}=await cloudDb.auth.getSession();
+ if(error||!data.session){cloudSay('Jelentkezz be a SeakR-fiókoddal a közös multiplayer használatához.');return}
+ cloudUser=data.session.user;
+ cloudSay('Bejelentkezve a SeakR-fiókkal. A Chatből érkező sakkmeghívókat itt tudod elfogadni.');
+ $('#cloudRefresh').onclick=cloudRefreshInvite;$('#cloudAccept').onclick=cloudAcceptInvite;$('#cloudDecline').onclick=cloudDeclineInvite;
+ if(new URLSearchParams(location.search).has('invite'))tab('o');
+ await cloudRefreshInvite();
+ cloudDb.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(!cloudUser){cloudSay('A munkamenet lejárt. Jelentkezz be újra.');if(CH)try{CH.close()}catch(e){}}});
+}
+
 /* Lichess OAuth (PKCE) + Board API */
 const nat=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),RED=()=>nat()?'hu.seakk.app://oauth':location.origin+location.pathname.replace(/index\.html$/,''),LCID='seakk-chess-app';
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -1494,5 +1591,6 @@ setTimeout(()=>{checkAch();pzFill()},2500);
 if('serviceWorker'in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 document.body.dataset.p='j';
 boot();
+cloudInit();
 
-</script></body></html>
+</script><script src="../connect/config.js"></script></body></html>
