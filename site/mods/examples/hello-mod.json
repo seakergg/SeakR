@@ -1,0 +1,12 @@
+{
+  "id": "seakr.hello-demo",
+  "name": "Hello SeakR",
+  "version": "1.0.0",
+  "author": "SeakR",
+  "description": "Egyszerű példa arra, hogyan készülhet egy közösségi SeakR-mod.",
+  "entry": "hello.js",
+  "permissions": [
+    "notifications",
+    "navigation"
+  ]
+}
