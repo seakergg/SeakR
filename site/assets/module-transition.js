@@ -126,8 +126,7 @@ document.addEventListener('keydown',event=>{
  const target=event.target;
  if(target&&((target.isContentEditable)||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.closest?.('[role="dialog"],dialog,[aria-modal="true"]')))return;
  const code=event.code;
- const direction=code==='Numpad4'||code==='Numpad8'||(code==='ArrowLeft'&&event.location===3)||(code==='ArrowUp'&&event.location===3)?-1:
-  code==='Numpad6'||code==='Numpad2'||(code==='ArrowRight'&&event.location===3)||(code==='ArrowDown'&&event.location===3)?1:0;
+ const direction=code==='Numpad4'?-1:code==='Numpad6'?1:0;
  if(!direction)return;
  /* Only react to the physical navigation keys when NumLock is off. */
  if(event.getModifierState?.('NumLock'))return;

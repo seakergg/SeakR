@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "build": "node scripts/check-inline-js.mjs",
-    "desktop:win": "electron-builder --win nsis --x64 --publish never",
-    "desktop:mac": "electron-builder --mac dmg --universal --publish never",
+    "desktop:win": "node scripts/prepare-app-icons.mjs && electron-builder --win nsis --x64 --publish never",
+    "desktop:mac": "node scripts/prepare-app-icons.mjs && electron-builder --mac dmg --universal --publish never",
     "install": "node -e \"console.log('Native desktop controller is built in desktop CI only')\""
   },
   "dependencies": {
@@ -37,7 +37,8 @@
       "desktop/**/*",
       "site/**/*",
       "package.json",
-      "build/Release/*.node"
+      "build/Release/*.node",
+      "build/icons/**/*"
     ],
     "asar": true,
     "win": {
@@ -49,7 +50,8 @@
           ]
         }
       ],
-      "artifactName": "SeakR-Setup-${version}-${arch}.${ext}"
+      "artifactName": "SeakR-Setup-${version}-${arch}.${ext}",
+      "icon": "build/icons/seakr.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -65,7 +67,8 @@
         }
       ],
       "category": "public.app-category.productivity",
-      "artifactName": "SeakR-${version}-${arch}.${ext}"
+      "artifactName": "SeakR-${version}-${arch}.${ext}",
+      "icon": "build/icons/seakr.icns"
     },
     "dmg": {
       "title": "SeakR ${version}"
