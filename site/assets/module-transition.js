@@ -13,11 +13,11 @@ if(location.protocol==='file:'){
 }else{
  baseUrl=new URL(location.pathname.includes('/SeakR/')?'/SeakR/':'/',location.origin);
 }
-const base=baseUrl.href;
+const siteBaseHref=baseUrl.href;
 const modules=[
 ['dashboard','Kezdőlap','dashboard/index.html','modules'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
-const baseUrl=new URL(base,location.href);
-const byPath=new Map(modules.map(m=>[new URL(m[2],baseUrl).pathname,m]));
+const routeBase=new URL(siteBaseHref,location.href);
+const byPath=new Map(modules.map(m=>[new URL(m[2],routeBase).pathname,m]));
 const polish=document.createElement('style');
 polish.id='seakr-module-polish';
 polish.textContent=`
@@ -209,7 +209,7 @@ moduleOrder.forEach((m,i)=>{
  const a=document.createElement('a');
  a.className='sc-item';
  a.dataset.module=m[0];
- a.href=new URL(m[2],baseUrl).href;
+ a.href=new URL(m[2],routeBase).href;
  a.innerHTML='<span class="sc-icon"><svg viewBox="0 0 128 128" aria-hidden="true"><use href="'+new URL('assets/icons.svg#'+m[3],baseUrl).href+'"></use></svg></span><span class="sc-name"></span>';
  a.querySelector('.sc-name').textContent=m[1];
  a.style.setProperty('--delay',(i*28)+'ms');
@@ -288,7 +288,7 @@ const current=byPath.get(location.pathname);
 if(current){try{const key='seakr-recent-modules';const recent=JSON.parse(localStorage.getItem(key)||'[]').filter(id=>id!==current[0]);localStorage.setItem(key,JSON.stringify([current[0],...recent].slice(0,5)));}catch{}const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');}}
 
 const symbol=overlay.querySelector('#seakr-transition-symbol');
-function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',base+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
+function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',siteBaseHref+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
 const pending=sessionStorage.getItem('seakr-transition-to');
 if(pending){sessionStorage.removeItem('seakr-transition-to');const m=modules.find(x=>x[0]===pending);if(m){play(m,true);setTimeout(()=>{overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')},980)}}
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=byPath.get(url.pathname);if(!m||url.pathname===location.pathname)return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},760)});
