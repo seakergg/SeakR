@@ -46,7 +46,7 @@ self.onmessage = async event => {
         send('status', 'Python-csomagok letöltése: ' + packageNames.join(', '));
         await py.loadPackage(packageNames);
       }
-      await py.runPythonAsync('import builtins\n_original_import = builtins.__import__\n_blocked_imports = {"js", "pyodide", "socket", "ssl", "urllib", "http", "ftplib", "smtplib", "imaplib", "poplib", "telnetlib", "xmlrpc"}\ndef _seakr_safe_import(name, globals=None, locals=None, fromlist=(), level=0):\n    if name.split(".")[0] in _blocked_imports: raise ImportError("Ez a modul nem érhető el a korlátozott Workspace-futtatóban: " + name)\n    return _original_import(name, globals, locals, fromlist, level)\nbuiltins.__import__ = _seakr_safe_import');
+      await py.runPythonAsync('import builtins\n_original_import = builtins.__import__\n_blocked_imports = {"js", "pyodide", "socket", "ssl", "urllib.request", "urllib.error", "http.client", "http.server", "socketserver", "ftplib", "smtplib", "imaplib", "poplib", "telnetlib", "xmlrpc"}\ndef _seakr_safe_import(name, globals=None, locals=None, fromlist=(), level=0):\n    if any(name == blocked or name.startswith(blocked + ".") for blocked in _blocked_imports): raise ImportError("Ez a modul nem érhető el a korlátozott Workspace-futtatóban: " + name)\n    return _original_import(name, globals, locals, fromlist, level)\nbuiltins.__import__ = _seakr_safe_import');
       lockNetwork();
       send('running', 'Python kód fut…');
       py.FS.mkdirTree('/workspace');
