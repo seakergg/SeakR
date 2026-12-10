@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node scripts/check-inline-js.mjs",
     "desktop:win": "electron-builder --win nsis --x64 --publish never",
-    "desktop:mac": "electron-builder --mac dmg --universal --publish never"
+    "desktop:mac": "electron-builder --mac dmg --universal --publish never",
+    "install": "node-gyp rebuild"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -15,12 +16,14 @@
     "@capacitor/local-notifications": "^7.0.0",
     "@capacitor/ios": "^7.0.0",
     "@capacitor/app-launcher": "^7.0.0",
-    "@capacitor-community/speech-recognition": "^7.0.1"
+    "@capacitor-community/speech-recognition": "^7.0.1",
+    "node-addon-api": "^8.3.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
     "electron": "^34.0.0",
-    "electron-builder": "^26.0.12"
+    "electron-builder": "^26.0.12",
+    "node-gyp": "^11.2.0"
   },
   "build": {
     "appId": "hu.seak.seakr.desktop",
@@ -31,7 +34,8 @@
     "files": [
       "desktop/**/*",
       "site/**/*",
-      "package.json"
+      "package.json",
+      "build/Release/*.node"
     ],
     "asar": true,
     "win": {
@@ -63,7 +67,10 @@
     },
     "dmg": {
       "title": "SeakR ${version}"
-    }
+    },
+    "asarUnpack": [
+      "build/Release/*.node"
+    ]
   },
   "main": "desktop/main.cjs"
 }
