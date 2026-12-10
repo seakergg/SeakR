@@ -125,3 +125,42 @@ button:hover,a:hover,[role="button"]:hover{filter:brightness(1.09)}
 .fx-toast{max-width:min(90vw,440px);text-align:center;backdrop-filter:blur(14px)}
 @media(hover:hover){.post,.card,.profile-stat{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}.post:hover,.card:hover{border-color:#397eaa;box-shadow:0 10px 32px #0005}}
 @media(prefers-reduced-motion:reduce){.fx-pressed,.fx-reveal,.fx-secret-scene,.fx-secret-glyph,.fx-secret-scene i{animation:none!important;transition:none!important;transform:none!important}}
+
+/* SeakR motion expansion: ambient polish, feedback and utility presets */
+.fx-magnetic{transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s ease}
+.fx-float-slow{animation:fx-float-slow 5s ease-in-out infinite}
+.fx-breathe{animation:fx-breathe 3.2s ease-in-out infinite}
+.fx-gradient-text{background:linear-gradient(100deg,#eafaff,#72dfff,#a78bfa,#7ee8bd,#eafaff);background-size:260% auto;background-clip:text;-webkit-background-clip:text;color:transparent;animation:fx-gradient 7s linear infinite}
+.fx-border-glow{position:relative;isolation:isolate}
+.fx-border-glow:after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(125deg,#72dfff88,transparent 35%,#a78bfa66,transparent 75%,#72dfff88);-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.65}
+.fx-glass-in{animation:fx-glass-in .55s cubic-bezier(.2,.8,.2,1) both}
+.fx-press{animation:fx-press .22s ease-out}
+.fx-scan{position:relative;overflow:hidden}
+.fx-scan:after{content:"";position:absolute;inset:-100% -30%;background:linear-gradient(transparent 46%,#72dfff18 50%,transparent 54%);transform:translateY(-55%);animation:fx-scan 2.8s ease-in-out infinite;pointer-events:none}
+.fx-loading{position:relative;pointer-events:none!important;opacity:.72}
+.fx-loading:before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fx-spinner .7s linear infinite}
+.fx-skeleton{position:relative;overflow:hidden;background:linear-gradient(100deg,#10233a 20%,#1b3854 38%,#10233a 56%);background-size:220% 100%;animation:fx-skeleton 1.45s ease-in-out infinite}
+.fx-ripple-host{position:relative;overflow:hidden}
+.fx-ripple-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#a9edff88;transform:translate(-50%,-50%) scale(0);pointer-events:none;animation:fx-ripple-dot .62s ease-out forwards}
+.fx-shake-x{animation:fx-shake-x .38s ease}
+.fx-swing-in{transform-origin:top center;animation:fx-swing-in .55s cubic-bezier(.2,.8,.2,1) both}
+.fx-flip-y{animation:fx-flip-y .55s ease both;backface-visibility:hidden}
+.fx-blink{animation:fx-blink 1.3s ease-in-out infinite}
+.fx-underline{background:linear-gradient(currentColor,currentColor) left bottom/0 1px no-repeat;transition:background-size .24s ease}
+.fx-underline:hover{background-size:100% 1px}
+.fx-card-lift{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+@media(hover:hover){.fx-card-lift:hover{transform:translateY(-4px);border-color:#4b9bc8;box-shadow:0 16px 38px #0006,0 0 22px #36bfff12}}
+@keyframes fx-float-slow{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes fx-breathe{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.025);filter:brightness(1.12)}}
+@keyframes fx-gradient{to{background-position:260% center}}
+@keyframes fx-glass-in{0%{opacity:0;transform:translateY(12px) scale(.97);filter:blur(8px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes fx-press{0%{transform:scale(1)}45%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes fx-scan{0%,100%{transform:translateY(-55%);opacity:0}20%,80%{opacity:1}50%{transform:translateY(55%)}}
+@keyframes fx-spinner{to{transform:rotate(360deg)}}
+@keyframes fx-skeleton{to{background-position:-220% 0}}
+@keyframes fx-ripple-dot{to{transform:translate(-50%,-50%) scale(15);opacity:0}}
+@keyframes fx-shake-x{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@keyframes fx-swing-in{0%{opacity:0;transform:rotateX(-65deg)}70%{opacity:1;transform:rotateX(8deg)}100%{transform:rotateX(0)}}
+@keyframes fx-flip-y{0%{transform:perspective(500px) rotateY(-80deg);opacity:0}100%{transform:perspective(500px) rotateY(0);opacity:1}}
+@keyframes fx-blink{0%,100%{opacity:1}50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.fx-float-slow,.fx-breathe,.fx-gradient-text,.fx-scan:after,.fx-loading:before,.fx-skeleton,.fx-blink{animation:none!important}.fx-card-lift:hover{transform:none}}
