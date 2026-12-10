@@ -23,12 +23,15 @@ if (runtimeCheck.status !== 0) {
   console.error('site/workspace/runtime.js: ' + (runtimeCheck.stderr || 'Module syntax check failed'));
   process.exitCode = 1;
 }
-const workerMatch = runtimeSource.match(/const WORKER_SOURCE = String\\.raw`([\\s\\S]*?)`;/);
-if (!workerMatch) {
+const workerMarker = 'const WORKER_SOURCE = String.raw`';
+const workerStart = runtimeSource.indexOf(workerMarker);
+const workerEnd = workerStart >= 0 ? runtimeSource.indexOf('`; ', workerStart + workerMarker.length) : -1;
+const workerSource = workerStart >= 0 ? runtimeSource.slice(workerStart + workerMarker.length, workerEnd >= 0 ? workerEnd : runtimeSource.indexOf('`;\n', workerStart + workerMarker.length)) : '';
+if (!workerSource) {
   console.error('site/workspace/runtime.js: worker source not found');
   process.exitCode = 1;
 } else {
-  try { new vm.Script(workerMatch[1], { filename: 'site/workspace/runtime.js#worker' }); }
+  try { new vm.Script(workerSource, { filename: 'site/workspace/runtime.js#worker' }); }
   catch (error) { console.error('site/workspace/runtime.js#worker: ' + error.message); process.exitCode = 1; }
 }
 
