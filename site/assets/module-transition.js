@@ -237,7 +237,6 @@ compassStyle.textContent=`
 #seakr-compass.open .sc-item{animation:sc-orbit-in .48s cubic-bezier(.16,.85,.25,1.15) var(--delay) forwards}
 #seakr-compass .sc-item:hover,#seakr-compass .sc-item:focus-visible{border-color:#72dfff;background:linear-gradient(145deg,#164c72,#0a2038);box-shadow:0 0 25px #24baff35;outline:none}
 #seakr-compass .sc-item{transition:transform .12s ease,border-color .18s,background .18s,box-shadow .18s}
-#seakr-compass .sc-item:active .sc-icon,#seakr-compass .sc-item.sc-pressed .sc-icon{transform:scale(.92);filter:brightness(1.16);box-shadow:inset 0 2px 7px #0006,0 0 12px #24baff22}
 #seakr-compass .sc-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#0d2b48;box-shadow:inset 0 0 0 1px #54cfff25;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease}
 #seakr-compass .sc-icon svg{width:30px;height:30px;filter:drop-shadow(0 0 7px #36bfff66)}
 #seakr-compass .sc-name{font:600 11px system-ui,sans-serif;line-height:1.2;overflow-wrap:anywhere}
@@ -294,5 +293,5 @@ const symbol=overlay.querySelector('#seakr-transition-symbol');
 function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',siteBaseHref+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
 const pending=sessionStorage.getItem('seakr-transition-to');
 if(pending){sessionStorage.removeItem('seakr-transition-to');const m=modules.find(x=>x[0]===pending);if(m){play(m,true);setTimeout(()=>{overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')},1150)}}
-document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=byPath.get(url.pathname);if(!m||url.pathname===location.pathname)return;e.preventDefault();a.classList.add('sc-pressed');sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},900)});
+document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=byPath.get(url.pathname);if(!m||url.pathname===location.pathname)return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},900)});
 })();
