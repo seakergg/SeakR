@@ -18,7 +18,7 @@ const SERVERS={
  yaml:{tool:'npm:yaml-language-server',version:'latest',command:'yaml-language-server',args:['--stdio'],needsNode:true},
  bash:{tool:'npm:bash-language-server',version:'latest',command:'bash-language-server',args:['start'],needsNode:true},
  sql:{tool:'npm:sql-language-server',version:'latest',command:'sql-language-server',args:['up','--method','stdio'],needsNode:true},
- ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[]}
+ ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[],needsRuby:true}
 };
 function envFor(userData){const root=path.join(userData,'seakr-toolchains');return{...process.env,MISE_DATA_DIR:path.join(root,'data'),MISE_CACHE_DIR:path.join(root,'cache'),MISE_CONFIG_DIR:path.join(root,'config'),MISE_INSTALLS_DIR:path.join(root,'installs'),MISE_SHIMS_DIR:path.join(root,'shims'),MISE_YES:'1',MISE_AUTO_INSTALL:'0'};}
 function frame(json){const body=Buffer.from(JSON.stringify(json));return Buffer.concat([Buffer.from('Content-Length: '+body.length+'\r\n\r\n'),body]);}
@@ -31,6 +31,7 @@ class DesktopLspManager{
   const run=async args=>new Promise((resolve,reject)=>{const p=spawn(mise,args,{env:envFor(this.userData),windowsHide:true,shell:false});p.stdout.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.stderr.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.on('error',reject);p.on('close',code=>resolve(code));});
   if(cfg.needsNode){const node=await run(['install','node@lts']);if(node!==0)throw Error('A nyelvi kiszolgálóhoz szükséges Node.js telepítése nem sikerült.');}
   if(cfg.needsGo){const go=await run(['install','go@latest']);if(go!==0)throw Error('A Go nyelvi kiszolgálóhoz szükséges Go telepítése nem sikerült.');}
+  if(cfg.needsRuby){const ruby=await run(['install','ruby@latest']);if(ruby!==0)throw Error('A Ruby nyelvi kiszolgálóhoz szükséges Ruby telepítése nem sikerült.');}
   const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);
   return{language,tool:spec};
  }
@@ -53,7 +54,8 @@ class DesktopLspManager{
   const wss=new WebSocketServer({host:'127.0.0.1',port:0,verifyClient:(info,done)=>{const ok=info.req.url==='/'+token;done(ok,ok?101:403);}});
   await new Promise((resolve,reject)=>{wss.once('listening',resolve);wss.once('error',reject);});
   const address=wss.address(),port=typeof address==='object'&&address?address.port:0;
-  const child=spawn(mise,['exec',spec,'--',cfg.command,...cfg.args],{cwd:root,env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
+  const execTools=[...(cfg.needsNode?['node@lts']:[]),...(cfg.needsGo?['go@latest']:[]),...(cfg.needsRuby?['ruby@latest']:[]),spec];
+  const child=spawn(mise,['exec',...execTools,'--',cfg.command,...cfg.args],{cwd:root,env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
   const session={id:sessionId,language,child,wss,buffer:Buffer.alloc(0),closed:false};
   this.sessions.set(sessionId,session);
   wss.on('connection',socket=>{
