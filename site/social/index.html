@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#02040a">
+<title>SeakR – Közösségi feed</title>
+<style>
+:root{color-scheme:dark;--bg:#02040a;--panel:#081326;--line:#1e4775;--cyan:#72dfff;--muted:#9eb4d1;--good:#7ee8bd}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#102b7866,transparent 55%),var(--bg);color:#e8eefc;font:14px system-ui,sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:12px}.nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:5px 0 15px}.nav a{color:#dcecff;text-decoration:none;border:1px solid #244c86;border-radius:999px;padding:7px 11px;background:#071326;font-size:12px}.hero{text-align:center;margin:14px 0}.hero h1{color:var(--cyan);font-size:30px;margin:0}.muted,.small{color:var(--muted)}.small{font-size:11px}.card{background:linear-gradient(145deg,#0a1930,#06101f);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,input,textarea{font:inherit;color:inherit}button{border:1px solid #42cfff;border-radius:9px;padding:8px 11px;background:#103b70;cursor:pointer}button.secondary{background:#0b1b31;border-color:#34516e}button:disabled{opacity:.45}input,textarea{background:#030b18;border:1px solid #294c70;border-radius:9px;padding:9px;width:100%;outline:none}textarea{resize:vertical;min-height:85px}.tabs{display:flex;gap:7px}.tabs button.active{border-color:var(--cyan);background:#164a75}.compose{display:grid;gap:8px}.feed{display:grid;gap:9px}.post{background:#071326;border:1px solid #244c70;border-radius:13px;padding:12px}.post-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.author{font-weight:650}.handle{font-size:11px;color:var(--muted)}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}.post-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.post-actions button{font-size:12px;padding:6px 9px}.post-actions button.active{border-color:#72dfff;background:#17466d}.comment-list{display:grid;gap:6px;margin:10px 0}.comment{border-left:2px solid #2a6388;padding:5px 8px;background:#06101e;border-radius:0 7px 7px 0}.comment-form{display:flex;gap:6px;margin-top:8px}.comment-form input{flex:1;min-width:0}.comment-form button{white-space:nowrap}.people{display:grid;gap:7px}.person{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px;border:1px solid #244c70;border-radius:9px;background:#061326}.person-name{min-width:0;overflow-wrap:anywhere}.person button{font-size:11px;padding:6px 8px}.notice{padding:9px 11px;border:1px solid #25496d;border-radius:9px;background:#0a1a2e;color:#c7d8ed;white-space:pre-wrap}.hidden{display:none!important}.danger{border-color:#704050;background:#291522;color:#ffc1ca}.empty{text-align:center;padding:24px;color:var(--muted)}@media(max-width:720px){.grid{grid-template-columns:1fr}.grid aside{order:2}.grid main{order:1}}
+</style>
+</head>
+<body><main class="wrap">
+<nav class="nav"><a href="../index.html">🍲 FoodSeak</a><a href="../seakk/index.html">♟ Seakk</a><a href="../connect/index.html">⚙ Fiók</a><a href="../chat/index.html">💬 Chat</a><a href="./index.html">🌐 Közösség</a></nav>
+<header class="hero"><h1>SeakR közösség</h1><p class="muted">Oszd meg, mi foglalkoztat, és kövesd a közösséget.</p></header>
+<section class="card"><div class="row"><b id="account">Fiók ellenőrzése…</b><a href="../connect/index.html">Fiókközpont →</a></div><div id="notice" class="notice" style="margin-top:9px">Kapcsolódás…</div></section>
+<div class="grid"><main>
+<section class="card"><div class="compose"><b>Új bejegyzés</b><textarea id="postText" maxlength="3000" placeholder="Ossz meg valamit a SeakR közösséggel…"></textarea><div class="row"><span class="small" id="charCount">0 / 3000</span><button id="publish">Közzététel</button></div></div></section>
+<section class="card"><div class="row"><div class="tabs"><button id="allTab" class="active">Minden</button><button id="followingTab" class="secondary">Követettek</button></div><button id="refresh" class="secondary">Frissítés</button></div></section>
+<div id="feed" class="feed"><div class="empty">Betöltés…</div></div>
+</main><aside>
+<section class="card"><div class="row"><b>Emberek</b><span class="small">Felfedezés</span></div><input id="peopleSearch" placeholder="Keresés név vagy @név szerint" style="margin:9px 0"><div id="people" class="people"><span class="small">Betöltés…</span></div></section>
+<section class="card"><b>SeakR Social</b><p class="small">A bejegyzéseket és hozzászólásokat bejelentkezett felhasználók láthatják. Csak a saját bejegyzéseidet, hozzászólásaidat és reakcióidat kezelheted.</p></section>
+</aside></div>
+</main>
+<script src="../connect/config.js"></script>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const cfg=window.SEAK_AUTH_CONFIG||{},$=id=>document.getElementById(id);
+let db=null,user=null,mode='all',posts=[],profiles=new Map(),following=new Set(),reactions=[],comments=[];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function note(t){$('notice').textContent=t}
+function profile(id){return profiles.get(id)||{username:'ismeretlen',display_name:'SeakR felhasználó'}}
+function stamp(v){return new Date(v).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
+async function loadPeople(){
+ const {data,error}=await db.from('seakr_profiles').select('id,username,display_name').neq('id',user.id).order('username').limit(100);
+ if(error){note('Felhasználók betöltése nem sikerült: '+error.message);return}
+ const {data:rels,error:relError}=await db.from('seakr_follows').select('followed_id').eq('follower_id',user.id);
+ if(relError){note('Követések betöltése nem sikerült: '+relError.message);return}
+ following=new Set((rels||[]).map(x=>x.followed_id));
+ for(const p of data||[])profiles.set(p.id,p);
+ renderPeople(data||[]);
+}
+function renderPeople(data){
+ const q=$('peopleSearch').value.toLowerCase().replace(/^@/,'');
+ const list=(data||Array.from(profiles.values()).filter(p=>p.id!==user.id)).filter(p=>(p.username+' '+p.display_name).toLowerCase().includes(q));
+ $('people').innerHTML='';
+ if(!list.length){$('people').innerHTML='<div class="small">Nincs találat.</div>';return}
+ for(const p of list){const el=document.createElement('div');el.className='person';el.innerHTML='<div class="person-name"><b>'+esc(p.display_name)+'</b><div class="handle">@'+esc(p.username)+'</div></div><button class="'+(following.has(p.id)?'secondary':'')+'" data-follow="'+esc(p.id)+'">'+(following.has(p.id)?'Követed':'Követés')+'</button>';$('people').append(el)}
+}
+async function toggleFollow(id){
+ if(following.has(id)){const {error}=await db.from('seakr_follows').delete().eq('follower_id',user.id).eq('followed_id',id);if(error){note('Kikövetés nem sikerült: '+error.message);return}following.delete(id)}
+ else{const {error}=await db.from('seakr_follows').insert({follower_id:user.id,followed_id:id});if(error){note('Követés nem sikerült: '+error.message);return}following.add(id)}
+ renderPeople();if(mode==='following')loadFeed();
+}
+async function loadFeed(){
+ $('feed').innerHTML='<div class="empty">Bejegyzések betöltése…</div>';
+ let query=db.from('seakr_posts').select('id,author_id,content,created_at').order('created_at',{ascending:false}).limit(80);
+ if(mode==='following'){
+  const ids=Array.from(following);
+  if(!ids.length){$('feed').innerHTML='<div class="empty">Még nem követsz senkit. Válassz embereket a felfedezőlistából.</div>';return}
+  query=query.in('author_id',ids);
+ }
+ const {data,error}=await query;
+ if(error){$('feed').innerHTML='<div class="empty">A hírfolyam betöltése nem sikerült.</div>';note('Hírfolyam: '+error.message);return}
+ posts=data||[];
+ const ids=[...new Set(posts.map(p=>p.author_id))];
+ if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
+ const postIds=posts.map(p=>p.id);
+ reactions=[];comments=[];
+ if(postIds.length){
+  const [rr,cc]=await Promise.all([
+   db.from('seakr_post_reactions').select('post_id,user_id,reaction').in('post_id',postIds),
+   db.from('seakr_post_comments').select('id,post_id,author_id,body,created_at').in('post_id',postIds).order('created_at',{ascending:true})
+  ]);
+  if(rr.error||cc.error){note('A reakciók vagy hozzászólások betöltése nem sikerült.')}
+  reactions=rr.data||[];comments=cc.data||[];
+  const cids=[...new Set(comments.map(c=>c.author_id))].filter(x=>!profiles.has(x));
+  if(cids.length){const {data:cp}=await db.from('seakr_profiles').select('id,username,display_name').in('id',cids);for(const p of cp||[])profiles.set(p.id,p)}
+ }
+ renderFeed();
+}
+function renderFeed(){
+ $('feed').innerHTML='';
+ if(!posts.length){$('feed').innerHTML='<div class="empty">Még nincs bejegyzés. Legyél te az első, aki posztol!</div>';return}
+ for(const p of posts){
+  const author=profile(p.author_id),mine=p.author_id===user.id;
+  const rs=reactions.filter(r=>r.post_id===p.id),mineReact=rs.find(r=>r.user_id===user.id),cs=comments.filter(c=>c.post_id===p.id);
+  const el=document.createElement('article');el.className='post';
+  el.innerHTML='<div class="post-head"><div><div class="author">'+esc(author.display_name)+'</div><div class="handle">@'+esc(author.username)+' · '+esc(stamp(p.created_at))+'</div></div>'+(mine?'<button class="danger" data-delete-post="'+esc(p.id)+'">Törlés</button>':'')+'</div><div class="post-body">'+esc(p.content)+'</div><div class="post-actions"><button class="'+(mineReact?'active':'secondary')+'" data-react="'+esc(p.id)+'">'+(mineReact?'♥ Kedveled':'♡ Tetszik')+' · '+rs.length+'</button><span class="small">'+cs.length+' hozzászólás</span></div><div class="comment-list">'+cs.map(c=>'<div class="comment"><b>'+esc(profile(c.author_id).display_name)+'</b> <span class="small">· '+esc(stamp(c.created_at))+'</span><div>'+esc(c.body)+'</div>'+(c.author_id===user.id?'<button class="danger" data-delete-comment="'+esc(c.id)+'" style="font-size:10px;padding:3px 6px;margin-top:4px">Törlés</button>':'')+'</div>').join('')+'</div><form class="comment-form" data-comment="'+esc(p.id)+'"><input maxlength="1000" placeholder="Hozzászólás…" required><button type="submit">Küldés</button></form>';
+  $('feed').append(el);
+ }
+}
+async function publish(){
+ const content=$('postText').value.trim();if(!content)return;
+ const {error}=await db.from('seakr_posts').insert({author_id:user.id,content});
+ if(error){note('Bejegyzés közzététele nem sikerült: '+error.message);return}
+ $('postText').value='';$('charCount').textContent='0 / 3000';note('Bejegyzés közzétéve.');await loadFeed();
+}
+async function toggleReaction(id){
+ const found=reactions.find(r=>r.post_id===id&&r.user_id===user.id);
+ const result=found?await db.from('seakr_post_reactions').delete().eq('post_id',id).eq('user_id',user.id):await db.from('seakr_post_reactions').insert({post_id:id,user_id:user.id,reaction:'like'});
+ if(result.error){note('A reakció mentése nem sikerült: '+result.error.message);return}await loadFeed();
+}
+async function addComment(id,input){
+ const body=input.value.trim();if(!body)return;
+ const {error}=await db.from('seakr_post_comments').insert({post_id:id,author_id:user.id,body});
+ if(error){note('Hozzászólás küldése nem sikerült: '+error.message);return}
+ await loadFeed();
+}
+async function deletePost(id){
+ if(!confirm('Biztosan törlöd ezt a bejegyzést?'))return;
+ const {error}=await db.from('seakr_posts').delete().eq('id',id).eq('author_id',user.id);
+ if(error){note('Bejegyzés törlése nem sikerült: '+error.message);return}await loadFeed();
+}
+async function deleteComment(id){
+ const {error}=await db.from('seakr_post_comments').delete().eq('id',id).eq('author_id',user.id);
+ if(error){note('Hozzászólás törlése nem sikerült: '+error.message);return}await loadFeed();
+}
+$('publish').onclick=publish;$('postText').addEventListener('input',()=>$('charCount').textContent=$('postText').value.length+' / 3000');
+$('refresh').onclick=async()=>{await loadPeople();await loadFeed()};
+$('allTab').onclick=()=>{mode='all';$('allTab').className='active';$('followingTab').className='secondary';loadFeed()};
+$('followingTab').onclick=()=>{mode='following';$('followingTab').className='active';$('allTab').className='secondary';loadFeed()};
+$('peopleSearch').oninput=()=>renderPeople();
+$('people').addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(b)toggleFollow(b.dataset.follow)});
+$('feed').addEventListener('click',e=>{const r=e.target.closest('[data-react]'),d=e.target.closest('[data-delete-post]'),c=e.target.closest('[data-delete-comment]');if(r)toggleReaction(r.dataset.react);if(d)deletePost(d.dataset.deletePost);if(c)deleteComment(c.dataset.deleteComment)});
+$('feed').addEventListener('submit',e=>{const f=e.target.closest('[data-comment]');if(!f)return;e.preventDefault();addComment(f.dataset.comment,f.querySelector('input'))});
+const ready=typeof cfg.supabaseUrl==='string'&&typeof cfg.supabaseAnonKey==='string';
+if(!ready){note('A SeakR fiókkonfiguráció nem érhető el.');$('feed').innerHTML='<div class="empty">A bejelentkezési konfiguráció hiányzik.</div>'}
+else{
+ db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const {data,error}=await db.auth.getSession();if(error)note(error.message);user=data.session?.user||null;
+ if(!user){$('account').textContent='Nincs bejelentkezve';note('A közösségi feed használatához jelentkezz be a SeakR fiókközpontban.');$('feed').innerHTML='<div class="empty"><a href="../connect/index.html">Bejelentkezés a SeakR fiókkal →</a></div>'}
+ else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();note('Kapcsolódva.')}
+ db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(!user){$('account').textContent='Nincs bejelentkezve';$('feed').innerHTML='<div class="empty">Jelentkezz be a közösségi feed használatához.</div>'}});
+}
+</script>
+</body></html>
