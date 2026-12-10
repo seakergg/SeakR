@@ -52,4 +52,5 @@ $('itemForm').addEventListener('submit',saveItem);$('kind').addEventListener('ch
 start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));
 </script>
+<script src="../assets/module-transition.js"></script>
 </body></html>
