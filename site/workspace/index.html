@@ -144,6 +144,7 @@ async function initDesktopRuntimePanel(){
    const installOption=document.createElement('option');installOption.value=item.id;installOption.textContent=item.label;installOption.dataset.version=item.version;$('toolchainLanguage').append(installOption);
   }
   $('toolchainLanguage').value=$('codeLanguage').value;
+  if(activeCodeFile){const current=codeFiles.find(x=>x.id===activeCodeFile);if(current)openCodeFile(current);}
   $('toolchainVersion').value=desktopRuntimeCatalog.find(x=>x.id===$('toolchainLanguage').value)?.version||'';
   const status=await window.seakrDesktop.runtimeStatus();
   $('toolchainSummary').textContent=status.managerInstalled?'Helyi nyelvkezelő · '+status.version:'A nyelvkezelő még nincs telepítve';
@@ -177,7 +178,7 @@ async function connectDesktopLsp(){
   await window.seakrDesktop.syncLanguageWorkspace({projectId:activeCodeProject,files});
   const server=await window.seakrDesktop.startLanguageServer({language,projectId:activeCodeProject,filePath:$('codeFilePath').value.trim()});
   const lib=lspClientLib||(lspClientLib=await importWithCdnFallback('https://esm.sh/@codemirror/lsp-client@6.3.1?external=@codemirror/autocomplete,@codemirror/language,@codemirror/lint,@codemirror/state,@codemirror/view','https://cdn.jsdelivr.net/npm/@codemirror/lsp-client@6.3.1/+esm'));
-  const socket=new WebSocket(server.url);lspSocket=socket;
+  lspSessionId=server.sessionId;const socket=new WebSocket(server.url);lspSocket=socket;
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Az IntelliSense-kapcsolat időtúllépés miatt nem jött létre.')),10000);socket.addEventListener('open',()=>{clearTimeout(timer);resolve()}, {once:true});socket.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('A helyi IntelliSense-kapcsolat nem érhető el.'))},{once:true});});
   const handlers=new Set();
   socket.addEventListener('message',event=>{for(const handler of handlers)handler(String(event.data))});
@@ -185,7 +186,6 @@ async function connectDesktopLsp(){
   const client=new lib.LSPClient({extensions:lib.languageServerExtensions()});
   lspClient=client;client.connect(transport);
   editorView.dispatch({effects:editorLspCompartment.reconfigure(client.plugin(server.documentUri))});
-  lspSessionId=server.sessionId;
   $('runtimeStatus').textContent='Helyi IntelliSense aktív · '+language;
  }catch(error){
   if(lspSocket){try{lspSocket.close()}catch{}lspSocket=null;}
