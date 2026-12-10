@@ -1,6 +1,7 @@
 const { app, BrowserWindow, shell, Menu, ipcMain, dialog, screen } = require('electron');
 const { DesktopRuntimeManager } = require('./runtime-manager.cjs');
-const runtimeManager = new DesktopRuntimeManager(app.getPath('userData'));
+const { DesktopLspManager } = require('./lsp-manager.cjs');
+let runtimeManager = null, lspManager = null;
 const path = require('node:path');
 const fs = require('node:fs');
 let desktopNative = null;
@@ -11,6 +12,20 @@ function trustedDesktopSender(event) {
   return url.startsWith('file://');
 }
 function registerDesktopControl() {
+  runtimeManager ||= new DesktopRuntimeManager(app.getPath('userData'));
+  lspManager ||= new DesktopLspManager(app.getPath('userData'));
+  ipcMain.handle('seakr-lsp:install', async (event, language) => {
+    if (!trustedDesktopSender(event) || typeof language !== 'string') throw new Error('Invalid language server request.');
+    return lspManager.install(language, BrowserWindow.fromWebContents(event.sender));
+  });
+  ipcMain.handle('seakr-lsp:start', async (event, payload) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted language server caller.');
+    return lspManager.start(payload?.language, payload?.projectId, payload?.filePath, BrowserWindow.fromWebContents(event.sender));
+  });
+  ipcMain.handle('seakr-lsp:stop', (event, sessionId) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted language server caller.');
+    return lspManager.stop(sessionId);
+  });
   ipcMain.handle('seakr-runtime:catalog', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
     return runtimeManager.catalog();
@@ -199,6 +214,7 @@ app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
 });
+app.on('before-quit', () => { try { lspManager?.stopAll(); } catch {} });
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
