@@ -213,7 +213,7 @@ jobs:
         run: node scripts/check-inline-js.mjs
       - name: Build Windows native desktop controller
         if: matrix.platform == 'windows'
-        run: npx node-gyp rebuild --target=34.0.0 --arch=x64 --dist-url=https://electronjs.org/headers
+        run: npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=x64 --dist-url=https://electronjs.org/headers
       - name: Build Windows installer EXE
         if: matrix.platform == 'windows'
         run: npm run desktop:win
@@ -223,8 +223,9 @@ jobs:
           npx node-gyp rebuild --target=34.0.0 --arch=x64 --dist-url=https://electronjs.org/headers
           cp build/Release/desktop_control.node /tmp/desktop_control_x64.node
           rm -rf build
-          npx node-gyp rebuild --target=34.0.0 --arch=arm64 --dist-url=https://electronjs.org/headers
-          lipo -create /tmp/desktop_control_x64.node build/Release/desktop_control.node -output build/Release/desktop_control.node
+          npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=arm64 --dist-url=https://electronjs.org/headers
+          lipo -create /tmp/desktop_control_x64.node build/Release/desktop_control.node -output /tmp/desktop_control_universal.node
+          mv /tmp/desktop_control_universal.node build/Release/desktop_control.node
       - name: Build macOS DMG
         if: matrix.platform == 'macos'
         run: npm run desktop:mac
