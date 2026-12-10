@@ -168,7 +168,7 @@ async function deleteComment(id){
  if(error){note('Hozzászólás törlése nem sikerült: '+error.message);return}await loadFeed();
 }
 $('publish').onclick=publish;$('postText').addEventListener('input',()=>$('charCount').textContent=$('postText').value.length+' / 3000');
-$('refresh').onclick=async()=>{await loadPeople();await loadFeed();await loadNotifications()};\n$('toggleNotifications').onclick=async()=>{notificationsOpen=!notificationsOpen;await loadNotifications()};\n$('notifications').addEventListener('click',e=>{const b=e.target.closest('[data-read-notice]');if(b)markNotificationRead(b.dataset.readNotice)});
+$('refresh').onclick=async()=>{await loadPeople();await loadFeed();await loadNotifications()};\n$('toggleNotifications').onclick=async()=>{notificationsOpen=!notificationsOpen;await loadNotifications()};\n$('notifications').addEventListener('click',e=>{const b=e.target.closest('[data-read-notice]'),p=e.target.closest('[data-profile]');if(b)markNotificationRead(b.dataset.readNotice);else if(p)openProfile(p.dataset.profile)});
 $('allTab').onclick=()=>{mode='all';$('allTab').className='active';$('followingTab').className='secondary';loadFeed()};
 $('followingTab').onclick=()=>{mode='following';$('followingTab').className='active';$('allTab').className='secondary';loadFeed()};
 $('peopleSearch').oninput=()=>renderPeople();
