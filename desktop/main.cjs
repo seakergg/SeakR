@@ -48,11 +48,23 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted Git caller.');
     const projectId=String(payload?.projectId||''),action=String(payload?.action||'status');
     if (!/^[a-z0-9_-]{1,80}$/i.test(projectId)) throw new Error('Érvénytelen projektazonosító.');
-    const argsByAction={init:['init'],status:['status','--short','--branch'],diff:['diff','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current']};
-    const args=argsByAction[action];if(!args)throw new Error('Nem támogatott Git-művelet.');
-    const cwd=path.join(app.getPath('userData'),'seakr-workspaces',projectId);
-    await fs.promises.mkdir(cwd,{recursive:true});
-    try{const result=await require('node:util').promisify(require('node:child_process').execFile)('git',args,{cwd,windowsHide:true,timeout:20000,maxBuffer:1024*1024,env:process.env});return{available:true,stdout:String(result.stdout||'').slice(-100000),stderr:String(result.stderr||'').slice(-100000)}}
+    const argsByAction={init:['init'],status:['status','--short','--branch'],diff:['diff','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current'],branches:['branch','--list'],stage:['add','-A'],unstage:['restore','--staged','--','.']};
+    let args=argsByAction[action];
+    const message=String(payload?.message||'').trim(),branchName=String(payload?.branchName||'').trim();
+    if(action==='commit'){if(!message||message.length>2000)throw new Error('A commitüzenet 1–2000 karakter lehet.');args=['commit','-m',message];}
+    if(action==='createBranch'||action==='switchBranch'){
+      if(!branchName||branchName.length>200||branchName.startsWith('-'))throw new Error('Érvénytelen ág név.');
+      const check=await require('node:util').promisify(require('node:child_process').execFile)('git',['check-ref-format','--branch',branchName],{cwd:path.join(app.getPath('userData'),'seakr-workspaces',projectId),windowsHide:true,timeout:10000,maxBuffer:65536,env:process.env}).catch(()=>null);
+      if(!check)throw new Error('A megadott ág neve érvénytelen.');
+      args=action==='createBranch'?['switch','-c',branchName]:['switch',branchName];
+    }
+    if(!args)throw new Error('Nem támogatott Git-művelet.');
+    const workspaceRoot=path.join(app.getPath('userData'),'seakr-workspaces');
+    await fs.promises.mkdir(workspaceRoot,{recursive:true});
+    const rootStat=await fs.promises.lstat(workspaceRoot);if(rootStat.isSymbolicLink()||!rootStat.isDirectory())throw new Error('A Workspace gyökérmappája nem biztonságos.');
+    const cwd=path.join(workspaceRoot,projectId);await fs.promises.mkdir(cwd,{recursive:true});
+    const projectStat=await fs.promises.lstat(cwd);if(projectStat.isSymbolicLink()||!projectStat.isDirectory())throw new Error('A projektmappa nem biztonságos.');
+    try{const result=await require('node:util').promisify(require('node:child_process').execFile)('git',args,{cwd,windowsHide:true,timeout:30000,maxBuffer:1024*1024,env:process.env});return{available:true,stdout:String(result.stdout||'').slice(-100000),stderr:String(result.stderr||'').slice(-100000)}}
     catch(error){return{available:false,stdout:String(error.stdout||'').slice(-100000),stderr:String(error.stderr||error.message||'Git nem érhető el.').slice(-100000)}}
   });
   ipcMain.handle('seakr-runtime:catalog', (event) => {
