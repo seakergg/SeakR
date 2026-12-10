@@ -233,7 +233,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '..', 'site', 'index.html'));
   win.webContents.on('did-finish-load', async () => {
     try {
-      const css = fs.readFileSync(path.join(__dirname, 'desktop.css'), 'utf8');
+      const css = fs.readFileSync(path.join(__dirname, '..', 'site', 'assets', 'desktop-parity.css'), 'utf8');
       await win.webContents.insertCSS(css);
     } catch (error) {
       console.error('Desktop stylesheet could not be loaded:', error);
