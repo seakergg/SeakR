@@ -150,31 +150,34 @@ class DesktopRuntimeManager{
    emit(win,{type:'finished',runId,code:0});return{runId};
   }else if(language==='flutter'){
    const pubspec=path.join(project,'pubspec.yaml');
-   if(!fs.existsSync(pubspec))throw Error('Flutter-projekt nem található: a projekt gyökerében hozz létre egy pubspec.yaml fájlt, és a Dart belépési fájlt tedd a lib/ mappába.');
+   if(!fs.existsSync(pubspec)){
+    await fsp.writeFile(pubspec,"name: seakr_workspace_app\\ndescription: SeakR Workspace Flutter project\\npublish_to: none\\nversion: 1.0.0+1\\nenvironment:\\n  sdk: '>=3.4.0 <4.0.0'\\ndependencies:\\n  flutter:\\n    sdk: flutter\\ndev_dependencies:\\n  flutter_test:\\n    sdk: flutter\\n  flutter_lints: ^5.0.0\\nflutter:\\n  uses-material-design: true\\n",'utf8');
+   }
    const platform=process.platform==='win32'?'windows':process.platform==='darwin'?'macos':process.platform==='linux'?'linux':'';
-   if(!platform)throw Error('Flutter desktop futtatás ezen az operációs rendszeren nem támogatott.');
-   const platformDir=path.join(project,platform);
+   const requestedTarget=payload.action==='build'?String(payload.target||'desktop'):'desktop';
+   const target=requestedTarget==='desktop'?platform:requestedTarget;
+   const allowed=['android','web','windows','macos','linux','ios'];
+   if(!target||!allowed.includes(target))throw Error('A Flutter célplatform nem támogatott ezen a rendszeren.');
+   if(['windows','macos','linux'].includes(target)&&target!==platform)throw Error('Desktop buildhez a célplatformnak egyeznie kell az aktuális operációs rendszerrel ('+platform+').');
+   if((target==='macos'||target==='ios')&&platform!=='darwin')throw Error('Az iOS és macOS buildeléshez macOS és Xcode szükséges.');
+   if(target==='windows'&&platform!=='win32')throw Error('Windows buildeléshez Windows és Visual Studio C++ build eszközök szükségesek.');
+   if(target==='linux'&&platform!=='linux')throw Error('Linux buildeléshez Linux és a Flutter által igényelt natív fejlesztői csomagok szükségesek.');
+   const platformDir=path.join(project,target);
    if(!fs.existsSync(platformDir)){
-    emit(win,{type:'status',value:'Flutter desktop projektfájlok előkészítése…'});
-    const created=await runChild(exe,[...base,'flutter','create','--platforms='+platform,'--no-pub','.'],{cwd:project,env:envFor(this.userData)},win,runId);
-    if(created.code!==0)throw Error('A Flutter desktop projektfájlok létrehozása nem sikerült.');
+    emit(win,{type:'status',value:'Flutter '+target+' projektfájlok előkészítése…'});
+    const created=await runChild(exe,[...base,'flutter','create','--platforms='+target,'--no-pub','.'],{cwd:project,env:envFor(this.userData)},win,runId);
+    if(created.code!==0)throw Error('A Flutter '+target+' projektfájlok létrehozása nem sikerült.');
    }
    emit(win,{type:'status',value:'Flutter csomagfüggőségek feloldása…'});
    const pub=await runChild(exe,[...base,'flutter','pub','get'],{cwd:project,env:envFor(this.userData)},win,runId);
    if(pub.code!==0)throw Error('A Flutter pub get sikertelen. Ellenőrizd a pubspec.yaml fájlt és a hálózati kapcsolatot.');
    if(payload.action==='build'){
-    const target=String(payload.target||platform);
-    const allowed=['android','web','windows','macos','linux','ios'];
-    if(!allowed.includes(target))throw Error('Ismeretlen Flutter build célplatform.');
-    if(['windows','macos','linux'].includes(target)&&target!==platform)throw Error('Desktop buildhez a célplatformnak egyeznie kell az aktuális operációs rendszerrel ('+platform+').');
-    if(target==='macos'&&platform!=='darwin'||target==='ios'&&platform!=='darwin')throw Error('Az iOS és macOS buildeléshez macOS és Xcode szükséges.');
-    if(target==='windows'&&platform!=='win32')throw Error('Windows buildeléshez Windows és Visual Studio C++ build eszközök szükségesek.');
-    if(target==='linux'&&platform!=='linux')throw Error('Linux buildeléshez Linux és a Flutter által igényelt natív fejlesztői csomagok szükségesek.');
     const built=await runChild(exe,[...base,'flutter','build',target,'--release','--no-pub'],{cwd:project,env:envFor(this.userData)},win,runId);
     if(built.code!==0)throw Error('A Flutter '+target+' build sikertelen. Ellenőrizd a Flutter SDK-t és a platform SDK-kat.');
     emit(win,{type:'finished',runId,code:0});return{runId};
    }
-   command='flutter';args=['run','-d',platform,'--no-pub'];
+   if(!['windows','macos','linux'].includes(target))throw Error('A Futtatás jelenleg a gép asztali platformján indítható. Más platformra a Build gombbal készíthetsz csomagot.');
+   command='flutter';args=['run','-d',target,'--no-pub'];
   }else if(language==='c'||language==='cpp'||language==='objc'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
    const sourceExt=language==='c'?/\.c$/i:language==='objc'?/\.m$/i:/\.(?:cc|cpp|cxx|c\+\+)$/i;
