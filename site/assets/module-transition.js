@@ -59,6 +59,17 @@ body:has(#codeStudio) .code-files{max-height:46vh;overflow:auto}
 body:has(#codeStudio) .code-hints{align-items:center}
 body:has(#codeStudio) .code-hints label{display:flex;align-items:center;gap:6px}
 @media(max-width:760px){body:has(#codeStudio) .layout{grid-template-columns:1fr}body:has(#codeStudio) .layout>aside{position:static;max-height:none;overflow:visible}body:has(#codeStudio) .code-layout{grid-template-columns:1fr}body:has(#codeStudio) .code-files{max-height:170px}}
+body:has(.sidebar) .layout{grid-template-columns:minmax(230px,.72fr) minmax(0,1.6fr);gap:14px}
+body:has(.sidebar) .sidebar{position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain}
+body:has(#createForm) .layout{grid-template-columns:minmax(270px,.82fr) minmax(0,1.35fr);gap:14px}
+body:has(#createForm) .layout>aside{position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain}
+body:has(#stage) .layout{grid-template-columns:minmax(0,1.4fr) minmax(280px,.82fr);gap:14px}
+body:has(#stage) aside.tools{position:sticky;top:82px;max-height:calc(100vh - 100px);overflow:auto;overscroll-behavior:contain}
+body:has(#stage) details.tool{margin:9px 0}
+body:has(#stage) .controls.actions{align-items:center}
+body:has(#stage) .stage{min-height:360px}
+@media(max-width:760px){body:has(.sidebar) .layout,body:has(#createForm) .layout,body:has(#stage) .layout{grid-template-columns:1fr}body:has(.sidebar) .sidebar,body:has(#createForm) .layout>aside,body:has(#stage) aside.tools{position:static;max-height:none;overflow:visible}body:has(#stage) .stage{min-height:280px}}
+
 `;
 const css=`
 #seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
