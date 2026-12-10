@@ -42,6 +42,6 @@ let pulseRefreshBusy=false;
 async function pulseRefresh(){if(!user||document.hidden||pulseRefreshBusy)return;pulseRefreshBusy=true;try{await eventsLoad()}catch(e){note('Élő frissítési hiba: '+e.message,'error')}finally{pulseRefreshBusy=false}}
 setInterval(pulseRefresh,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pulseRefresh()});
-boot();
+boot();loadLatestAppBuild();if(window.Capacitor?.isNativePlatform?.())$('appDownload').hidden=true;
 </script><script src="../assets/module-transition.js"></script>
 </body></html>
