@@ -11,12 +11,12 @@ const css=`
 #seakr-transition .st-wave:nth-child(2){animation-delay:.08s;border-color:#fff;opacity:.8}
 #seakr-transition .st-totem{position:absolute;width:55%;height:72%;image-rendering:pixelated;transform-origin:50% 70%;animation:st-totem .82s cubic-bezier(.2,.8,.2,1) both}
 #seakr-transition .st-module{position:relative;width:38%;height:38%;z-index:2;filter:drop-shadow(0 0 10px #63e4ff);animation:st-arrive .65s .16s cubic-bezier(.18,.9,.25,1.3) both}
-#seakr-transition[data-module="pulse"] .st-module{animation:st-heart .75s .12s ease-in-out 6 both}
+#seakr-transition[data-module="pulse"] .st-module{animation:st-heart .75s .12s ease-in-out 7 both}
 #seakr-transition .st-label{position:absolute;top:calc(50% + min(25vw,115px));font:600 12px system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#bceeff;text-shadow:0 0 12px #38bfff}
 #seakr-transition.opening .st-wave{animation:st-open .9s cubic-bezier(.12,.72,.22,1) forwards}
 #seakr-transition.opening .st-totem{animation:st-open-totem .7s ease-out forwards}
 #seakr-transition.opening .st-module{animation:st-arrive .7s .08s cubic-bezier(.18,.9,.25,1.3) both}
-#seakr-transition.opening[data-module="pulse"] .st-module{animation:st-heart .75s ease-in-out 6 both}
+#seakr-transition.opening[data-module="pulse"] .st-module{animation:st-heart .75s ease-in-out 7 both}
 @keyframes st-wave{0%{transform:scale(.25);opacity:0}12%{opacity:1}100%{transform:scale(6.6);opacity:0}}
 @keyframes st-open{0%{transform:scale(.18);opacity:1}100%{transform:scale(8);opacity:0}}
 @keyframes st-totem{0%{transform:translateY(45px) scale(.25) rotate(-18deg);opacity:0}65%{transform:translateY(-5px) scale(1.12) rotate(4deg);opacity:1}100%{transform:translateY(0) scale(1) rotate(0)}}
