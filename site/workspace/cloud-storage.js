@@ -20,7 +20,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   section.append(notice);
   const cards = el("div", "items");
   section.append(cards);
-  const footer = el("p", "small", "A feltöltött fájlok a saját felhőtárhelyedre kerülnek. A közös Workspace-tagoknak történő automatikus fájlmegosztás külön jogosultsági lépés; ezt nem helyettesíti a fiók összekapcsolása.");
+  const footer = el("p", "small", "A feltöltött fájlok a kiválasztott Google- vagy Microsoft-fiók tárhelyére kerülnek. Ha másik fiókot szeretnél használni, válaszd a „Másik fiók választása” gombot; a szolgáltató fiókválasztója megjelenik, és az új fiók lecseréli az adott szolgáltató korábbi kapcsolatát. A közös Workspace-tagoknak történő fájlmegosztás külön jogosultsági lépés.");
   section.append(footer);
   const anchor = document.getElementById("codeStudio");
   if (anchor?.parentNode) anchor.parentNode.insertBefore(section, anchor);
@@ -56,7 +56,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       top.append(title, el("span", "tag" + (connected ? " done" : ""), connected ? "Kapcsolódva" : "Nincs csatlakoztatva"));
       card.append(top);
       const actions = el("div", "editor-actions");
-      const connect = el("button", "", connected ? "Újracsatlakoztatás" : "Összekapcsolás");
+      const connect = el("button", "", connected ? "Másik fiók választása" : "Összekapcsolás");
       connect.addEventListener("click", async () => {
         connect.disabled = true;
         try { const result = await request("start", { provider: p.id }); if (!result.url) throw new Error("A hitelesítési cím nem érkezett meg."); location.assign(result.url); }
