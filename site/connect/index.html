@@ -55,4 +55,5 @@ $('refreshBtn').addEventListener('click',refresh);
 $('logoutBtn').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)msg(error.message,'error');else{session=null;renderAccount();msg('Sikeresen kijelentkeztél.','success')}});
 if(configured){supabase=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});supabase.auth.onAuthStateChange(async(event,newSession)=>{session=newSession;renderAccount();if(newSession){msg('Sikeres bejelentkezés.','success');await renderIdentities();await refreshPushStatus()}else{$('identitiesCard').classList.add('hidden');await refreshPushStatus()}});$('accountText').textContent='Kapcsolódás…';refresh()}
 </script>
+<script src="../assets/module-transition.js"></script>
 </body></html>
