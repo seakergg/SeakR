@@ -54,9 +54,29 @@ jobs:
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seakk.app" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
       - name: Sync Capacitor
         run: npx cap sync android
+      - name: Configure Maven Central mirror fallback
+        run: |
+          cat > gradle-ci.init.gradle <<'EOF'
+          allprojects {
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+            }
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
+              }
+            }
+          }
+          EOF
       - name: Build debug APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3; do
+            ./gradlew --init-script ../gradle-ci.init.gradle assembleDebug && exit 0
+            if [ "$attempt" -lt 3 ]; then sleep 20; fi
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: seakr-debug-apk
