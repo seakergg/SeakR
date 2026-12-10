@@ -87,7 +87,7 @@ class DesktopRuntimeManager{
   const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,runId=crypto.randomUUID(),toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
   if(language==='c'||language==='cpp'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
-   const sourceExt=language==='c'?/\\.c$/i:/\\.(?:cc|cpp|cxx)$/i;
+   const sourceExt=language==='c'?/\.c$/i:/\.(?:cc|cpp|cxx)$/i;
    const sourceFiles=[...projectFiles].filter(p=>sourceExt.test(p)).map(p=>path.join(project,p));
    if(!sourceFiles.includes(source))sourceFiles.push(source);
    const r=await runChild(exe,[...base,command,...sourceFiles,'-o',output],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
@@ -95,13 +95,13 @@ class DesktopRuntimeManager{
    if(fs.existsSync(path.join(project,'Cargo.toml'))){command='cargo';args=['run'];}
    else{const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');const r=await runChild(exe,[...base,'rustc',source,'-o',output],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Rust-fordítás sikertelen.');command=output;}
   }else if(language==='java'){
-   const javaFiles=[...projectFiles].filter(p=>/\\.java$/i.test(p)).map(p=>path.join(project,p));
+   const javaFiles=[...projectFiles].filter(p=>/\.java$/i.test(p)).map(p=>path.join(project,p));
    if(!javaFiles.includes(source))javaFiles.push(source);
    const r=await runChild(exe,[...base,'javac','-encoding','UTF-8',...javaFiles],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Java-fordítás sikertelen.');command='java';
-   const packageName=(await fsp.readFile(source,'utf8')).match(/^\\s*package\\s+([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*)\\s*;/m)?.[1];
+   const packageName=(await fsp.readFile(source,'utf8')).match(/^\s*package\s+([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)\s*;/m)?.[1];
    args=['-cp',project,(packageName?packageName+'.':'')+path.basename(source,path.extname(source))];
   }else if(language==='kotlin'){
-   const ktFiles=[...projectFiles].filter(p=>/\\.kt$/i.test(p)).map(p=>path.join(project,p));
+   const ktFiles=[...projectFiles].filter(p=>/\.kt$/i.test(p)).map(p=>path.join(project,p));
    if(!ktFiles.includes(source))ktFiles.push(source);
    const jar=path.join(project,'seakr-program.jar'),r=await runChild(exe,[...base,'kotlinc',...ktFiles,'-include-runtime','-d',jar],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Kotlin-fordítás sikertelen.');command='java';args=['-jar',jar];
   }else if(language==='csharp'){
