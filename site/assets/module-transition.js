@@ -91,12 +91,13 @@ const css=`
 #seakr-transition .st-core{position:relative;width:min(42vw,190px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 0 28px #36cfff66);z-index:1}
 #seakr-transition .st-wave{display:block;position:absolute;width:18%;aspect-ratio:1;border:2px solid #8cecff;border-radius:50%;box-shadow:0 0 22px #25bfff,inset 0 0 14px #25bfff;animation:st-wave .95s cubic-bezier(.12,.72,.22,1) forwards}
 #seakr-transition .st-wave:nth-child(2){animation-delay:.12s;border-color:#fff;opacity:.85}
-#seakr-transition .st-module{position:relative;width:40%;height:40%;z-index:3;filter:drop-shadow(0 0 13px #63e4ff);animation:st-arrive .72s .12s cubic-bezier(.18,.9,.25,1.3) both}
+#seakr-transition .st-module{position:relative;width:40%;height:40%;z-index:3;filter:drop-shadow(0 0 13px #63e4ff);opacity:1;transform:none!important;animation:none!important}
 #seakr-transition .st-glow-ring{position:absolute;width:43%;aspect-ratio:1;border:1px solid rgba(114,223,255,.8);border-radius:50%;box-shadow:0 0 30px #24baff66,inset 0 0 22px #24baff22;animation:st-ring 1s ease-out both}
 #seakr-transition .st-label{position:absolute;top:calc(50% + min(25vw,118px));font:600 11px system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;color:#c9f3ff;text-shadow:0 0 14px #38bfff}
 #seakr-transition.opening .st-wave{animation:st-open .95s cubic-bezier(.12,.72,.22,1) forwards}
-#seakr-transition.opening .st-module{animation:st-arrive .78s .08s cubic-bezier(.18,.9,.25,1.3) both}
-#seakr-transition.opening[data-module="pulse"] .st-module,#seakr-transition[data-module="pulse"]:not(.opening) .st-module{animation:st-heart .75s .12s ease-in-out 2 both}
+#seakr-transition.opening .st-module,
+#seakr-transition.opening[data-module="pulse"] .st-module,
+#seakr-transition[data-module="pulse"]:not(.opening) .st-module{animation:none!important;transform:none!important;opacity:1!important}
 @keyframes st-halo{0%{transform:translate(-50%,-50%) scale(.45);opacity:0}20%{opacity:1}100%{transform:translate(-50%,-50%) scale(1.35);opacity:0}}
 @keyframes st-orbit{0%{transform:translate(-50%,-50%) scale(.35) rotate(-35deg);opacity:0}18%{opacity:.9}100%{transform:translate(-50%,-50%) scale(1.4) rotate(115deg);opacity:0}}
 @keyframes st-ring{0%{transform:scale(.35);opacity:0}25%{opacity:1}100%{transform:scale(2.15);opacity:0}}
