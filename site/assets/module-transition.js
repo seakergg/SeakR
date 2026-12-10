@@ -27,15 +27,15 @@ details>summary:after{content:"⌄";margin-left:auto;color:var(--seakr-accent);t
 details[open]>summary:after{transform:rotate(180deg)}
 details[open]>:not(summary){animation:seakr-slide-in .18s ease both}
 @keyframes seakr-slide-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
-.editor-actions .seakr-more-actions{display:inline-block;position:relative}
-.editor-actions .seakr-more-actions>summary{font-size:12px;min-height:34px;padding:7px 10px;border:1px solid var(--seakr-border);border-radius:10px;background:#0a1c32}
-.editor-actions .seakr-more-actions[open]{z-index:20}
-.editor-actions .seakr-more-actions>button{display:block;width:100%;margin-top:6px;text-align:left}
+ .seakr-more-actions{display:inline-block;position:relative;min-width:145px}
+.seakr-more-actions>summary{font-size:12px;min-height:34px;padding:7px 10px;border:1px solid var(--seakr-border);border-radius:10px;background:#0a1c32}
+.seakr-more-actions[open]{z-index:20}
+.seakr-more-actions>button{display:block;width:100%;margin-top:6px;text-align:left}
 @media(max-width:760px){main.wrap,.wrap,.container,.page-shell,.app-shell{padding-inline:12px}.row{align-items:stretch}.row>*{min-width:0}.filters{margin-inline:-2px}.editor-actions{display:flex;flex-wrap:wrap}.card,.panel{padding:12px}}
 `;
 document.head.append(polish);
 function polishActionGroups(root=document){
- for(const group of root.querySelectorAll('.editor-actions')){
+ for(const group of root.querySelectorAll('.editor-actions,.actions,.toolbar-actions,.action-row')){
   if(group.dataset.seakrActions==='1')continue;
   const candidates=[...group.querySelectorAll(':scope > button.secondary,:scope > button.danger,:scope > button.ghost')].filter(button=>!button.closest('details'));
   if(candidates.length<2)continue;
