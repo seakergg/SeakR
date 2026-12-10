@@ -40,7 +40,6 @@ compass.innerHTML=modules.filter(m=>m[0]!=='modules').map(m=>'<a class="sc-item"
 const compassStyle=document.createElement('style');
 compassStyle.textContent=`
 #seakr-compass{position:fixed;z-index:10000;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:min(100%,900px);height:62px;padding:7px 12px;display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-behavior:smooth;scroll-snap-type:x mandatory;background:linear-gradient(180deg,rgba(5,17,34,.94),rgba(5,17,34,.78));border:1px solid rgba(86,174,230,.24);border-top:0;border-radius:0 0 18px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-body>main>nav.nav{display:none!important}
 #seakr-compass::-webkit-scrollbar{display:none}
 #seakr-compass .sc-item{position:relative;scroll-snap-align:center;flex:0 0 auto;min-width:54px;height:48px;padding:4px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:11px;color:#a9c5e4;text-decoration:none;font:10px system-ui,sans-serif;white-space:nowrap;transition:background .18s,color .18s,transform .18s}
 #seakr-compass .sc-item svg{width:23px;height:23px;filter:drop-shadow(0 0 5px #1e8cff55)}
