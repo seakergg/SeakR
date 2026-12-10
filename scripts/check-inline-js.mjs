@@ -40,8 +40,10 @@ if (runtimeCheck.status !== 0) {
 }
 const workerMarker = 'const WORKER_SOURCE = String.raw`';
 const workerStart = runtimeSource.indexOf(workerMarker);
-const workerEnd = workerStart >= 0 ? runtimeSource.indexOf('`; ', workerStart + workerMarker.length) : -1;
-const workerSource = workerStart >= 0 ? runtimeSource.slice(workerStart + workerMarker.length, workerEnd >= 0 ? workerEnd : runtimeSource.indexOf('`;\n', workerStart + workerMarker.length)) : '';
+const workerTail = workerStart >= 0 ? runtimeSource.slice(workerStart + workerMarker.length) : '';
+const workerEndMatch = workerTail.match(/`;(?:\r?\n|$)/);
+const workerEnd = workerEndMatch ? workerStart + workerMarker.length + workerEndMatch.index : -1;
+const workerSource = workerEnd >= 0 ? runtimeSource.slice(workerStart + workerMarker.length, workerEnd) : '';
 if (!workerSource) {
   console.error('site/workspace/runtime.js: worker source not found');
   process.exitCode = 1;
