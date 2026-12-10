@@ -43,8 +43,12 @@ class DesktopLspManager{
   const project=String(projectId||'scratch');if(!/^[a-z0-9_-]{1,80}$/i.test(project))throw Error('Érvénytelen projektazonosító.');
   if(!Array.isArray(files)||files.length>100||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A helyi szerkesztői projekt legfeljebb 100 fájl és 2 MB lehet.');
   const root=path.join(this.userData,'seakr-workspaces',project);await fsp.mkdir(root,{recursive:true});
-  for(const file of files){const rel=String(file.path||'').replace(/\\/g,'/');if(!rel||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;const target=path.join(root,rel);await fsp.mkdir(path.dirname(target),{recursive:true});await fsp.writeFile(target,String(file.content||''),'utf8');}
-  return{root};
+  const manifest=path.join(root,'.seakr-workspace-files.json'),next=new Set();
+  for(const file of files){const rel=String(file.path||'').replace(/\\/g,'/');if(!rel||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;if(rel==='.seakr-workspace-files.json')continue;const target=path.join(root,rel);await fsp.mkdir(path.dirname(target),{recursive:true});await fsp.writeFile(target,String(file.content||''),'utf8');next.add(rel);}
+  let previous=[];try{const parsed=JSON.parse(await fsp.readFile(manifest,'utf8'));if(Array.isArray(parsed))previous=parsed;}catch{}
+  for(const rel of previous){if(typeof rel!=='string'||next.has(rel)||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;try{await fsp.rm(path.join(root,rel),{force:true});}catch{}}
+  await fsp.writeFile(manifest,JSON.stringify([...next].sort()),'utf8');
+  return{root,fileCount:next.size};
  }
  async start(language,projectId,filePath,win){
   const cfg=SERVERS[language];if(!cfg)throw Error('Ehhez a nyelvhez még nincs helyi IntelliSense-kiszolgáló.');
