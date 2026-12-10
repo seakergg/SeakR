@@ -28,7 +28,7 @@ const sources = {
 const legacySources = {
   c:'clike',cpp:'clike',csharp:'clike',java:'clike',kotlin:'clike',scala:'clike',
   ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',
-  elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell'
+  elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell',swift:'swift',dart:'dart',swift:'swift',dart:'dart'
 };
 const legacyModeNames = {c:'c',cpp:'cpp',csharp:'csharp',java:'java',kotlin:'kotlin',scala:'scala',ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell'};
 export async function loadEditorLanguages() {
@@ -58,6 +58,6 @@ export async function loadEditorLanguages() {
   return Object.fromEntries([...entries, ...legacy]);
 }
 export function modeForExtension(ext) {
-  const map = { js:"javascript",mjs:"javascript",cjs:"javascript",ts:"javascript",tsx:"javascript",jsx:"javascript",py:"python",pyw:"python",c:"cpp",h:"cpp",cc:"cpp",cpp:"cpp",cxx:"cpp",hpp:"cpp",cs:"csharp",java:"java",kt:"kotlin",kts:"kotlin",rs:"rust",go:"go",php:"php",sql:"sql",html:"html",htm:"html",css:"css",json:"json",md:"markdown",markdown:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",rb:"ruby",swift:"plain",dart:"plain",lua:"lua",pl:"perl",r:"r",hs:"haskell",ex:"elixir",exs:"elixir",erl:"erlang",scala:"scala",jl:"julia",zig:"cpp",ps1:"powershell",sh:"bash" };
+  const map = { js:"javascript",mjs:"javascript",cjs:"javascript",ts:"javascript",tsx:"javascript",jsx:"javascript",py:"python",pyw:"python",c:"cpp",h:"cpp",cc:"cpp",cpp:"cpp",cxx:"cpp",hpp:"cpp",cs:"csharp",java:"java",kt:"kotlin",kts:"kotlin",rs:"rust",go:"go",php:"php",sql:"sql",html:"html",htm:"html",css:"css",json:"json",md:"markdown",markdown:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",rb:"ruby",swift:"swift",dart:"dart",lua:"lua",pl:"perl",r:"r",hs:"haskell",ex:"elixir",exs:"elixir",erl:"erlang",scala:"scala",jl:"julia",zig:"cpp",ps1:"powershell",sh:"bash" };
   return map[String(ext||"").toLowerCase()] || "plain";
 }
