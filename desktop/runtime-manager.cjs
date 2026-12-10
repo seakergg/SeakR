@@ -139,7 +139,10 @@ class DesktopRuntimeManager{
   projectFiles.add(rel);
   const source=await safeProjectFile(project,rel);await fsp.writeFile(source,code,'utf8');
   const runId=crypto.randomUUID();emit(win,{type:'started',runId,language,phase:'preparing'});const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
-  if(payload.action==='format'&&(language==='dart'||language==='flutter')){
+  if(payload.action==='doctor'&&language==='flutter'){
+   const result=await runChild(exe,[...base,'flutter','doctor','-v'],{cwd:project,env:envFor(this.userData)},win,runId);
+   return{runId,completed:true,code:result.code,doctor:true};
+  }else if(payload.action==='format'&&(language==='dart'||language==='flutter')){
    const result=await execFileAsync(exe,[...base,'dart','format','--output=show',source],{cwd:project,env:envFor(this.userData),timeout:60000,maxBuffer:2*1024*1024});
    return{runId,completed:true,formatted:String(result.stdout||'')};
   }else if(language==='cmake'){
