@@ -1,0 +1,103 @@
+'use strict';
+const fs=require('node:fs'),fsp=require('node:fs/promises'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto');
+const {spawn,execFile}=require('node:child_process'),{promisify}=require('node:util'),execFileAsync=promisify(execFile);
+const MISE_VERSION='v2026.12.6';
+const CATALOG=[
+{id:'javascript',label:'JavaScript / Node.js',tool:'node',version:'lts',ext:'js',command:'node',args:f=>[f]},
+{id:'typescript',label:'TypeScript',tool:'node',version:'lts',ext:'ts',command:'node',args:f=>[f]},
+{id:'python',label:'Python',tool:'python',version:'latest',ext:'py',command:'python',args:f=>[f]},
+{id:'c',label:'C',tool:'llvm',version:'latest',ext:'c',command:'clang',compile:true},
+{id:'cpp',label:'C++',tool:'llvm',version:'latest',ext:'cpp',command:'clang++',compile:true},
+{id:'java',label:'Java',tool:'java',version:'latest',ext:'java',command:'java',compile:true},
+{id:'kotlin',label:'Kotlin',tool:'kotlin',version:'latest',ext:'kt',command:'kotlinc',compile:true},
+{id:'go',label:'Go',tool:'go',version:'latest',ext:'go',command:'go',args:f=>['run',f]},
+{id:'rust',label:'Rust',tool:'rust',version:'stable',ext:'rs',command:'rustc',compile:true},
+{id:'csharp',label:'C# / .NET',tool:'dotnet',version:'latest',ext:'cs',command:'dotnet',compile:true},
+{id:'php',label:'PHP',tool:'php',version:'latest',ext:'php',command:'php',args:f=>[f]},
+{id:'ruby',label:'Ruby',tool:'ruby',version:'latest',ext:'rb',command:'ruby',args:f=>[f]},
+{id:'swift',label:'Swift',tool:'swift',version:'latest',ext:'swift',command:'swift',args:f=>[f],platforms:['darwin']},
+{id:'dart',label:'Dart',tool:'dart',version:'latest',ext:'dart',command:'dart',args:f=>['run',f]},
+{id:'lua',label:'Lua',tool:'lua',version:'latest',ext:'lua',command:'lua',args:f=>[f]},
+{id:'perl',label:'Perl',tool:'perl',version:'latest',ext:'pl',command:'perl',args:f=>[f]},
+{id:'r',label:'R',tool:'r',version:'latest',ext:'r',command:'Rscript',args:f=>[f]},
+{id:'haskell',label:'Haskell',tool:'ghc',version:'latest',ext:'hs',command:'runghc',args:f=>[f]},
+{id:'elixir',label:'Elixir',tool:'elixir',version:'latest',ext:'ex',command:'elixir',args:f=>[f]},
+{id:'erlang',label:'Erlang',tool:'erlang',version:'latest',ext:'erl',command:'escript',args:f=>[f]},
+{id:'scala',label:'Scala',tool:'scala',version:'latest',ext:'scala',command:'scala',args:f=>[f]},
+{id:'julia',label:'Julia',tool:'julia',version:'latest',ext:'jl',command:'julia',args:f=>[f]},
+{id:'zig',label:'Zig',tool:'zig',version:'latest',ext:'zig',command:'zig',args:f=>['run',f]},
+{id:'powershell',label:'PowerShell',tool:'powershell',version:'latest',ext:'ps1',command:'pwsh',args:f=>['-NoProfile','-File',f]},
+{id:'bash',label:'Bash',tool:'bash',version:'latest',ext:'sh',command:'bash',args:f=>[f],platforms:['darwin','linux']}
+];
+const safeId=v=>{const s=String(v||'');if(!/^[a-z0-9_-]{1,80}$/i.test(s))throw Error('Érvénytelen projektazonosító.');return s;};
+const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',payload);};
+function assetInfo(){
+ if(process.platform==='win32')return{name:'mise-v2026.12.6-windows-'+(process.arch==='arm64'?'arm64':'x64')+'.zip',archive:'zip',binary:'mise.exe'};
+ if(process.platform==='darwin')return{name:'mise-v2026.12.6-macos-'+(process.arch==='arm64'?'arm64':'x64')+'.tar.gz',archive:'tar.gz',binary:'mise'};
+ throw Error('A helyi nyelvkezelő jelenleg Windows és macOS desktopon támogatott.');
+}
+async function ensureMise(userData,win){
+ const a=assetInfo(),root=path.join(userData,'seakr-toolchains'),bin=path.join(root,'bin'),exe=path.join(bin,a.binary);
+ if(fs.existsSync(exe))return exe;
+ await fsp.mkdir(bin,{recursive:true});
+ const tmp=await fsp.mkdtemp(path.join(os.tmpdir(),'seakr-mise-'));
+ try{
+  const base='https://github.com/jdx/mise/releases/download/'+MISE_VERSION+'/';
+  emit(win,{type:'status',value:'A SeakR nyelvkezelő letöltése…'});
+  const sumsRes=await fetch(base+'SHASUMS256.txt',{signal:AbortSignal.timeout(30000)});
+  if(!sumsRes.ok)throw Error('Az ellenőrzőösszeg-lista nem érhető el.');
+  const sums=await sumsRes.text(),line=sums.split(/\r?\n/).find(x=>x.trim().endsWith('  '+a.name)||x.trim().endsWith(' *'+a.name));
+  if(!line)throw Error('Nem található ellenőrzőösszeg ehhez a géphez.');
+  const url=base+a.name,res=await fetch(url,{redirect:'follow',signal:AbortSignal.timeout(180000)});
+  if(!res.ok)throw Error('A nyelvkezelő letöltése sikertelen: HTTP '+res.status);
+  const bytes=Buffer.from(await res.arrayBuffer());
+  if(!bytes.length||bytes.length>180*1024*1024)throw Error('Érvénytelen csomagméret.');
+  const expected=line.trim().split(/\s+/)[0].toLowerCase(),actual=crypto.createHash('sha256').update(bytes).digest('hex');
+  if(actual!==expected)throw Error('Az ellenőrzőösszeg nem egyezik; telepítés megszakítva.');
+  const archive=path.join(tmp,a.name);await fsp.writeFile(archive,bytes,{mode:0o600});
+  emit(win,{type:'status',value:'A hitelesített nyelvkezelő kicsomagolása…'});
+  if(process.platform==='win32')await execFileAsync('powershell.exe',['-NoProfile','-NonInteractive','-Command',"Expand-Archive -LiteralPath '"+archive.replace(/'/g,"''")+"' -DestinationPath '"+tmp.replace(/'/g,"''")+"' -Force"],{windowsHide:true,timeout:120000});
+  else await execFileAsync('/usr/bin/tar',['-xzf',archive,'-C',tmp],{timeout:120000});
+  let found=null;
+  const walk=async dir=>{for(const e of await fsp.readdir(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isFile()&&e.name===a.binary)return p;if(e.isDirectory()){const r=await walk(p);if(r)return r;}}return null;};
+  found=await walk(tmp);if(!found)throw Error('A nyelvkezelő futtatható fájlja hiányzik.');
+  await fsp.copyFile(found,exe);if(process.platform!=='win32')await fsp.chmod(exe,0o700);
+  emit(win,{type:'status',value:'A SeakR nyelvkezelő telepítve.'});return exe;
+ }finally{await fsp.rm(tmp,{recursive:true,force:true});}
+}
+function envFor(userData){const root=path.join(userData,'seakr-toolchains');return{...process.env,MISE_DATA_DIR:path.join(root,'data'),MISE_CACHE_DIR:path.join(root,'cache'),MISE_CONFIG_DIR:path.join(root,'config'),MISE_INSTALLS_DIR:path.join(root,'installs'),MISE_SHIMS_DIR:path.join(root,'shims'),MISE_YES:'1'};}
+function runChild(command,args,options,win,runId){return new Promise((resolve,reject)=>{const child=spawn(command,args,{...options,windowsHide:true,shell:false});child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));child.on('error',reject);child.on('close',(code,signal)=>resolve({code,signal}));});}
+class DesktopRuntimeManager{
+ constructor(userData){this.userData=userData;this.processes=new Map();}
+ catalog(){return CATALOG.filter(x=>!x.platforms||x.platforms.includes(process.platform)).map(x=>({id:x.id,label:x.label,tool:x.tool,version:x.version,extension:x.ext,platforms:x.platforms||['win32','darwin']}));}
+ async install(id,version,win){const item=CATALOG.find(x=>x.id===id);if(!item||item.platforms&&!item.platforms.includes(process.platform))throw Error('Ez a nyelv ezen a rendszeren nem támogatott.');const exe=await ensureMise(this.userData,win),v=String(version||item.version).trim();if(!/^[A-Za-z0-9._+-]{1,40}$/.test(v))throw Error('Érvénytelen verzió.');emit(win,{type:'status',value:item.label+' letöltése és telepítése…'});const r=await runChild(exe,['install',item.tool+'@'+v],{env:envFor(this.userData)},win,'install:'+id);if(r.code!==0)throw Error(item.label+' telepítése nem sikerült (kód: '+r.code+').');emit(win,{type:'installed',language:id,value:item.label+' telepítve.'});return{id,label:item.label,version:v};}
+ async status(win){const exe=await ensureMise(this.userData,win);const r=await execFileAsync(exe,['ls','--json'],{env:envFor(this.userData),timeout:30000,maxBuffer:8*1024*1024});let installed=[];try{const p=JSON.parse(r.stdout);installed=Array.isArray(p)?p.map(x=>({name:x.tool||x.name,version:x.version})):Object.entries(p).map(([name,value])=>({name,version:String(value)}));}catch{}const v=await execFileAsync(exe,['--version'],{env:envFor(this.userData),timeout:15000});return{installed,manager:'mise',version:v.stdout.trim()};}
+ async run(payload,win){
+  const {language,code,filePath,projectId,files=[],stdin=''}=payload||{},item=CATALOG.find(x=>x.id===language);
+  if(!item||item.platforms&&!item.platforms.includes(process.platform))throw Error('Ehhez a nyelvhez nincs helyi futtató ezen a rendszeren.');
+  if(typeof code!=='string'||!code.trim()||code.length>250000)throw Error('A forráskód üres vagy túl nagy (maximum 250 000 karakter).');
+  if(!Array.isArray(files)||files.length>80||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A projekt legfeljebb 80 fájlt és 2 MB forrást tartalmazhat.');
+  const rel=String(filePath||('main.'+item.ext)).replace(/\\/g,'/');
+  if(rel.startsWith('/')||rel.split('/').some(p=>!p||p==='.'||p==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(rel))throw Error('Érvénytelen forrásfájl-útvonal.');
+  const project=path.join(this.userData,'seakr-workspaces',safeId(projectId||'scratch'));await fsp.mkdir(project,{recursive:true});
+  for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=path.join(project,p);await fsp.mkdir(path.dirname(dest),{recursive:true});await fsp.writeFile(dest,String(f.content||''),'utf8');}
+  const source=path.join(project,rel);await fsp.mkdir(path.dirname(source),{recursive:true});await fsp.writeFile(source,code,'utf8');
+  const exe=await ensureMise(this.userData,win),runId=crypto.randomUUID(),base=['exec',item.tool+'@'+(payload.version||item.version),'--'];let command=item.command,args=[];
+  if(language==='c'||language==='cpp'||language==='rust'){
+   const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program'),compiler=language==='rust'?'rustc':command,compileArgs=language==='rust'?[...base,compiler,source,'-o',output]:[...base,compiler,source,'-o',output];
+   const r=await runChild(exe,compileArgs,{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
+  }else if(language==='java'){
+   const r=await runChild(exe,[...base,'javac',source],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Java-fordítás sikertelen.');command='java';args=['-cp',project,path.basename(source,path.extname(source))];
+  }else if(language==='kotlin'){
+   const jar=path.join(project,'seakr-program.jar'),r=await runChild(exe,[...base,'kotlinc',source,'-include-runtime','-d',jar],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Kotlin-fordítás sikertelen.');command='java';args=['-jar',jar];
+  }else if(language==='csharp'){
+   const proj=path.join(project,'SeakR.Local.csproj');await fsp.writeFile(proj,'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>','utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
+  }else args=item.args?item.args(source):[source];
+  const child=spawn(exe,[...base,command,...args],{cwd:project,env:envFor(this.userData),windowsHide:true,shell:false});this.processes.set(runId,child);
+  child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));
+  if(stdin)child.stdin.write(String(stdin).slice(0,20000));child.stdin.end();emit(win,{type:'started',runId,language});
+  child.on('error',e=>emit(win,{type:'error',runId,value:e.message}));child.on('close',(code,signal)=>{this.processes.delete(runId);emit(win,{type:'finished',runId,code,signal});});return{runId};
+ }
+ stop(runId){const c=this.processes.get(String(runId||''));if(!c)return false;c.kill();this.processes.delete(String(runId));return true;}
+}
+module.exports={DesktopRuntimeManager,CATALOG};
