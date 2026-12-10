@@ -52,3 +52,9 @@ A `/chat/` oldalon bejelentkezett felhasználók SeakR-profilt hozhatnak létre,
 **Adatbázis telepítése:** a `supabase/migrations/202612090001_seakr_profiles_chat.sql` teljes tartalmát futtasd le a Supabase Dashboard → SQL Editor felületén. Ez létrehozza a profil- és üzenettáblákat, az RLS-szabályokat és az új felhasználók profil-triggerét, valamint a már meglévő fiókok profiljait is feltölti. A profilok csak bejelentkezett felhasználók számára láthatók; az üzeneteket kizárólag a feladó és a címzett olvashatja.
 
 A chathez a felhasználóknak ugyanabba a Supabase Auth projektbe kell belépniük. A chat 5 másodpercenként frissíti a megnyitott beszélgetést; a Supabase Realtime külön engedélyezése nem szükséges. A megosztott PGN és receptleírás az üzenet JSON-adatában tárolódik.
+
+
+## SeakR AI
+A `/ai/` oldalon érhető el a privát AI-beszélgetési felület. A `seakr-ai` Supabase Edge Function JWT-ellenőrzéssel és felhasználói RLS-kontextussal fut; az OpenAI-kulcs kizárólag szerveroldali `OPENAI_API_KEY` secret lehet. A kulcsot a Supabase Dashboard Edge Function Secrets részén kell beállítani, soha nem a `site/connect/config.js` fájlban. A funkció jelenleg az OpenAI szolgáltatóhoz és az engedélyezett modellekhez van előkészítve.
+
+A Communities modulban a közösségi adminisztrátorok és moderátorok felhasználónév alapján küldhetnek privát meghívót. A meghívott a Communities oldali Meghívásaim listában fogadhatja el vagy utasíthatja el; elfogadáskor a tagság szerveroldali triggerrel jön létre.

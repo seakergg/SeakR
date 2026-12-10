@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { spawnSync } from 'node:child_process';
-const files = ['site/index.html','site/seakk/index.html','site/connect/index.html','site/chat/index.html','site/social/index.html','site/modules/index.html','site/workspace/index.html','site/communities/index.html','site/recipes/index.html','site/gaming/index.html'];
+const files = ['site/index.html','site/seakk/index.html','site/connect/index.html','site/chat/index.html','site/social/index.html','site/modules/index.html','site/workspace/index.html','site/communities/index.html','site/recipes/index.html','site/gaming/index.html','site/ai/index.html'];
 for (const file of files) {
   const html = fs.readFileSync(file, 'utf8');
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
