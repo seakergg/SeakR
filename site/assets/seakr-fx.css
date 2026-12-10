@@ -109,3 +109,19 @@
 .fx-success-ring::after{content:"";position:absolute;inset:-5px;border:2px solid #7ee8bd;border-radius:inherit;pointer-events:none;animation:fx-ripple 650ms ease-out}
 @keyframes fx-ripple{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.16)}}
 @media(prefers-reduced-motion:reduce){.fx-motion,.fx-particle,.fx-toast,.fx-success-ring::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Extra micro-interactions and discovery atmosphere */
+.fx-pressed{transform:scale(.97)!important;filter:brightness(1.18);transition:transform 120ms ease,filter 120ms ease}
+button,a,[role="button"]{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease}
+button:hover,a:hover,[role="button"]:hover{filter:brightness(1.09)}
+.fx-secret-scene{position:fixed;inset:0;z-index:100001;overflow:hidden;background:radial-gradient(ellipse at center,#0c2448f2,#02040af7 72%);animation:fx-secret-in .6s ease both;cursor:pointer}
+.fx-secret-scene i{position:absolute;width:var(--size);height:var(--size);border-radius:50%;background:#c8f5ff;box-shadow:0 0 9px #72dfff;animation:fx-secret-twinkle 2.4s ease-in-out var(--delay) infinite alternate}
+.fx-secret-glyph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:100px/1 serif;color:#a8eaff;text-shadow:0 0 18px #42cfff,0 0 60px #237fff;animation:fx-secret-breathe 3s ease-in-out infinite}
+@keyframes fx-secret-in{from{opacity:0}to{opacity:1}}
+@keyframes fx-secret-twinkle{from{opacity:.18;transform:scale(.6)}to{opacity:1;transform:scale(1.35)}}
+@keyframes fx-secret-breathe{0%,100%{filter:drop-shadow(0 0 8px #42cfff);scale:.94}50%{filter:drop-shadow(0 0 32px #42cfff);scale:1.06}}
+.fx-reveal{opacity:0;transform:translateY(12px);transition:opacity .55s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
+.fx-reveal.fx-visible{opacity:1;transform:translateY(0)}
+.fx-toast{max-width:min(90vw,440px);text-align:center;backdrop-filter:blur(14px)}
+@media(hover:hover){.post,.card,.profile-stat{transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}.post:hover,.card:hover{border-color:#397eaa;box-shadow:0 10px 32px #0005}}
+@media(prefers-reduced-motion:reduce){.fx-pressed,.fx-reveal,.fx-secret-scene,.fx-secret-glyph,.fx-secret-scene i{animation:none!important;transition:none!important;transform:none!important}}
