@@ -123,6 +123,9 @@ function registerDesktopControl() {
 }
 
 
+// Menu targets are relative to the site root, never to the current page.
+const SITE_BASE_URL = require('url').pathToFileURL(path.join(app.getAppPath(), 'site') + path.sep).href;
+
 const modules = [
   ['Kezdőlap', 'dashboard/index.html', 'CommandOrControl+0'],
   ['FoodSeak', 'index.html', 'CommandOrControl+1'],
@@ -144,6 +147,7 @@ const modules = [
 function showQuickSwitcher(win) {
   const entries = modules.map(([label, target, accelerator]) => ({ label, target }));
   const payload = JSON.stringify(entries);
+  const siteBase = JSON.stringify(SITE_BASE_URL);
   return win.webContents.executeJavaScript(`(() => {
     const old = document.getElementById('seakr-quick-switcher');
     if (old) { old.remove(); return; }
@@ -167,7 +171,7 @@ function showQuickSwitcher(win) {
         const b = document.createElement('button');
         b.textContent = x.label;
         b.style.cssText = 'padding:11px;text-align:left;border:1px solid #244c70;border-radius:9px;background:#0b223b;color:#eaf6ff;cursor:pointer;font:inherit';
-        b.onclick = () => { location.href = new URL(x.target, location.href).href; };
+        b.onclick = () => { location.href = new URL(x.target, ${siteBase}).href; };
         list.append(b);
       });
       if (!found.length) { const empty=document.createElement('p');empty.textContent='Nincs találat';empty.style.color='#9bb6d1';list.append(empty); }
@@ -181,7 +185,7 @@ function showQuickSwitcher(win) {
 
 function createMenu(win) {
   const navigate = (target) => win.webContents.executeJavaScript(
-    'location.href = new URL(' + JSON.stringify(target) + ', location.href).href'
+    'location.href = new URL(' + JSON.stringify(target) + ', ' + JSON.stringify(SITE_BASE_URL) + ').href'
   );
   const template = [
     { label: 'SeakR', submenu: [
