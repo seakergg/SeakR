@@ -4,6 +4,7 @@ const { DesktopLspManager } = require('./lsp-manager.cjs');
 let runtimeManager = null, lspManager = null;
 const path = require('node:path');
 const fs = require('node:fs');
+const { fileURLToPath } = require('node:url');
 let desktopNative = null;
 try { desktopNative = require('../build/Release/desktop_control.node'); } catch (error) { console.warn('Native desktop control unavailable:', error.message); }
 
@@ -242,11 +243,40 @@ function createWindow() {
     if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
     return { action: 'deny' };
   });
-  win.webContents.on('will-navigate', (event, url) => {
-    if (!url.startsWith('file://') && !url.startsWith('https://seakergg.github.io/SeakR/')) {
-      event.preventDefault();
-      if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
+  win.webContents.on('will-navigate', (event, rawUrl) => {
+    let target;
+    try { target = new URL(rawUrl); } catch { event.preventDefault(); return; }
+
+    if (target.protocol === 'file:') {
+      let requestedPath;
+      try { requestedPath = path.resolve(fileURLToPath(target)); }
+      catch { event.preventDefault(); return; }
+
+      // Resolve directory-style routes (for example, /social/?view=profile)
+      // to an explicit index.html. This is required by Electron's file://
+      // loader and works independently of the folder where the app was unpacked.
+      const siteRoot = path.resolve(app.getAppPath(), 'site');
+      const relative = path.relative(siteRoot, requestedPath);
+      if (relative.startsWith('..') || path.isAbsolute(relative)) {
+        event.preventDefault();
+        return;
+      }
+
+      let stat;
+      try { stat = fs.statSync(requestedPath); } catch { stat = null; }
+      if (stat?.isDirectory()) {
+        const indexPath = path.join(requestedPath, 'index.html');
+        if (!fs.existsSync(indexPath)) { event.preventDefault(); return; }
+        event.preventDefault();
+        const query = Object.fromEntries(target.searchParams.entries());
+        win.loadFile(indexPath, { query, hash: target.hash.replace(/^#/, '') });
+      }
+      return;
     }
+
+    if (target.protocol === 'https:' && target.hostname === 'seakergg.github.io' && target.pathname.startsWith('/SeakR/')) return;
+    event.preventDefault();
+    if (target.protocol === 'https:' || target.protocol === 'http:') shell.openExternal(target.href);
   });
   createMenu(win);
   return win;
