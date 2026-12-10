@@ -1,6 +1,43 @@
-const { app, BrowserWindow, shell, Menu } = require('electron');
+const { app, BrowserWindow, shell, Menu, ipcMain, dialog, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
+let desktopNative = null;
+try { desktopNative = require('../build/Release/desktop_control.node'); } catch (error) { console.warn('Native desktop control unavailable:', error.message); }
+
+function trustedDesktopSender(event) {
+  const url = event.senderFrame?.url || '';
+  return url.startsWith('file://') || url.startsWith('https://seakergg.github.io/SeakR/');
+}
+function registerDesktopControl() {
+  ipcMain.handle('seakr-desktop:info', (event) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
+    const display = screen.getPrimaryDisplay();
+    return { available: !!desktopNative, platform: process.platform, width: display.size.width, height: display.size.height, scaleFactor: display.scaleFactor, permissionHint: process.platform === 'darwin' ? 'macOS: engedélyezd a SeakR számára a Kisegítő lehetőségeket a Rendszerbeállításokban.' : '' };
+  });
+  ipcMain.on('seakr-desktop:move', (event, point) => {
+    if (!trustedDesktopSender(event) || !desktopNative || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+    const d = screen.getPrimaryDisplay(), s = process.platform === 'win32' ? d.scaleFactor : 1;
+    const x = Math.max(0, Math.min(d.size.width - 1, point.x)) + d.bounds.x;
+    const y = Math.max(0, Math.min(d.size.height - 1, point.y)) + d.bounds.y;
+    desktopNative.move(Math.round(x * s), Math.round(y * s));
+  });
+  ipcMain.on('seakr-desktop:button', (event, down) => { if (trustedDesktopSender(event) && desktopNative && typeof down === 'boolean') desktopNative.button(down); });
+  ipcMain.on('seakr-desktop:scroll', (event, delta) => { if (trustedDesktopSender(event) && desktopNative && Number.isFinite(delta)) desktopNative.scroll(Math.max(-8, Math.min(8, Math.round(delta)))); });
+  ipcMain.handle('seakr-desktop:key', (event, key) => {
+    if (!trustedDesktopSender(event) || !desktopNative || typeof key !== 'string' || !/^(?:[A-Z]|[0-9]|ENTER|TAB|ESC|SPACE|BACKSPACE|LEFT|RIGHT|UP|DOWN)$/.test(key)) return false;
+    return desktopNative.key(key);
+  });
+  ipcMain.handle('seakr-desktop:choose-app', async (event) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const filters = process.platform === 'win32' ? [{ name: 'Alkalmazások', extensions: ['exe'] }] : process.platform === 'darwin' ? [{ name: 'Alkalmazások', extensions: ['app'] }] : [];
+    const result = await dialog.showOpenDialog(win, { title: 'Asztali alkalmazás kiválasztása', properties: ['openFile'], filters });
+    if (result.canceled || !result.filePaths[0]) return { canceled: true };
+    const error = await shell.openPath(result.filePaths[0]);
+    return { canceled: false, path: result.filePaths[0], error };
+  });
+}
+
 
 const modules = [
   ['FoodSeak', 'index.html', 'CommandOrControl+1'],
@@ -133,6 +170,7 @@ function createWindow() {
 
 app.setAppUserModelId('hu.seak.seakr.desktop');
 app.whenReady().then(() => {
+  registerDesktopControl();
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
