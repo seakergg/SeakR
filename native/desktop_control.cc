@@ -55,7 +55,7 @@ static Napi::Value Key(const Napi::CallbackInfo& info) {
   if(!vk)return Napi::Boolean::New(env,false);
   INPUT in[2]={};in[0].type=INPUT_KEYBOARD;in[0].ki.wVk=vk;in[1]=in[0];in[1].ki.dwFlags=KEYEVENTF_KEYUP;return Napi::Boolean::New(env,SendInput(2,in,sizeof(INPUT))==2);
 #elif defined(__APPLE__)
-  static const std::pair<const char*,CGKeyCode> keys[]={{"A",0},{"S",1},{"D",2},{"F",3},{"H",4},{"G",5},{"Z",6},{"X",7},{"C",8},{"V",9},{"B",11},{"Q",12},{"W",13},{"E",14},{"R",15},{"Y",16},{"T",17},{"ENTER",36},{"TAB",48},{"SPACE",49},{"BACKSPACE",51},{"ESC",53},{"LEFT",123},{"RIGHT",124},{"DOWN",125},{"UP",126}};
+  static const std::pair<const char*,CGKeyCode> keys[]={{"A",0},{"S",1},{"D",2},{"F",3},{"H",4},{"G",5},{"Z",6},{"X",7},{"C",8},{"V",9},{"B",11},{"Q",12},{"W",13},{"E",14},{"R",15},{"Y",16},{"T",17},{"O",31},{"U",32},{"I",34},{"P",35},{"L",37},{"J",38},{"K",40},{"N",45},{"M",46},{"ENTER",36},{"TAB",48},{"SPACE",49},{"BACKSPACE",51},{"ESC",53},{"LEFT",123},{"RIGHT",124},{"DOWN",125},{"UP",126}};
   CGKeyCode code=0;bool found=false;
   if(k.size()==1&&k[0]>='1'&&k[0]<='9'){const CGKeyCode nums[]={18,19,20,21,23,22,26,28,25};code=nums[k[0]-'1'];found=true;}
   else if(k=="0"){code=29;found=true;}
