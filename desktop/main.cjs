@@ -48,7 +48,7 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted Git caller.');
     const projectId=String(payload?.projectId||''),action=String(payload?.action||'status');
     if (!/^[a-z0-9_-]{1,80}$/i.test(projectId)) throw new Error('Érvénytelen projektazonosító.');
-    const argsByAction={init:['init'],status:['status','--short','--branch','--','.',':(exclude).seakr-workspace-files.json'],diff:['diff','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current'],branches:['branch','--list'],stage:['add','-A','--','.',':(exclude).seakr-workspace-files.json'],unstage:['restore','--staged','--','.']};
+    const argsByAction={init:['init'],status:['status','--short','--branch','--','.',':(exclude).seakr-workspace-files.json'],diff:['diff','--no-ext-diff','--unified=3'],stagedDiff:['diff','--cached','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current'],branches:['branch','--list'],stage:['add','-A','--','.',':(exclude).seakr-workspace-files.json'],unstage:['restore','--staged','--','.']};
     let args=argsByAction[action];
     const message=String(payload?.message||'').trim(),branchName=String(payload?.branchName||'').trim();
     if(action==='commit'){if(!message||message.length>2000)throw new Error('A commitüzenet 1–2000 karakter lehet.');args=['commit','-m',message];}
