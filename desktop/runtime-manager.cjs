@@ -8,9 +8,9 @@ const CATALOG=[
 {id:'deno',label:'Deno (JavaScript / TypeScript)',tool:'deno',version:'latest',ext:'ts',command:'deno',args:f=>['run',f]},
 {id:'typescript',label:'TypeScript',tool:'node',version:'lts',ext:'ts',command:'node',args:f=>['--experimental-strip-types',f]},
 {id:'python',label:'Python',tool:'python',version:'latest',ext:'py',command:'python',args:f=>[f]},
-{id:'c',label:'C',tool:'llvm',version:'latest',ext:'c',command:'clang',compile:true},
-{id:'cpp',label:'C++',tool:'llvm',version:'latest',ext:'cpp',command:'clang++',compile:true},
-{id:'objc',label:'Objective-C',tool:'llvm',version:'latest',ext:'m',command:'clang',compile:true,platforms:['darwin']},
+{id:'c',label:'C',tool:'clang',version:'latest',ext:'c',command:'clang',compile:true},
+{id:'cpp',label:'C++',tool:'clang',version:'latest',ext:'cpp',command:'clang++',compile:true},
+{id:'objc',label:'Objective-C',tool:'clang',version:'latest',ext:'m',command:'clang',compile:true,platforms:['darwin']},
 {id:'java',label:'Java',tool:'java',version:'latest',ext:'java',command:'java',compile:true},
 {id:'kotlin',label:'Kotlin',tool:'kotlin',version:'latest',ext:'kt',command:'kotlinc',compile:true},
 {id:'go',label:'Go',tool:'go',version:'latest',ext:'go',command:'go',args:f=>['run',f]},
@@ -136,10 +136,10 @@ class DesktopRuntimeManager{
   for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=await safeProjectFile(project,p);await fsp.writeFile(dest,String(f.content||''),'utf8');projectFiles.add(p);}
   projectFiles.add(rel);
   const source=await safeProjectFile(project,rel);await fsp.writeFile(source,code,'utf8');
-  const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,runId=crypto.randomUUID(),toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
+  const runId=crypto.randomUUID();emit(win,{type:'started',runId,language,phase:'preparing'});const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
   if(language==='c'||language==='cpp'||language==='objc'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
-   const sourceExt=language==='c'?/\.c$/i:language==='objc'?/\.m$/i:/\.(?:cc|cpp|cxx)$/i;
+   const sourceExt=language==='c'?/\.c$/i:language==='objc'?/\.m$/i:/\.(?:cc|cpp|cxx|c\+\+)$/i;
    const sourceFiles=[...projectFiles].filter(p=>sourceExt.test(p)).map(p=>path.join(project,p));
    if(!sourceFiles.includes(source))sourceFiles.push(source);
    const compileArgs=language==='objc'?['-x','objective-c',...sourceFiles,'-o',output]:[...sourceFiles,'-o',output];const r=await runChild(exe,[...base,command,...compileArgs],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
@@ -170,11 +170,11 @@ class DesktopRuntimeManager{
    if(built.code!==0)throw Error(item.label+' fordítása sikertelen.');
    command=output;args=[];
   }else if(language==='go'){
-   const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';args=hasModule?['run','.']:['run',...([...projectFiles].filter(p=>/\\.go$/i.test(p)))];
+   const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';const goFiles=[...projectFiles].filter(p=>/\.go$/i.test(p));if(!goFiles.includes(rel)&&/\.go$/i.test(rel))goFiles.push(rel);args=hasModule?['run','.']:['run',...goFiles];
   }else args=item.args?item.args(source):[source];
   const child=spawn(exe,[...base,command,...args],{cwd:project,env:envFor(this.userData),windowsHide:true,shell:false});this.processes.set(runId,child);
   child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));
-  if(stdin)child.stdin.write(String(stdin).slice(0,20000));child.stdin.end();emit(win,{type:'started',runId,language});
+  if(stdin)child.stdin.write(String(stdin).slice(0,20000));child.stdin.end();emit(win,{type:'started',runId,language,phase:'running'});
   child.on('error',e=>emit(win,{type:'error',runId,value:e.message}));child.on('close',(code,signal)=>{this.processes.delete(runId);emit(win,{type:'finished',runId,code,signal});});return{runId};
  }
  stop(runId){const c=this.processes.get(String(runId||''));if(!c)return false;c.kill();this.processes.delete(String(runId));return true;}
