@@ -5,8 +5,7 @@
   "scripts": {
     "build": "node scripts/check-inline-js.mjs",
     "desktop:win": "electron-builder --win nsis --x64 --publish never",
-    "desktop:mac": "electron-builder --mac dmg --universal --publish never",
-    "install": "node-gyp rebuild"
+    "desktop:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -70,7 +69,8 @@
     },
     "asarUnpack": [
       "build/Release/*.node"
-    ]
+    ],
+    "npmRebuild": false
   },
   "main": "desktop/main.cjs"
 }
