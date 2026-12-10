@@ -27,8 +27,6 @@ async function getPython() {
       const py = await loadPyodide({ indexURL: 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/' });
       py.setStdout({ batched: value => send('stdout', value) });
       py.setStderr({ batched: value => send('stderr', value) });
-      await py.runPythonAsync('import builtins\n_original_import = builtins.__import__\n_blocked_imports = {"js", "pyodide", "socket", "ssl", "urllib", "http", "ftplib", "smtplib", "imaplib", "poplib", "telnetlib", "xmlrpc"}\ndef _seakr_safe_import(name, globals=None, locals=None, fromlist=(), level=0):\n    if name.split(".")[0] in _blocked_imports: raise ImportError("Ez a modul nem érhető el a korlátozott Workspace-futtatóban: " + name)\n    return _original_import(name, globals, locals, fromlist, level)\nbuiltins.__import__ = _seakr_safe_import');
-      lockNetwork();
       return py;
     })();
   }
@@ -36,11 +34,20 @@ async function getPython() {
 }
 
 self.onmessage = async event => {
-  const { language, code, files = [], entry = 'main.py' } = event.data || {};
+  const { language, code, files = [], entry = 'main.py', packages = [] } = event.data || {};
   try {
     send('status', 'Futtatás előkészítése…');
     if (language === 'python') {
       const py = await getPython();
+      const allowedPackages = new Set(['numpy','pandas','matplotlib','scipy','sympy','scikit-learn','networkx','pillow','regex','pyyaml']);
+      const packageNames = [...new Set((Array.isArray(packages) ? packages : []).map(value => String(value).trim().toLowerCase()).filter(Boolean))];
+      if (packageNames.some(name => !allowedPackages.has(name))) throw new Error('Nem támogatott Python-csomag. Engedélyezett: numpy, pandas, matplotlib, scipy, sympy, scikit-learn, networkx, pillow, regex, pyyaml.');
+      if (packageNames.length) {
+        send('status', 'Python-csomagok letöltése: ' + packageNames.join(', '));
+        await py.loadPackage(packageNames);
+      }
+      await py.runPythonAsync('import builtins\n_original_import = builtins.__import__\n_blocked_imports = {"js", "pyodide", "socket", "ssl", "urllib", "http", "ftplib", "smtplib", "imaplib", "poplib", "telnetlib", "xmlrpc"}\ndef _seakr_safe_import(name, globals=None, locals=None, fromlist=(), level=0):\n    if name.split(".")[0] in _blocked_imports: raise ImportError("Ez a modul nem érhető el a korlátozott Workspace-futtatóban: " + name)\n    return _original_import(name, globals, locals, fromlist, level)\nbuiltins.__import__ = _seakr_safe_import');
+      lockNetwork();
       send('running', 'Python kód fut…');
       py.FS.mkdirTree('/workspace');
       for (const file of files) {
@@ -146,6 +153,7 @@ export class WorkspaceRuntime {
     const files = Array.isArray(options.files) ? options.files : [];
     const total = files.reduce((sum, file) => sum + String(file.content || '').length, 0);
     if (total > 500000) { this.stop(''); this.emit('error', 'A projektfájlok együttes mérete legfeljebb 500 000 karakter lehet.'); return; }
-    this.worker.postMessage({ language, code, files, entry: options.entry || 'main.py' });
+    const packages = Array.isArray(options.packages) ? options.packages : [];
+    this.worker.postMessage({ language, code, files, entry: options.entry || 'main.py', packages });
   }
 }
