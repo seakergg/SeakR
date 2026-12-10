@@ -259,7 +259,7 @@ function duplicateEditorLine(view){
  const block=doc.sliceString(first.from,last.to);
  const insertAt=last.to;
  const relativeFrom=range.from-first.from,relativeTo=range.to-first.from;
- const insert="\\n"+block;
+ const insert="\n"+block;
  const anchor=insertAt+1+relativeFrom,head=insertAt+1+relativeTo;
  view.dispatch({changes:{from:insertAt,to:insertAt,insert},selection:{anchor,head},scrollIntoView:true});
  view.focus();
@@ -267,9 +267,9 @@ function duplicateEditorLine(view){
 }
 function duplicateTextareaLine(textarea){
  const value=textarea.value,start=textarea.selectionStart,end=textarea.selectionEnd;
- const lineStart=value.lastIndexOf("\\n",Math.max(0,start-1))+1;
- let lineEnd=value.indexOf("\\n",end);if(lineEnd<0)lineEnd=value.length;
- const block=value.slice(lineStart,lineEnd),insert="\\n"+block;
+ const lineStart=value.lastIndexOf("\n",Math.max(0,start-1))+1;
+ let lineEnd=value.indexOf("\n",end);if(lineEnd<0)lineEnd=value.length;
+ const block=value.slice(lineStart,lineEnd),insert="\n"+block;
  textarea.setRangeText(insert,lineEnd,lineEnd,'select');
  const relativeStart=start-lineStart,relativeEnd=end-lineStart;
  textarea.setSelectionRange(lineEnd+1+relativeStart,lineEnd+1+relativeEnd);
