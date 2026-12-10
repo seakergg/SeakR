@@ -53,7 +53,7 @@ self.onmessage = async event => {
       const safeEntry = String(entry || 'main.py');
       if (!/^[A-Za-z0-9_./-]{1,180}$/.test(safeEntry) || safeEntry.startsWith('/') || safeEntry.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Érvénytelen Python belépési fájl.');
       const entryPath = '/workspace/' + safeEntry;
-      await py.runPythonAsync('import sys, runpy\\nsys.path.insert(0, "/workspace")\\nrunpy.run_path(' + JSON.stringify(entryPath) + ', run_name="__main__")');
+      await py.runPythonAsync('import sys, runpy\nsys.path.insert(0, "/workspace")\nrunpy.run_path(' + JSON.stringify(entryPath) + ', run_name="__main__")');
     } else if (language === 'javascript') {
       lockNetwork();
       send('running', 'JavaScript kód fut…');
@@ -115,7 +115,7 @@ export class WorkspaceRuntime {
       return;
     }
     this.url = URL.createObjectURL(new Blob([WORKER_SOURCE], { type: 'text/javascript' }));
-    this.worker = new Worker(this.url);
+    try { this.worker = new Worker(this.url); } catch (error) { this.emit('error', error.message || 'A böngésző nem engedélyezte a futtató indítását.'); this.worker = null; if (this.url) URL.revokeObjectURL(this.url); this.url = null; return; }
     this.started = true;
     this.worker.onmessage = event => {
       const { type, value } = event.data || {};
