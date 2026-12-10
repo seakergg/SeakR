@@ -1274,8 +1274,11 @@ async function cloudInit(){
  cloudUser=data.session.user;
  cloudSay('Bejelentkezve a SeakR-fiókkal. A Chatből érkező sakkmeghívókat itt tudod elfogadni.');
  $('#cloudRefresh').onclick=cloudRefreshInvite;$('#cloudAccept').onclick=cloudAcceptInvite;$('#cloudDecline').onclick=cloudDeclineInvite;
- if(new URLSearchParams(location.search).has('invite'))tab('o');
+ const params=new URLSearchParams(location.search);
+ if(params.has('invite'))tab('o');
  await cloudRefreshInvite();
+ const gameId=params.get('game');
+ if(gameId&&/^[0-9a-f-]{36}$/i.test(gameId))await cloudJoinGame(gameId);
  cloudDb.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(!cloudUser){cloudSay('A munkamenet lejárt. Jelentkezz be újra.');if(CH)try{CH.close()}catch(e){}}});
 }
 
