@@ -28,9 +28,9 @@ const sources = {
 const legacySources = {
   c:'clike',cpp:'clike',csharp:'clike',java:'clike',kotlin:'clike',scala:'clike',
   ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',
-  elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell',swift:'swift',dart:'dart',swift:'swift',dart:'dart'
+  elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell',swift:'swift',dart:'dart'
 };
-const legacyModeNames = {c:'c',cpp:'cpp',csharp:'csharp',java:'java',kotlin:'kotlin',scala:'scala',ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell'};
+const legacyModeNames = {c:'c',cpp:'cpp',csharp:'csharp',java:'java',kotlin:'kotlin',scala:'scala',ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell',swift:'swift',dart:'dart'};
 export async function loadEditorLanguages() {
   const entries = await Promise.all(Object.entries(sources).map(async ([name, load]) => {
     try {
