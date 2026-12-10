@@ -119,6 +119,28 @@ body{padding-top:calc(68px + env(safe-area-inset-top,0px))!important}
 `;
 document.head.append(compassStyle);
 document.body.append(compass);
+/* Numeric keypad arrows (NumLock off) switch between SeakR modules. */
+const moduleOrder=modules.filter(m=>m[0]!=='modules');
+document.addEventListener('keydown',event=>{
+ if(event.defaultPrevented||event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+ const target=event.target;
+ if(target&&((target.isContentEditable)||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)||target.closest?.('[role="dialog"],dialog,[aria-modal="true"]')))return;
+ const code=event.code;
+ const direction=code==='Numpad4'||code==='Numpad8'||(code==='ArrowLeft'&&event.location===3)||(code==='ArrowUp'&&event.location===3)?-1:
+  code==='Numpad6'||code==='Numpad2'||(code==='ArrowRight'&&event.location===3)||(code==='ArrowDown'&&event.location===3)?1:0;
+ if(!direction)return;
+ /* Only react to the physical navigation keys when NumLock is off. */
+ if(event.getModifierState?.('NumLock'))return;
+ const activeIndex=Math.max(0,moduleOrder.findIndex(m=>byPath.get(location.pathname)?.[0]===m[0]));
+ const next=moduleOrder[(activeIndex+direction+moduleOrder.length)%moduleOrder.length];
+ if(!next)return;
+ const link=compass.querySelector('[data-module="'+next[0]+'"]');
+ if(!link)return;
+ event.preventDefault();
+ sessionStorage.setItem('seakr-transition-to',next[0]);
+ play(next,false);
+ setTimeout(()=>{location.href=link.href},520);
+},true);
 const current=byPath.get(location.pathname);
 if(current){const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');requestAnimationFrame(()=>active.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}));}}
 
