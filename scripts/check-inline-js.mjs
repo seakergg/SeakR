@@ -50,7 +50,7 @@ if (!workerSource) {
   catch (error) { console.error('site/workspace/runtime.js#worker: ' + error.message); process.exitCode = 1; }
 }
 
-for (const file of ['desktop/main.cjs','desktop/preload.cjs']) {
+for (const file of ['desktop/main.cjs','desktop/preload.cjs','desktop/runtime-manager.cjs']) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
     console.error(file + ': ' + (result.stderr || 'Syntax check failed'));
