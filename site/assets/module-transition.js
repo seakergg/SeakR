@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const base=location.protocol==='file:'?'./':(location.pathname.includes('/SeakR/')?'/SeakR/':'/');
 const modules=[
-['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
+['dashboard','Kezdőlap','dashboard/index.html','modules'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
 const baseUrl=new URL(base,location.href);
 const byPath=new Map(modules.map(m=>[new URL(m[2],baseUrl).pathname,m]));
 const polish=document.createElement('style');
@@ -142,7 +142,7 @@ document.addEventListener('keydown',event=>{
  setTimeout(()=>{location.href=link.href},520);
 },true);
 const current=byPath.get(location.pathname);
-if(current){const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');requestAnimationFrame(()=>active.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}));}}
+if(current){try{const key='seakr-recent-modules';const recent=JSON.parse(localStorage.getItem(key)||'[]').filter(id=>id!==current[0]);localStorage.setItem(key,JSON.stringify([current[0],...recent].slice(0,5)));}catch{}const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');requestAnimationFrame(()=>active.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'}));}}
 
 const symbol=overlay.querySelector('#seakr-transition-symbol');
 function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',base+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
