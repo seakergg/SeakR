@@ -26,3 +26,22 @@ tr{border-bottom:1px solid #24476c55}
   .hero{margin-top:22px}
 }
 @media(max-height:760px){.hero{padding-top:8px!important;padding-bottom:8px!important}.nav{margin-bottom:8px!important}}
+
+/* Desktop-first Code Lab: give the editor the space of a real workstation. */
+body:has(#codeStudio) main.wrap{max-width:1840px!important;padding-inline:24px!important}
+body:has(#codeStudio) #codeStudio{margin-top:20px;min-height:calc(100vh - 180px)}
+body:has(#codeStudio) #codeStudio .code-toolbar{grid-template-columns:minmax(0,1fr) auto}
+body:has(#codeStudio) #codeStudio .code-layout{grid-template-columns:230px minmax(0,1fr);gap:16px}
+body:has(#codeStudio) #codeStudio .code-files{max-height:58vh;overflow:auto;overscroll-behavior:contain}
+body:has(#codeStudio) #codeStudio .cm-host,
+body:has(#codeStudio) #codeStudio .cm-host .cm-editor,
+body:has(#codeStudio) #codeStudio .cm-host .cm-scroller{min-height:62vh}
+body:has(#codeStudio) #codeStudio .cm-host .cm-scroller{max-height:72vh}
+body:has(#codeStudio) #codeStudio .code-editor{min-height:62vh}
+body:has(#codeStudio) #codeStudio .diagnostics-panel{max-height:220px}
+body:has(#codeStudio) #codeStudio .code-output{max-height:260px}
+body:has(#codeStudio) #codeStudio .desktop-toolchains{max-width:100%}
+@media(max-width:980px){
+ body:has(#codeStudio) main.wrap{padding-inline:14px!important}
+ body:has(#codeStudio) #codeStudio .code-layout{grid-template-columns:180px minmax(0,1fr)}
+}
