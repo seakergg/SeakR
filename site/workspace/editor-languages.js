@@ -25,6 +25,12 @@ const sources = {
   xml: pkg("@codemirror/lang-xml","6.1.0"),
   yaml: pkg("@codemirror/lang-yaml","6.1.2")
 };
+const legacySources = {
+  c:'clike',cpp:'clike',csharp:'clike',java:'clike',kotlin:'clike',scala:'clike',
+  ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',
+  elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell'
+};
+const legacyModeNames = {c:'c',cpp:'cpp',csharp:'csharp',java:'java',kotlin:'kotlin',scala:'scala',ruby:'ruby',perl:'perl',r:'r',lua:'lua',haskell:'haskell',erlang:'erlang',elixir:'mllike',julia:'julia',powershell:'powershell',bash:'shell'};
 export async function loadEditorLanguages() {
   const entries = await Promise.all(Object.entries(sources).map(async ([name, load]) => {
     try {
@@ -36,9 +42,22 @@ export async function loadEditorLanguages() {
       return [name, () => []];
     }
   }));
-  return Object.fromEntries(entries);
+  const legacy = await Promise.all(Object.entries(legacySources).map(async ([name, moduleName]) => {
+    try {
+      const [language, mod] = await Promise.all([
+        importWithMirrors('https://esm.sh/@codemirror/language@6.11.3','https://cdn.jsdelivr.net/npm/@codemirror/language@6.11.3/+esm'),
+        importWithMirrors('https://esm.sh/@codemirror/legacy-modes@6.5.1/mode/'+moduleName,'https://cdn.jsdelivr.net/npm/@codemirror/legacy-modes@6.5.1/mode/'+moduleName+'.js')
+      ]);
+      const factory = mod[legacyModeNames[name]];
+      return [name, typeof factory === 'function' ? () => language.StreamLanguage.define(factory) : () => []];
+    } catch (error) {
+      console.warn('Workspace legacy language pack unavailable:', name, error);
+      return [name, () => []];
+    }
+  }));
+  return Object.fromEntries([...entries, ...legacy]);
 }
 export function modeForExtension(ext) {
-  const map = { js:"javascript",mjs:"javascript",cjs:"javascript",ts:"javascript",tsx:"javascript",jsx:"javascript",py:"python",pyw:"python",c:"cpp",h:"cpp",cc:"cpp",cpp:"cpp",cxx:"cpp",hpp:"cpp",cs:"cpp",java:"java",rs:"rust",go:"go",php:"php",sql:"sql",html:"html",htm:"html",css:"css",json:"json",md:"markdown",markdown:"markdown",xml:"xml",yaml:"yaml",yml:"yaml" };
+  const map = { js:"javascript",mjs:"javascript",cjs:"javascript",ts:"javascript",tsx:"javascript",jsx:"javascript",py:"python",pyw:"python",c:"cpp",h:"cpp",cc:"cpp",cpp:"cpp",cxx:"cpp",hpp:"cpp",cs:"csharp",java:"java",kt:"kotlin",kts:"kotlin",rs:"rust",go:"go",php:"php",sql:"sql",html:"html",htm:"html",css:"css",json:"json",md:"markdown",markdown:"markdown",xml:"xml",yaml:"yaml",yml:"yaml",rb:"ruby",swift:"plain",dart:"plain",lua:"lua",pl:"perl",r:"r",hs:"haskell",ex:"elixir",exs:"elixir",erl:"erlang",scala:"scala",jl:"julia",zig:"cpp",ps1:"powershell",sh:"bash" };
   return map[String(ext||"").toLowerCase()] || "plain";
 }
