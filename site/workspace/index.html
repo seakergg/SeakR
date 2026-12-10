@@ -148,7 +148,7 @@ async function initDesktopRuntimePanel(){
  try{
   desktopRuntimeCatalog=await window.seakrDesktop.runtimeCatalog();
   group.replaceChildren();
-  const modes={javascript:'javascript',typescript:'javascript',python:'python',c:'cpp',cpp:'cpp',java:'java',kotlin:'java',go:'go',rust:'rust',csharp:'cpp',php:'php',ruby:'ruby',swift:'plain',dart:'plain',lua:'lua',perl:'perl',r:'r',haskell:'haskell',elixir:'elixir',erlang:'erlang',scala:'java',julia:'julia',zig:'cpp',powershell:'shell',bash:'shell'};
+  const modes={javascript:'javascript',typescript:'javascript',python:'python',c:'cpp',cpp:'cpp',java:'java',kotlin:'java',go:'go',rust:'rust',csharp:'cpp',php:'php',ruby:'ruby',swift:'swift',dart:'dart',lua:'lua',perl:'perl',r:'r',haskell:'haskell',elixir:'elixir',erlang:'erlang',scala:'java',julia:'julia',zig:'cpp',powershell:'shell',bash:'shell'};
   for(const item of desktopRuntimeCatalog){
    const option=document.createElement('option');option.value=item.id;option.textContent=item.label;option.dataset.extension=item.extension;option.dataset.mode=modes[item.id]||'plain';option.dataset.version=item.version;group.append(option);
    const installOption=document.createElement('option');installOption.value=item.id;installOption.textContent=item.label;installOption.dataset.version=item.version;$('toolchainLanguage').append(installOption);
