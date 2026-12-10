@@ -256,7 +256,7 @@ async function runWorkspaceTests(){
  if(!command)return note('Ehhez a projekthez nem található futtatható tesztkonfiguráció.','warning');
  if(!activeCodeProject)return note('Válassz projektet.','warning');
  const button=$('runWorkspaceTests');button.disabled=true;$('workspaceTestOutput').textContent='Tesztfuttatás folyamatban…';
- try{await saveCodeFile();await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('workspaceTestOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(a tesztfuttató nem adott kimenetet)';}
+ try{if(!await saveCodeFile())return;await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('workspaceTestOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(a tesztfuttató nem adott kimenetet)';}
  catch(error){$('workspaceTestOutput').textContent=error.message}
  finally{button.disabled=false}
 }
