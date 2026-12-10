@@ -3,6 +3,50 @@ const base=location.pathname.includes('/SeakR/')?'/SeakR/':'/';
 const modules=[
 ['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
 const byPath=new Map(modules.map(m=>[new URL(m[2],location.origin+base).pathname,m]));
+const polish=document.createElement('style');
+polish.id='seakr-module-polish';
+polish.textContent=`
+:root{--seakr-panel:rgba(8,20,38,.88);--seakr-border:rgba(92,151,204,.22);--seakr-text:#e8f2ff;--seakr-muted:#9db5d0;--seakr-accent:#72dfff}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main.wrap,.wrap,.container,.page-shell,.app-shell{max-width:min(1240px,100%);margin-inline:auto}
+button,input,textarea,select{font:inherit}
+button{min-height:34px;padding:7px 11px;border-radius:10px;transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 5px 16px #0003}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--seakr-accent);outline-offset:2px}
+input,textarea,select{border-radius:10px;min-height:36px}
+textarea{line-height:1.55}
+.card,.panel,.module-card,.post-card,.recipe-card,.community-card{border-radius:16px}
+.card,.panel{box-shadow:0 10px 28px #0002}
+.row,.toolbar,.actions,.editor-actions{gap:8px}
+.filters{gap:6px;max-width:100%;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:3px}
+.filters>*{flex:0 0 auto}
+details{border:1px solid var(--seakr-border);border-radius:11px;padding:8px 11px;background:#07152888}
+details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;color:#cfe7ff;font-weight:600;user-select:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:"⌄";margin-left:auto;color:var(--seakr-accent);transition:transform .18s ease}
+details[open]>summary:after{transform:rotate(180deg)}
+details[open]>:not(summary){animation:seakr-slide-in .18s ease both}
+@keyframes seakr-slide-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.editor-actions .seakr-more-actions{display:inline-block;position:relative}
+.editor-actions .seakr-more-actions>summary{font-size:12px;min-height:34px;padding:7px 10px;border:1px solid var(--seakr-border);border-radius:10px;background:#0a1c32}
+.editor-actions .seakr-more-actions[open]{z-index:20}
+.editor-actions .seakr-more-actions>button{display:block;width:100%;margin-top:6px;text-align:left}
+@media(max-width:760px){main.wrap,.wrap,.container,.page-shell,.app-shell{padding-inline:12px}.row{align-items:stretch}.row>*{min-width:0}.filters{margin-inline:-2px}.editor-actions{display:flex;flex-wrap:wrap}.card,.panel{padding:12px}}
+`;
+document.head.append(polish);
+function polishActionGroups(root=document){
+ for(const group of root.querySelectorAll('.editor-actions')){
+  if(group.dataset.seakrActions==='1')continue;
+  const candidates=[...group.querySelectorAll(':scope > button.secondary,:scope > button.danger,:scope > button.ghost')].filter(button=>!button.closest('details'));
+  if(candidates.length<2)continue;
+  const menu=document.createElement('details');menu.className='seakr-more-actions';menu.innerHTML='<summary>További műveletek</summary>';
+  for(const button of candidates)menu.append(button);
+  group.append(menu);group.dataset.seakrActions='1';
+ }
+}
+polishActionGroups();
+const polishObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('.editor-actions'))polishActionGroups(node.parentElement||document);else if(node.querySelector?.('.editor-actions'))polishActionGroups(node)}});
+polishObserver.observe(document.body,{childList:true,subtree:true});
 const css=`
 #seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
 #seakr-transition .st-wave{display:none}
