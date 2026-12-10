@@ -35,19 +35,25 @@ async function getPython() {
 }
 
 self.onmessage = async event => {
-  const { language, code } = event.data || {};
+  const { language, code, files = [], entry = 'main.py' } = event.data || {};
   try {
     send('status', 'Futtatás előkészítése…');
     if (language === 'python') {
       const py = await getPython();
       send('running', 'Python kód fut…');
-      const result = await py.runPythonAsync(code);
-      if (result !== undefined && result !== null) {
-        let output = '';
-        try { output = result.toString(); } catch (_) {}
-        if (output && output !== 'None') send('result', output);
-        if (result && typeof result.destroy === 'function') result.destroy();
+      py.FS.mkdirTree('/workspace');
+      for (const file of files) {
+        const path = String(file.path || '');
+        if (!/^[A-Za-z0-9_./-]{1,180}$/.test(path) || path.startsWith('/') || path.split('/').some(part => !part || part === '.' || part === '..')) continue;
+        const fullPath = '/workspace/' + path;
+        const parent = fullPath.slice(0, fullPath.lastIndexOf('/'));
+        py.FS.mkdirTree(parent);
+        py.FS.writeFile(fullPath, String(file.content || ''));
       }
+      const safeEntry = String(entry || 'main.py');
+      if (!/^[A-Za-z0-9_./-]{1,180}$/.test(safeEntry) || safeEntry.startsWith('/') || safeEntry.split('/').some(part => !part || part === '.' || part === '..')) throw new Error('Érvénytelen Python belépési fájl.');
+      const entryPath = '/workspace/' + safeEntry;
+      await py.runPythonAsync('import sys, runpy\\nsys.path.insert(0, "/workspace")\\nrunpy.run_path(' + JSON.stringify(entryPath) + ', run_name="__main__")');
     } else if (language === 'javascript') {
       lockNetwork();
       send('running', 'JavaScript kód fut…');
@@ -94,7 +100,7 @@ export class WorkspaceRuntime {
     if (message) this.emit('stopped', message);
   }
 
-  run(language, code) {
+  run(language, code, options = {}) {
     this.stop('');
     if (!RUNTIME_CATALOG[language]?.ready) {
       this.emit('error', 'Ehhez a nyelvhez még nincs telepített futtatómodul.');
@@ -135,6 +141,9 @@ export class WorkspaceRuntime {
       this.stop('');
     };
     this.loadTimer = setTimeout(() => this.stop('A futtatókörnyezet betöltése túllépte a 120 másodperces időkorlátot.'), 120000);
-    this.worker.postMessage({ language, code });
+    const files = Array.isArray(options.files) ? options.files : [];
+    const total = files.reduce((sum, file) => sum + String(file.content || '').length, 0);
+    if (total > 500000) { this.stop(''); this.emit('error', 'A projektfájlok együttes mérete legfeljebb 500 000 karakter lehet.'); return; }
+    this.worker.postMessage({ language, code, files, entry: options.entry || 'main.py' });
   }
 }
