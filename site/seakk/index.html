@@ -606,7 +606,7 @@ else if(n.hm>=100){res=0;why='50 lépéses szabály'}
 else if(G.hist.filter(x=>x==key(n)).length>=3){res=0;why='Háromszori ismétlés'}
 else if(!VT&&!VR&&insuf(n.b)){res=0;why='Elégtelen anyag'}
 if(res!==null)return setTimeout(()=>end(res,why),500);
-if(n.t==G.human&&G.mode!='duo'){const mat=n.b.reduce((v,p)=>v+(p?Math.sign(p)*({1:1,2:3,3:3,4:5,5:9}[Math.abs(p)]||0):0),0)*G.human;if(mat<=-3)window.SeakRAmbient?.play('tense')}stat();if(n.t!=G.human)setTimeout(eng,450)}
+if(n.t==G.human&&G.mode!='duo'){const mat=n.b.reduce((v,p)=>v+(p?Math.sign(p)*({1:1,2:3,3:3,4:5,5:9}[Math.abs(p)]||0):0),0)*G.human;if(mat<=-3)window.SeakRAmbient?.play('angry')}stat();if(n.t!=G.human)setTimeout(eng,450)}
 const insuf=b=>{const o=b.filter(p=>p&&Math.abs(p)!=6);return!o.length||(o.length==1&&[2,3].includes(Math.abs(o[0])))};
 function eng(){if(G.over||G.ro||G.mode!='ai')return;G.busy=1;stat();const tk=G.tk;setTimeout(async()=>{const m=bookMove()||await thinkA();if(tk!=G.tk)return;G.busy=0;if(m&&!G.over&&!G.ro)doMove(m)},80)}
 function end(res,why){if(G.surv)return survEnd(res,why);G.over=1;window.SeakRAmbient?.play(res===0?'neutral':res===G.human?'victory':'defeat');if(cloudGameId&&cloudDb&&cloudUser){const result=res===0?'draw':res>0?'white':'black';cloudDb.rpc('seakr_finish_chess_game',{p_game_id:cloudGameId,p_result:result}).then(()=>{}).catch(()=>{})}if(FG())setTimeout(paint,50);tone(res==0?330:res==G.human?660:200,.5);if(G.mode=='duo')G.human=res||1;const sc=res==0?.5:res==G.human?1:0;
