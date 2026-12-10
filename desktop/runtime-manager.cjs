@@ -33,7 +33,7 @@ const CATALOG=[
 {id:'zig',label:'Zig',tool:'zig',version:'latest',ext:'zig',command:'zig',args:f=>['run',f]},
 {id:'powershell',label:'PowerShell',tool:'powershell',version:'latest',ext:'ps1',command:'pwsh',args:f=>['-NoProfile','-File',f]},
 {id:'bash',label:'Bash',tool:'bash',version:'latest',ext:'sh',command:'bash',args:f=>[f],platforms:['darwin','linux']}
-
+,
 {id:'groovy',label:'Groovy',tool:'groovy',version:'latest',ext:'groovy',command:'groovy',args:f=>[f]},
 {id:'clojure',label:'Clojure',tool:'clojure',version:'latest',ext:'clj',command:'clojure',args:f=>[f]},
 {id:'ocaml',label:'OCaml',tool:'ocaml',version:'latest',ext:'ml',command:'ocaml',args:f=>[f]},
