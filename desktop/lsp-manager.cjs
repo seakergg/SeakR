@@ -14,6 +14,7 @@ const SERVERS={
  rust:{tool:'rust-analyzer',version:'latest',command:'rust-analyzer',args:[]},
  java:{tool:'jdtls',version:'latest',command:'jdtls',args:[]},
  php:{tool:'npm:intelephense',version:'latest',command:'intelephense',args:['--stdio'],needsNode:true},
+ csharp:{tool:'dotnet:csharp-ls',version:'latest',command:'csharp-ls',args:[],needsDotnet:true},
  html:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-html-language-server',args:['--stdio'],needsNode:true},
  css:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-css-language-server',args:['--stdio'],needsNode:true},
  json:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-json-language-server',args:['--stdio'],needsNode:true},
@@ -38,6 +39,7 @@ class DesktopLspManager{
   if(cfg.needsNode){const node=await run(['install','node@lts']);if(node!==0)throw Error('A nyelvi kiszolgálóhoz szükséges Node.js telepítése nem sikerült.');}
   if(cfg.needsGo){const go=await run(['install','go@latest']);if(go!==0)throw Error('A Go nyelvi kiszolgálóhoz szükséges Go telepítése nem sikerült.');}
   if(cfg.needsRuby){const ruby=await run(['install','ruby@latest']);if(ruby!==0)throw Error('A Ruby nyelvi kiszolgálóhoz szükséges Ruby telepítése nem sikerült.');}
+  if(cfg.needsDotnet){const dotnet=await run(['install','dotnet@latest']);if(dotnet!==0)throw Error('A C# nyelvi kiszolgálóhoz szükséges .NET SDK telepítése nem sikerült.');}
   const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);if(language==='javascript'||language==='typescript'){const ts=await run(['install','npm:typescript@latest']);if(ts!==0)throw Error('A TypeScript nyelvi szolgáltatás telepítése nem sikerült.');}
   return{language,tool:spec};
  }
@@ -72,7 +74,7 @@ class DesktopLspManager{
   const wss=new WebSocketServer({host:'127.0.0.1',port:0,verifyClient:(info,done)=>{const ok=info.req.url==='/'+token;done(ok,ok?101:403);}});
   await new Promise((resolve,reject)=>{wss.once('listening',resolve);wss.once('error',reject);});
   const address=wss.address(),port=typeof address==='object'&&address?address.port:0;
-  const execTools=[...(cfg.needsNode?['node@lts']:[]),...(cfg.needsGo?['go@latest']:[]),...(cfg.needsRuby?['ruby@latest']:[]),spec];
+  const execTools=[...(cfg.needsNode?['node@lts']:[]),...(cfg.needsGo?['go@latest']:[]),...(cfg.needsRuby?['ruby@latest']:[]),...(cfg.needsDotnet?['dotnet@latest']:[]),spec];
   const child=spawn(mise,['exec',...execTools,'--',cfg.command,...cfg.args],{cwd:root,env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
   const session={id:sessionId,language,child,wss,buffer:Buffer.alloc(0),closed:false};
   this.sessions.set(sessionId,session);
