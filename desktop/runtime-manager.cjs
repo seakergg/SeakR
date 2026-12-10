@@ -106,8 +106,6 @@ class DesktopRuntimeManager{
    const proj=path.join(project,'SeakR.Local.csproj');await fsp.writeFile(proj,'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>','utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
   }else if(language==='go'){
    const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';args=hasModule?['run','.']:['run',...([...projectFiles].filter(p=>/\\.go$/i.test(p)))];
-  }else if(language==='swift'){
-   const swiftFiles=[...projectFiles].filter(p=>/\\.swift$/i.test(p)).map(p=>path.join(project,p));if(!swiftFiles.includes(source))swiftFiles.push(source);command='swift';args=['run',...swiftFiles];
   }else args=item.args?item.args(source):[source];
   const child=spawn(exe,[...base,command,...args],{cwd:project,env:envFor(this.userData),windowsHide:true,shell:false});this.processes.set(runId,child);
   child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));
