@@ -131,4 +131,5 @@ initCodeEditor();start();if(db)db.auth.onAuthStateChange((_event,session)=>{cons
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));
 </script>
 <script src="../assets/module-transition.js"></script>
+<script type="module" src="./cloud-storage.js"></script>
 </body></html>
