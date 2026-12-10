@@ -242,3 +242,37 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist-desktop/*
+  snapshot-release:
+    if: github.ref == 'refs/heads/main'
+    needs: [android, ios, desktop]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: seakr-*
+          path: snapshot-assets
+          merge-multiple: true
+      - name: Prepare snapshot release
+        shell: bash
+        run: |
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          {
+            echo "SeakR snapshot release"
+            echo
+            echo "Automatikus build a \`main\` ágról."
+            echo
+            echo "- Commit: \`${SHORT_SHA}\`"
+            echo "- Build: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          } > snapshot-notes.md
+          find snapshot-assets -type f -print | sort
+      - name: Publish snapshot release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: snapshot-${{ github.sha }}
+          name: SeakR snapshot ${{ github.sha }}
+          prerelease: true
+          make_latest: false
+          target_commitish: ${{ github.sha }}
+          body_path: snapshot-notes.md
+          files: snapshot-assets/**

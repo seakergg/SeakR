@@ -13,6 +13,8 @@ Minden push a `main` ágra elindítja a webes ellenőrzést és – ha a runner/
 - Windows: telepítő EXE (NSIS).
 - macOS: DMG (univerzális Intel + Apple Silicon csomag).
 
+Minden sikeres `main` build után a workflow egy `snapshot-<commit>` nevű előzetes GitHub Release-et hoz létre, és feltölti rá az Android APK-t, iOS Simulator csomagot, valamint az elérhető Windows és macOS telepítőket. A snapshot release indítása az Android, iOS és desktop buildek sikeres befejezésétől függ. Verziókiadásra továbbra is a `v*` tag használható; az ilyen címkékkel a meglévő, taghez kötött release lépések publikálják az Android és desktop fájlokat.
+
 A Windows EXE és macOS DMG Electron-alapú asztali csomagolás; a webes alkalmazás helyi ablakban fut. Ezek a build artefaktumok, nem automatikusan Microsoft Store/App Store által aláírt vagy notarizált kiadások. macOS-en Gatekeeper figyelmeztetés jelenhet meg, amíg nincs Apple Developer ID aláírás és notarizálás beállítva.
 
 ## Android
