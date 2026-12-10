@@ -10,11 +10,14 @@ const CATALOG=[
 {id:'python',label:'Python',tool:'python',version:'latest',ext:'py',command:'python',args:f=>[f]},
 {id:'c',label:'C',tool:'llvm',version:'latest',ext:'c',command:'clang',compile:true},
 {id:'cpp',label:'C++',tool:'llvm',version:'latest',ext:'cpp',command:'clang++',compile:true},
+{id:'objc',label:'Objective-C',tool:'llvm',version:'latest',ext:'m',command:'clang',compile:true,platforms:['darwin']},
 {id:'java',label:'Java',tool:'java',version:'latest',ext:'java',command:'java',compile:true},
 {id:'kotlin',label:'Kotlin',tool:'kotlin',version:'latest',ext:'kt',command:'kotlinc',compile:true},
 {id:'go',label:'Go',tool:'go',version:'latest',ext:'go',command:'go',args:f=>['run',f]},
 {id:'rust',label:'Rust',tool:'rust',version:'stable',ext:'rs',command:'rustc',compile:true},
 {id:'csharp',label:'C# / .NET',tool:'dotnet',version:'latest',ext:'cs',command:'dotnet',compile:true},
+{id:'fsharp',label:'F#',tool:'dotnet',version:'latest',ext:'fs',command:'dotnet',compile:true},
+{id:'vbnet',label:'Visual Basic .NET',tool:'dotnet',version:'latest',ext:'vb',command:'dotnet',compile:true},
 {id:'php',label:'PHP',tool:'php',version:'latest',ext:'php',command:'php',args:f=>[f]},
 {id:'ruby',label:'Ruby',tool:'ruby',version:'latest',ext:'rb',command:'ruby',args:f=>[f]},
 {id:'swift',label:'Swift',tool:'swift',version:'latest',ext:'swift',command:'swift',args:f=>[f],platforms:['darwin','linux']},
@@ -102,12 +105,12 @@ class DesktopRuntimeManager{
   projectFiles.add(rel);
   const source=await safeProjectFile(project,rel);await fsp.writeFile(source,code,'utf8');
   const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,runId=crypto.randomUUID(),toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
-  if(language==='c'||language==='cpp'){
+  if(language==='c'||language==='cpp'||language==='objc'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
-   const sourceExt=language==='c'?/\.c$/i:/\.(?:cc|cpp|cxx)$/i;
+   const sourceExt=language==='c'?/\.c$/i:language==='objc'?/\.m$/i:/\.(?:cc|cpp|cxx)$/i;
    const sourceFiles=[...projectFiles].filter(p=>sourceExt.test(p)).map(p=>path.join(project,p));
    if(!sourceFiles.includes(source))sourceFiles.push(source);
-   const r=await runChild(exe,[...base,command,...sourceFiles,'-o',output],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
+   const compileArgs=language==='objc'?['-x','objective-c',...sourceFiles,'-o',output]:[...sourceFiles,'-o',output];const r=await runChild(exe,[...base,command,...compileArgs],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
   }else if(language==='rust'){
    if(fs.existsSync(path.join(project,'Cargo.toml'))){command='cargo';args=['run'];}
    else{const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');const r=await runChild(exe,[...base,'rustc',source,'-o',output],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Rust-fordítás sikertelen.');command=output;}
@@ -121,8 +124,12 @@ class DesktopRuntimeManager{
    const ktFiles=[...projectFiles].filter(p=>/\.kt$/i.test(p)).map(p=>path.join(project,p));
    if(!ktFiles.includes(source))ktFiles.push(source);
    const jar=path.join(project,'seakr-program.jar'),r=await runChild(exe,[...base,'kotlinc',...ktFiles,'-include-runtime','-d',jar],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Kotlin-fordítás sikertelen.');command='java';args=['-jar',jar];
-  }else if(language==='csharp'){
-   const proj=path.join(project,'SeakR.Local.csproj');await fsp.writeFile(proj,'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>','utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
+  }else if(language==='csharp'||language==='fsharp'||language==='vbnet'){
+   const projectName=language==='csharp'?'SeakR.Local.csproj':language==='fsharp'?'SeakR.Local.fsproj':'SeakR.Local.vbproj';
+   const proj=path.join(project,projectName);
+   let projectXml='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>';
+   if(language==='fsharp'){const fsFiles=[...projectFiles].filter(p=>/\.fs$/i.test(p));if(!fsFiles.includes(rel))fsFiles.push(rel);projectXml+='<ItemGroup>'+fsFiles.map(p=>'<Compile Include="'+p+'" />').join('')+'</ItemGroup>';}
+   projectXml+='</Project>';await fsp.writeFile(proj,projectXml,'utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
   }else if(language==='go'){
    const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';args=hasModule?['run','.']:['run',...([...projectFiles].filter(p=>/\\.go$/i.test(p)))];
   }else args=item.args?item.args(source):[source];
