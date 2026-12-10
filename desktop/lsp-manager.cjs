@@ -32,7 +32,7 @@ class DesktopLspManager{
   if(cfg.needsNode){const node=await run(['install','node@lts']);if(node!==0)throw Error('A nyelvi kiszolgálóhoz szükséges Node.js telepítése nem sikerült.');}
   if(cfg.needsGo){const go=await run(['install','go@latest']);if(go!==0)throw Error('A Go nyelvi kiszolgálóhoz szükséges Go telepítése nem sikerült.');}
   if(cfg.needsRuby){const ruby=await run(['install','ruby@latest']);if(ruby!==0)throw Error('A Ruby nyelvi kiszolgálóhoz szükséges Ruby telepítése nem sikerült.');}
-  const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);
+  const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);if(language==='javascript'||language==='typescript'){const ts=await run(['install','npm:typescript@latest']);if(ts!==0)throw Error('A TypeScript nyelvi szolgáltatás telepítése nem sikerült.');}
   return{language,tool:spec};
  }
  async syncWorkspace(projectId,files){
