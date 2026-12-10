@@ -5,7 +5,7 @@
 <title>SeakR – Közösségi feed</title>
 <style>
 :root{color-scheme:dark;--bg:#02040a;--panel:#081326;--line:#1e4775;--cyan:#72dfff;--muted:#9eb4d1;--good:#7ee8bd}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#102b7866,transparent 55%),var(--bg);color:#e8eefc;font:14px system-ui,sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:12px}.nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:5px 0 15px}.nav a{color:#dcecff;text-decoration:none;border:1px solid #244c86;border-radius:999px;padding:7px 11px;background:#071326;font-size:12px}.hero{text-align:center;margin:14px 0}.hero h1{color:var(--cyan);font-size:30px;margin:0}.muted,.small{color:var(--muted)}.small{font-size:11px}.card{background:linear-gradient(145deg,#0a1930,#06101f);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,input,textarea{font:inherit;color:inherit}button{border:1px solid #42cfff;border-radius:9px;padding:8px 11px;background:#103b70;cursor:pointer}button.secondary{background:#0b1b31;border-color:#34516e}button:disabled{opacity:.45}input,textarea{background:#030b18;border:1px solid #294c70;border-radius:9px;padding:9px;width:100%;outline:none}textarea{resize:vertical;min-height:85px}.tabs{display:flex;gap:7px}.tabs button.active{border-color:var(--cyan);background:#164a75}.compose{display:grid;gap:8px}.feed{display:grid;gap:9px}.post{background:#071326;border:1px solid #244c70;border-radius:13px;padding:12px}.post-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.author{font-weight:650}.handle{font-size:11px;color:var(--muted)}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}.post-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.post-actions button{font-size:12px;padding:6px 9px}.post-actions button.active{border-color:#72dfff;background:#17466d}.comment-list{display:grid;gap:6px;margin:10px 0}.comment{border-left:2px solid #2a6388;padding:5px 8px;background:#06101e;border-radius:0 7px 7px 0}.comment-form{display:flex;gap:6px;margin-top:8px}.comment-form input{flex:1;min-width:0}.comment-form button{white-space:nowrap}.people{display:grid;gap:7px}.person{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px;border:1px solid #244c70;border-radius:9px;background:#061326}.person-name{min-width:0;overflow-wrap:anywhere}.person button{font-size:11px;padding:6px 8px}.notice-item{padding:9px;border:1px solid #244c70;border-radius:9px;background:#061326;margin-top:7px}.notice-item.unread{border-color:#42cfff;background:#0a1d35}.notice-item button{font-size:11px;padding:5px 8px}.notice{padding:9px 11px;border:1px solid #25496d;border-radius:9px;background:#0a1a2e;color:#c7d8ed;white-space:pre-wrap}.hidden{display:none!important}.danger{border-color:#704050;background:#291522;color:#ffc1ca}.empty{text-align:center;padding:24px;color:var(--muted)}@media(max-width:720px){.grid{grid-template-columns:1fr}.grid aside{order:2}.grid main{order:1}}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#102b7866,transparent 55%),var(--bg);color:#e8eefc;font:14px system-ui,sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:12px}.nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:5px 0 15px}.nav a{color:#dcecff;text-decoration:none;border:1px solid #244c86;border-radius:999px;padding:7px 11px;background:#071326;font-size:12px}.hero{text-align:center;margin:14px 0}.hero h1{color:var(--cyan);font-size:30px;margin:0}.muted,.small{color:var(--muted)}.small{font-size:11px}.card{background:linear-gradient(145deg,#0a1930,#06101f);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,input,textarea{font:inherit;color:inherit}button{border:1px solid #42cfff;border-radius:9px;padding:8px 11px;background:#103b70;cursor:pointer}button.secondary{background:#0b1b31;border-color:#34516e}button:disabled{opacity:.45}input,textarea{background:#030b18;border:1px solid #294c70;border-radius:9px;padding:9px;width:100%;outline:none}textarea{resize:vertical;min-height:85px}.tabs{display:flex;gap:7px}.tabs button.active{border-color:var(--cyan);background:#164a75}.compose{display:grid;gap:8px}.feed{display:grid;gap:9px}.post{background:#071326;border:1px solid #244c70;border-radius:13px;padding:12px}.post-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.author{font-weight:650}.handle{font-size:11px;color:var(--muted)}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}.post-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.post-actions button{font-size:12px;padding:6px 9px}.post-actions button.active{border-color:#72dfff;background:#17466d}.comment-list{display:grid;gap:6px;margin:10px 0}.comment{border-left:2px solid #2a6388;padding:5px 8px;background:#06101e;border-radius:0 7px 7px 0}.comment-form{display:flex;gap:6px;margin-top:8px}.comment-form input{flex:1;min-width:0}.comment-form button{white-space:nowrap}.people{display:grid;gap:7px}.person{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px;border:1px solid #244c70;border-radius:9px;background:#061326}.person-name{min-width:0;overflow-wrap:anywhere}.person button{font-size:11px;padding:6px 8px}.notice-item{padding:9px;border:1px solid #244c70;border-radius:9px;background:#061326;margin-top:7px}.notice-item.unread{border-color:#42cfff;background:#0a1d35}.notice-item button{font-size:11px;padding:5px 8px}.notice{padding:9px 11px;border:1px solid #25496d;border-radius:9px;background:#0a1a2e;color:#c7d8ed;white-space:pre-wrap}.hidden{display:none!important}.danger{border-color:#704050;background:#291522;color:#ffc1ca}.empty{text-align:center;padding:24px;color:var(--muted)}.profile-link{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;text-align:left;color:inherit}.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;border:1px solid #34739a;background:#102944;display:grid;place-items:center;color:var(--cyan);font-weight:700}.avatar.large{width:76px;height:76px;flex-basis:76px;font-size:24px}.profile-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.profile-stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-stat{padding:8px 11px;border:1px solid #244c70;border-radius:9px;background:#061326}.profile-stat b{display:block;color:var(--cyan);font-size:17px}.profile-lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}.profile-list{display:grid;gap:6px;align-content:start}.profile-list button{display:flex;align-items:center;gap:8px;text-align:left;background:#061326;border-color:#244c70}.profile-bio{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:10px 0}@media(max-width:520px){.profile-lists{grid-template-columns:1fr}}@media(max-width:720px){.grid{grid-template-columns:1fr}.grid aside{order:2}.grid main{order:1}}
 </style>
 </head>
 <body><main class="wrap">
@@ -20,6 +20,7 @@
 <section class="card"><div class="row"><b>Emberek</b><span class="small">Felfedezés</span></div><input id="peopleSearch" placeholder="Keresés név vagy @név szerint" style="margin:9px 0"><div id="people" class="people"><span class="small">Betöltés…</span></div></section>
 <section class="card"><b>SeakR Social</b><p class="small">A bejegyzéseket és hozzászólásokat bejelentkezett felhasználók láthatják. Csak a saját bejegyzéseidet, hozzászólásaidat és reakcióidat kezelheted.</p></section>
 </aside></div>
+<section id="profilePanel" class="card hidden"><div class="row"><b>SeakR-profil</b><button id="closeProfile" class="secondary">Bezárás</button></div><div id="profileContent" style="margin-top:12px"><div class="empty">Profil betöltése…</div></div></section>
 </main>
 <script src="../connect/config.js"></script>
 <script type="module">
@@ -28,14 +29,16 @@ const cfg=window.SEAK_AUTH_CONFIG||{},$=id=>document.getElementById(id);
 let db=null,user=null,mode='all',posts=[],profiles=new Map(),following=new Set(),reactions=[],comments=[],notifications=[],notificationsOpen=false;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(t){$('notice').textContent=t}
-function profile(id){return profiles.get(id)||{username:'ismeretlen',display_name:'SeakR felhasználó'}}
+function profile(id){return profiles.get(id)||{id:id,username:'ismeretlen',display_name:'SeakR felhasználó'}}
+function avatarMarkup(p,large){const cls='avatar'+(large?' large':'');return p.avatar_url?'<img class="'+cls+'" src="'+esc(p.avatar_url)+'" alt="" loading="lazy">':'<span class="'+cls+'">'+esc((p.display_name||p.username||'?').trim().slice(0,1).toUpperCase())+'</span>'}
+function profileButton(p){return '<button type="button" class="profile-link" data-profile="'+esc(p.id)+'">'+avatarMarkup(p,false)+'<span><b>'+esc(p.display_name)+'</b><span class="handle" style="display:block">@'+esc(p.username)+'</span></span></button>'}
 function stamp(v){return new Date(v).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 async function loadNotifications(){
  const {data,error}=await db.from('seakr_notifications').select('id,actor_id,kind,post_id,created_at,read_at').order('created_at',{ascending:false}).limit(30);
  if(error){$('unreadCount').textContent='';$('notifications').innerHTML='<div class="small">Az értesítések most nem érhetők el.</div>';return}
  notifications=data||[];
  const ids=[...new Set(notifications.map(n=>n.actor_id))].filter(id=>!profiles.has(id));
- if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
+ if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
  const unread=notifications.filter(n=>!n.read_at).length;
  $('unreadCount').textContent=unread?'· '+unread+' új':'';
  $('toggleNotifications').textContent=notificationsOpen?'Elrejtés':'Megnyitás';
@@ -46,7 +49,7 @@ async function loadNotifications(){
   const who=profile(n.actor_id);
   const action=n.kind==='follow'?'követni kezdett.':n.kind==='reaction'?'kedvelte az egyik bejegyzésedet.':'hozzászólt az egyik bejegyzésedhez.';
   const el=document.createElement('div');el.className='notice-item'+(n.read_at?'':' unread');
-  el.innerHTML='<div><b>'+esc(who.display_name)+'</b> '+action+'</div><div class="row"><span class="small">'+esc(stamp(n.created_at))+'</span>'+(!n.read_at?'<button class="secondary" data-read-notice="'+esc(n.id)+'">Olvasottnak jelölés</button>':'<span class="small">Olvasva</span>')+'</div>';
+  el.innerHTML='<div>'+profileButton(who)+' '+action+'</div><div class="row"><span class="small">'+esc(stamp(n.created_at))+'</span>'+(!n.read_at?'<button class="secondary" data-read-notice="'+esc(n.id)+'">Olvasottnak jelölés</button>':'<span class="small">Olvasva</span>')+'</div>';
   $('notifications').append(el);
  }
 }
@@ -56,7 +59,7 @@ async function markNotificationRead(id){
  await loadNotifications();
 }
 async function loadPeople(){
- const {data,error}=await db.from('seakr_profiles').select('id,username,display_name').neq('id',user.id).order('username').limit(100);
+ const {data,error}=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').neq('id',user.id).order('username').limit(100);
  if(error){note('Felhasználók betöltése nem sikerült: '+error.message);return}
  const {data:rels,error:relError}=await db.from('seakr_follows').select('followed_id').eq('follower_id',user.id);
  if(relError){note('Követések betöltése nem sikerült: '+relError.message);return}
@@ -69,7 +72,7 @@ function renderPeople(data){
  const list=(data||Array.from(profiles.values()).filter(p=>p.id!==user.id)).filter(p=>(p.username+' '+p.display_name).toLowerCase().includes(q));
  $('people').innerHTML='';
  if(!list.length){$('people').innerHTML='<div class="small">Nincs találat.</div>';return}
- for(const p of list){const el=document.createElement('div');el.className='person';el.innerHTML='<div class="person-name"><b>'+esc(p.display_name)+'</b><div class="handle">@'+esc(p.username)+'</div></div><button class="'+(following.has(p.id)?'secondary':'')+'" data-follow="'+esc(p.id)+'">'+(following.has(p.id)?'Követed':'Követés')+'</button>';$('people').append(el)}
+ for(const p of list){const el=document.createElement('div');el.className='person';el.innerHTML='<div class="person-name">'+profileButton(p)+'</div><button class="'+(following.has(p.id)?'secondary':'')+'" data-follow="'+esc(p.id)+'">'+(following.has(p.id)?'Követed':'Követés')+'</button>';$('people').append(el)}
 }
 async function toggleFollow(id){
  if(following.has(id)){const {error}=await db.from('seakr_follows').delete().eq('follower_id',user.id).eq('followed_id',id);if(error){note('Kikövetés nem sikerült: '+error.message);return}following.delete(id)}
@@ -88,7 +91,7 @@ async function loadFeed(){
  if(error){$('feed').innerHTML='<div class="empty">A hírfolyam betöltése nem sikerült.</div>';note('Hírfolyam: '+error.message);return}
  posts=data||[];
  const ids=[...new Set(posts.map(p=>p.author_id))];
- if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
+ if(ids.length){const {data:ps}=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').in('id',ids);for(const p of ps||[])profiles.set(p.id,p)}
  const postIds=posts.map(p=>p.id);
  reactions=[];comments=[];
  if(postIds.length){
@@ -99,7 +102,7 @@ async function loadFeed(){
   if(rr.error||cc.error){note('A reakciók vagy hozzászólások betöltése nem sikerült.')}
   reactions=rr.data||[];comments=cc.data||[];
   const cids=[...new Set(comments.map(c=>c.author_id))].filter(x=>!profiles.has(x));
-  if(cids.length){const {data:cp}=await db.from('seakr_profiles').select('id,username,display_name').in('id',cids);for(const p of cp||[])profiles.set(p.id,p)}
+  if(cids.length){const {data:cp}=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').in('id',cids);for(const p of cp||[])profiles.set(p.id,p)}
  }
  renderFeed();
 }
@@ -110,10 +113,34 @@ function renderFeed(){
   const author=profile(p.author_id),mine=p.author_id===user.id;
   const rs=reactions.filter(r=>r.post_id===p.id),mineReact=rs.find(r=>r.user_id===user.id),cs=comments.filter(c=>c.post_id===p.id);
   const el=document.createElement('article');el.className='post';
-  el.innerHTML='<div class="post-head"><div><div class="author">'+esc(author.display_name)+'</div><div class="handle">@'+esc(author.username)+' · '+esc(stamp(p.created_at))+'</div></div>'+(mine?'<button class="danger" data-delete-post="'+esc(p.id)+'">Törlés</button>':'')+'</div><div class="post-body">'+esc(p.content)+'</div><div class="post-actions"><button class="'+(mineReact?'active':'secondary')+'" data-react="'+esc(p.id)+'">'+(mineReact?'♥ Kedveled':'♡ Tetszik')+' · '+rs.length+'</button><span class="small">'+cs.length+' hozzászólás</span></div><div class="comment-list">'+cs.map(c=>'<div class="comment"><b>'+esc(profile(c.author_id).display_name)+'</b> <span class="small">· '+esc(stamp(c.created_at))+'</span><div>'+esc(c.body)+'</div>'+(c.author_id===user.id?'<button class="danger" data-delete-comment="'+esc(c.id)+'" style="font-size:10px;padding:3px 6px;margin-top:4px">Törlés</button>':'')+'</div>').join('')+'</div><form class="comment-form" data-comment="'+esc(p.id)+'"><input maxlength="1000" placeholder="Hozzászólás…" required><button type="submit">Küldés</button></form>';
+  el.innerHTML='<div class="post-head"><div>'+profileButton(author)+'<div class="handle">'+esc(stamp(p.created_at))+'</div></div>'+(mine?'<button class="danger" data-delete-post="'+esc(p.id)+'">Törlés</button>':'')+'</div><div class="post-body">'+esc(p.content)+'</div><div class="post-actions"><button class="'+(mineReact?'active':'secondary')+'" data-react="'+esc(p.id)+'">'+(mineReact?'♥ Kedveled':'♡ Tetszik')+' · '+rs.length+'</button><span class="small">'+cs.length+' hozzászólás</span></div><div class="comment-list">'+cs.map(c=>'<div class="comment">'+profileButton(profile(c.author_id))+' <span class="small">· '+esc(stamp(c.created_at))+'</span><div>'+esc(c.body)+'</div>'+(c.author_id===user.id?'<button class="danger" data-delete-comment="'+esc(c.id)+'" style="font-size:10px;padding:3px 6px;margin-top:4px">Törlés</button>':'')+'</div>').join('')+'</div><form class="comment-form" data-comment="'+esc(p.id)+'"><input maxlength="1000" placeholder="Hozzászólás…" required><button type="submit">Küldés</button></form>';
   $('feed').append(el);
  }
 }
+async function openProfile(id){
+ $('profilePanel').classList.remove('hidden');$('profileContent').innerHTML='<div class="empty">Profil betöltése…</div>';
+ const result=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url,created_at').eq('id',id).maybeSingle();
+ const p=result.data;if(result.error||!p){$('profileContent').innerHTML='<div class="empty">A profil nem érhető el.</div>';return}profiles.set(p.id,p);
+ const results=await Promise.all([
+  db.from('seakr_follows').select('follower_id').eq('followed_id',id).order('created_at',{ascending:false}).limit(100),
+  db.from('seakr_follows').select('followed_id').eq('follower_id',id).order('created_at',{ascending:false}).limit(100),
+  db.from('seakr_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',id),
+  db.from('seakr_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',id),
+  db.from('seakr_posts').select('id,content,created_at').eq('author_id',id).order('created_at',{ascending:false}).limit(10)
+ ]);
+ const followers=results[0].data||[],followingRows=results[1].data||[],followerCount=results[2].count||0,followingCount=results[3].count||0,ownPosts=results[4].data||[];
+ const ids=followers.map(x=>x.follower_id).concat(followingRows.map(x=>x.followed_id));const missing=[...new Set(ids)].filter(x=>!profiles.has(x));
+ if(missing.length){const got=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url').in('id',missing);for(const x of got.data||[])profiles.set(x.id,x)}
+ const peopleMarkup=(rows,key)=>rows.length?rows.map(x=>{const v=profile(x[key]);return '<button type="button" data-profile="'+esc(v.id)+'">'+avatarMarkup(v,false)+'<span>'+esc(v.display_name)+'<span class="handle" style="display:block">@'+esc(v.username)+'</span></span></button>'}).join(''):'<span class="small">Még nincs itt senki.</span>';
+ const postsMarkup=ownPosts.length?ownPosts.map(x=>'<article class="post"><div class="small">'+esc(stamp(x.created_at))+'</div><div class="post-body">'+esc(x.content)+'</div></article>').join(''):'<div class="small">Még nincs bejegyzés.</div>';
+ const self=id===user.id,followed=following.has(id);
+ $('profileContent').innerHTML='<div class="profile-head">'+avatarMarkup(p,true)+'<div><h2 style="margin:0 0 4px">'+esc(p.display_name)+'</h2><div class="handle">@'+esc(p.username)+'</div><div class="small">'+esc(p.location||'')+'</div></div>'+(self?'':'<button id="profileFollow" data-profile-follow="'+esc(id)+'" class="'+(followed?'secondary':'')+'">'+(followed?'Követed':'Követés')+'</button>')+'</div>'
+  +(p.bio?'<div class="profile-bio">'+esc(p.bio)+'</div>':'')+(p.website?'<div><a href="'+esc(p.website)+'" target="_blank" rel="noopener noreferrer">Weboldal ↗</a></div>':'')
+  +'<div class="profile-stats"><div class="profile-stat"><b>'+followerCount+'</b><span class="small">Követő</span></div><div class="profile-stat"><b>'+followingCount+'</b><span class="small">Követés</span></div><div class="profile-stat"><b>'+ownPosts.length+'</b><span class="small">Legutóbbi posztok</span></div></div>'
+  +'<div class="profile-lists"><div><b>Követők</b><div class="profile-list">'+peopleMarkup(followers,'follower_id')+'</div></div><div><b>Követettek</b><div class="profile-list">'+peopleMarkup(followingRows,'followed_id')+'</div></div></div>'
+  +'<div style="margin-top:16px"><b>Bejegyzések</b><div class="feed" style="margin-top:8px">'+postsMarkup+'</div></div>';
+}
+async function toggleProfileFollow(id){await toggleFollow(id);await openProfile(id)}
 async function publish(){
  const content=$('postText').value.trim();if(!content)return;
  const {error}=await db.from('seakr_posts').insert({author_id:user.id,content});
@@ -145,7 +172,10 @@ $('refresh').onclick=async()=>{await loadPeople();await loadFeed();await loadNot
 $('allTab').onclick=()=>{mode='all';$('allTab').className='active';$('followingTab').className='secondary';loadFeed()};
 $('followingTab').onclick=()=>{mode='following';$('followingTab').className='active';$('allTab').className='secondary';loadFeed()};
 $('peopleSearch').oninput=()=>renderPeople();
-$('people').addEventListener('click',e=>{const b=e.target.closest('[data-follow]');if(b)toggleFollow(b.dataset.follow)});
+$('people').addEventListener('click',e=>{const b=e.target.closest('[data-follow]'),p=e.target.closest('[data-profile]');if(b)toggleFollow(b.dataset.follow);else if(p)openProfile(p.dataset.profile)});
+$('profileContent').addEventListener('click',e=>{const f=e.target.closest('[data-profile-follow]'),p=e.target.closest('[data-profile]');if(f)toggleProfileFollow(f.dataset.profileFollow);else if(p)openProfile(p.dataset.profile)});
+$('closeProfile').onclick=()=>$('profilePanel').classList.add('hidden');
+$('feed').addEventListener('click',e=>{const p=e.target.closest('[data-profile]');if(p)openProfile(p.dataset.profile)});
 $('feed').addEventListener('click',e=>{const r=e.target.closest('[data-react]'),d=e.target.closest('[data-delete-post]'),c=e.target.closest('[data-delete-comment]');if(r)toggleReaction(r.dataset.react);if(d)deletePost(d.dataset.deletePost);if(c)deleteComment(c.dataset.deleteComment)});
 $('feed').addEventListener('submit',e=>{const f=e.target.closest('[data-comment]');if(!f)return;e.preventDefault();addComment(f.dataset.comment,f.querySelector('input'))});
 const ready=typeof cfg.supabaseUrl==='string'&&typeof cfg.supabaseAnonKey==='string';
