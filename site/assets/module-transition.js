@@ -4,7 +4,9 @@ const modules=[
 ['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
 const byPath=new Map(modules.map(m=>[new URL(m[2],location.origin+base).pathname,m]));
 const css=`
-#seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(1,4,13,.97);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
+#seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
+#seakr-transition .st-wave{display:none}
+#seakr-transition .st-core{filter:drop-shadow(0 0 16px #36cfff55)}
 #seakr-transition.active{opacity:1;visibility:visible;pointer-events:all}
 #seakr-transition .st-core{position:relative;width:min(42vw,190px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 0 24px #36cfff66)}
 #seakr-transition .st-wave{position:absolute;width:18%;aspect-ratio:1;border:3px solid #8cecff;border-radius:50%;box-shadow:0 0 18px #25bfff,inset 0 0 14px #25bfff;animation:st-wave .85s cubic-bezier(.12,.72,.22,1) forwards}
@@ -29,6 +31,29 @@ const style=document.createElement('style');style.textContent=css;document.head.
 const overlay=document.createElement('div');overlay.id='seakr-transition';overlay.setAttribute('aria-hidden','true');
 overlay.innerHTML='<div class="st-core"><span class="st-wave"></span><span class="st-wave"></span><svg class="st-totem" viewBox="0 0 64 84" aria-hidden="true" shape-rendering="crispEdges"><path fill="#6b3d16" d="M22 2h20v7h7v7h7v14h-7v7h-7v8h7v7h-7v7H22v-7h-7v-7h7v-8h-7v-7H8V16h7V9h7z"/><path fill="#d9a83b" d="M22 2h20v7h7v7h7v14h-7v7h-7v8h7v7h-7v7H22v-7h-7v-7h7v-8h-7v-7H8V16h7V9h7z"/><path fill="#f8dc7a" d="M22 9h20v7h7v14h-7v7H22v-7h-7V16h7z"/><path fill="#5b391d" d="M15 16h7v14h-7zM42 16h7v14h-7zM22 44h20v7H22zM15 58h7v12h-7zM42 58h7v12h-7z"/><path fill="#efffff" d="M22 23h7v7h-7zM35 23h7v7h-7z"/><path fill="#27bfff" d="M27 33h10v5H27zM22 70h20v7H22z"/><path fill="#f4cb54" d="M8 16h7v14H8zM49 16h7v14h-7zM22 77h20v5H22z"/></svg><svg class="st-module" viewBox="0 0 128 128" aria-hidden="true"><use id="seakr-transition-symbol"></use></svg></div><div class="st-label" id="seakr-transition-label">SEAKR</div>';
 document.body.append(overlay);
+
+/* Game-like compass module switcher */
+const compass=document.createElement('nav');
+compass.id='seakr-compass';
+compass.setAttribute('aria-label','Modulváltó');
+compass.innerHTML=modules.filter(m=>m[0]!=='modules').map(m=>'<a class="sc-item" data-module="'+m[0]+'" href="'+base+m[2]+'"><svg viewBox="0 0 128 128" aria-hidden="true"><use href="'+base+'assets/icons.svg#'+m[3]+'"></use></svg><span>'+m[1]+'</span></a>').join('');
+const compassStyle=document.createElement('style');
+compassStyle.textContent=`
+#seakr-compass{position:fixed;z-index:10000;top:env(safe-area-inset-top,0px);left:50%;transform:translateX(-50%);width:min(100%,900px);height:62px;padding:7px 12px;display:flex;align-items:center;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:linear-gradient(180deg,rgba(5,17,34,.94),rgba(5,17,34,.78));border:1px solid rgba(86,174,230,.24);border-top:0;border-radius:0 0 18px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+#seakr-compass::-webkit-scrollbar{display:none}
+#seakr-compass .sc-item{position:relative;flex:0 0 auto;min-width:54px;height:48px;padding:4px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-radius:11px;color:#a9c5e4;text-decoration:none;font:10px system-ui,sans-serif;white-space:nowrap;transition:background .18s,color .18s,transform .18s}
+#seakr-compass .sc-item svg{width:23px;height:23px;filter:drop-shadow(0 0 5px #1e8cff55)}
+#seakr-compass .sc-item.active{color:#eafaff;background:linear-gradient(180deg,#164b73,#0c2945);box-shadow:inset 0 0 0 1px #63dfff88,0 0 13px #20aaff22}
+#seakr-compass .sc-item.active:after{content:'';position:absolute;bottom:-5px;left:25%;width:50%;height:2px;border-radius:3px;background:#75e8ff;box-shadow:0 0 8px #42cfff}
+body{padding-top:calc(68px + env(safe-area-inset-top,0px))!important}
+@media(max-width:520px){#seakr-compass{height:58px;padding:5px 7px;gap:3px}#seakr-compass .sc-item{min-width:49px;padding:3px 6px;font-size:9px}#seakr-compass .sc-item svg{width:21px;height:21px}body{padding-top:calc(63px + env(safe-area-inset-top,0px))!important}}
+@media(prefers-reduced-motion:reduce){#seakr-compass .sc-item{transition:none}}
+`;
+document.head.append(compassStyle);
+document.body.append(compass);
+const current=byPath.get(location.pathname);
+if(current){const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');requestAnimationFrame(()=>active.scrollIntoView({block:'nearest',inline:'center'}));}}
+
 const symbol=overlay.querySelector('#seakr-transition-symbol');
 function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',base+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
 const pending=sessionStorage.getItem('seakr-transition-to');
