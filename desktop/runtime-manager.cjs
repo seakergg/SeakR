@@ -4,7 +4,7 @@ const {spawn,execFile}=require('node:child_process'),{promisify}=require('node:u
 const MISE_VERSION='v2026.12.6';
 const CATALOG=[
 {id:'javascript',label:'JavaScript / Node.js',tool:'node',version:'lts',ext:'js',command:'node',args:f=>[f]},
-{id:'typescript',label:'TypeScript',tool:'node',version:'lts',ext:'ts',command:'node',args:f=>[f]},
+{id:'typescript',label:'TypeScript',tool:'node',version:'lts',ext:'ts',command:'node',args:f=>['--experimental-strip-types',f]},
 {id:'python',label:'Python',tool:'python',version:'latest',ext:'py',command:'python',args:f=>[f]},
 {id:'c',label:'C',tool:'llvm',version:'latest',ext:'c',command:'clang',compile:true},
 {id:'cpp',label:'C++',tool:'llvm',version:'latest',ext:'cpp',command:'clang++',compile:true},
@@ -80,18 +80,34 @@ class DesktopRuntimeManager{
   const rel=String(filePath||('main.'+item.ext)).replace(/\\/g,'/');
   if(rel.startsWith('/')||rel.split('/').some(p=>!p||p==='.'||p==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(rel))throw Error('Érvénytelen forrásfájl-útvonal.');
   const project=path.join(this.userData,'seakr-workspaces',safeId(projectId||'scratch'));await fsp.mkdir(project,{recursive:true});
-  for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=path.join(project,p);await fsp.mkdir(path.dirname(dest),{recursive:true});await fsp.writeFile(dest,String(f.content||''),'utf8');}
+  const projectFiles=new Set();
+  for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=path.join(project,p);await fsp.mkdir(path.dirname(dest),{recursive:true});await fsp.writeFile(dest,String(f.content||''),'utf8');projectFiles.add(p);}
+  projectFiles.add(rel);
   const source=path.join(project,rel);await fsp.mkdir(path.dirname(source),{recursive:true});await fsp.writeFile(source,code,'utf8');
   const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,runId=crypto.randomUUID(),toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
   if(language==='c'||language==='cpp'||language==='rust'){
-   const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program'),compiler=language==='rust'?'rustc':command,compileArgs=language==='rust'?[...base,compiler,source,'-o',output]:[...base,compiler,source,'-o',output];
+   const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
+   const sourceExt=language==='c'?/\\.c$/i:language==='cpp'?/\\.(?:cc|cpp|cxx)$/i:/\\.rs$/i;
+   const sourceFiles=[...projectFiles].filter(p=>sourceExt.test(p)).map(p=>path.join(project,p));
+   if(!sourceFiles.includes(source))sourceFiles.push(source);
+   const compiler=language==='rust'?'rustc':command,compileArgs=language==='rust'?[...base,compiler,source,'-o',output]:[...base,compiler,...sourceFiles,'-o',output];
    const r=await runChild(exe,compileArgs,{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A fordítás sikertelen. Nézd meg a konzol hibáit.');command=output;
   }else if(language==='java'){
-   const r=await runChild(exe,[...base,'javac',source],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Java-fordítás sikertelen.');command='java';args=['-cp',project,path.basename(source,path.extname(source))];
+   const javaFiles=[...projectFiles].filter(p=>/\\.java$/i.test(p)).map(p=>path.join(project,p));
+   if(!javaFiles.includes(source))javaFiles.push(source);
+   const r=await runChild(exe,[...base,'javac','-encoding','UTF-8',...javaFiles],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Java-fordítás sikertelen.');command='java';
+   const packageName=(await fsp.readFile(source,'utf8')).match(/^\\s*package\\s+([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*)\\s*;/m)?.[1];
+   args=['-cp',project,(packageName?packageName+'.':'')+path.basename(source,path.extname(source))];
   }else if(language==='kotlin'){
-   const jar=path.join(project,'seakr-program.jar'),r=await runChild(exe,[...base,'kotlinc',source,'-include-runtime','-d',jar],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Kotlin-fordítás sikertelen.');command='java';args=['-jar',jar];
+   const ktFiles=[...projectFiles].filter(p=>/\\.kt$/i.test(p)).map(p=>path.join(project,p));
+   if(!ktFiles.includes(source))ktFiles.push(source);
+   const jar=path.join(project,'seakr-program.jar'),r=await runChild(exe,[...base,'kotlinc',...ktFiles,'-include-runtime','-d',jar],{cwd:project,env:envFor(this.userData)},win,runId);if(r.code!==0)throw Error('A Kotlin-fordítás sikertelen.');command='java';args=['-jar',jar];
   }else if(language==='csharp'){
    const proj=path.join(project,'SeakR.Local.csproj');await fsp.writeFile(proj,'<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>','utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
+  }else if(language==='go'){
+   const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';args=hasModule?['run','.']:['run',...([...projectFiles].filter(p=>/\\.go$/i.test(p)))];
+  }else if(language==='swift'){
+   const swiftFiles=[...projectFiles].filter(p=>/\\.swift$/i.test(p)).map(p=>path.join(project,p));if(!swiftFiles.includes(source))swiftFiles.push(source);command='swift';args=['run',...swiftFiles];
   }else args=item.args?item.args(source):[source];
   const child=spawn(exe,[...base,command,...args],{cwd:project,env:envFor(this.userData),windowsHide:true,shell:false});this.processes.set(runId,child);
   child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));
