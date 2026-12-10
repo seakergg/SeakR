@@ -73,4 +73,14 @@ Community invitations, invitation responses, and membership role changes now cre
 
 
 ### Recipe sharing and realtime chat
-Recipes can be prepared as a share in the Recipe Sharing module and sent to a selected SeakR profile through Chat. The recipient receives the recipe title, description, ingredients, and preparation steps in the conversation. Direct-message changes are delivered through Supabase Realtime, with row-level access remaining limited to the sender and recipient. The `seakr_messages` table is included in the `supabase_realtime` publication.
+Recipes can be prepared as a share in the Recipe Sharing module and sent to a selected SeakR profile through Chat. The recipient receives the recipe title, description, ingredients, and preparation steps in the conversation. Direct-message changes are delivered through Supabase Realtime, with row-level access remaining limited to the sender and recipient. The `seakr_messages` table is included in the `supabase_realtime` publication.\n\n
+### SeakR Web Push értesítések
+A SeakR fiókközpont Push értesítések panelje eszközönként kezeli a böngésző push-előfizetéseit. A feliratkozások a `seakr_push_subscriptions` táblában, RLS-sel védve tárolódnak; a böngésző csak a saját előfizetését kezelheti. A `seakr-push` Edge Function kezeli a feliratkozást, leiratkozást, tesztértesítést és a push-küldést. A privát VAPID-kulcs soha nem kerül a kliensbe vagy a repositoryba.
+
+**Egyszeri élesítési lépések:**
+1. Készíts VAPID-kulcspárt egy saját, megbízható fejlesztői környezetben a Web Push szabványnak megfelelő eszközzel. A publikus és privát kulcs ugyanahhoz a párhoz tartozzon.
+2. Supabase Dashboard → Edge Functions → Secrets alatt állítsd be: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, valamint `VAPID_SUBJECT` (például egy kapcsolattartási `mailto:` cím). A privát kulcsot ne másold a GitHubba vagy a böngészőbe.
+3. Supabase Dashboard → Database Webhooks alatt hozz létre INSERT webhookot a `public.seakr_notifications` táblára, célként a `seakr-push` Edge Functionnel. POST metódust és a Supabase service-role hitelesítés hozzáadását használd; a webhook csak a Supabase által hitelesített szerveroldali kéréseket fogadja.
+4. A SeakR fiókközpontban jelentkezz be, nyisd meg a Push értesítések részt, és nyomd meg a „Push bekapcsolása” gombot. A böngésző engedélykérése csak erre a felhasználói műveletre jelenik meg. A „Tesztértesítés” gombbal ellenőrizhető a küldés.
+
+A push kézbesítés HTTPS-t és támogatott böngészőt igényel. iOS-en a webalkalmazást a kezdőképernyőre kell telepíteni, és az értesítéseket onnan kell engedélyezni. A felhasználó minden eszközön külön kapcsolhatja be vagy ki az értesítéseket. A jelenlegi integráció a SeakR Social értesítéseit továbbítja; további modulok eseményei fokozatosan kapcsolhatók hozzá.

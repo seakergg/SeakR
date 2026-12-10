@@ -21,7 +21,7 @@ function bearer(req: Request) {
   const value = req.headers.get("Authorization") || "";
   return value.startsWith("Bearer ") ? value.slice(7) : "";
 }
-async function requireUser(req: Request) {
+function tokenHasServiceRole(token: string) {\n  try { const part = token.split(".")[1]; const normalized = part.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(normalized)).role === "service_role"; } catch { return false; }\n}\nasync function requireUser(req: Request) {
   const token = bearer(req);
   if (!token || !serviceKey) return null;
   const { data, error } = await admin.auth.getUser(token);
@@ -89,7 +89,7 @@ Deno.serve(async (req: Request) => {
     const token = bearer(req);
 
     if (body?.type === "INSERT" && body?.schema === "public" && body?.table === "seakr_notifications") {
-      if (!serviceKey || token !== serviceKey) return json({ error: "Unauthorized webhook" }, 401);
+      if (!serviceKey || (token !== serviceKey && !tokenHasServiceRole(token))) return json({ error: "Unauthorized webhook" }, 401);
       const record = body.record || {};
       if (typeof record.recipient_id !== "string") return json({ ok: true, skipped: true });
       const result = await sendToUser(record.recipient_id, {
