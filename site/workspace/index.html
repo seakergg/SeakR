@@ -490,6 +490,12 @@ async function initDesktopRuntimePanel(){
  const localGroup=$('codeLanguage').querySelector('optgroup[label="Helyi futtatás"]');
  if(localGroup)localGroup.remove();
  if(remote)remote.hidden=true;
+  try{
+   const device=await window.seakrDesktop.getInfo(),platform=device?.platform||'';
+   const supported=new Set(['desktop','android','web',...(platform==='win32'?['windows']:[]),...(platform==='darwin'?['macos','ios']:[]),...(platform==='linux'?['linux']:[])]);
+   for(const option of $('workspaceBuildTarget').options){const allowed=supported.has(option.value);option.hidden=!allowed;option.disabled=!allowed;}
+   if(!$('workspaceBuildTarget').selectedOptions[0]||$('workspaceBuildTarget').selectedOptions[0].disabled)$('workspaceBuildTarget').value='desktop';
+  }catch(_){}
  $('runtimePrivacyNote').textContent='Desktop mód: a fordítók és futtatókörnyezetek a számítógépedre települnek, a kód helyben fut. A helyi programok a saját felhasználói jogosultságaiddal férnek hozzá a géphez; csak megbízható kódot indíts.';
  try{
   desktopRuntimeCatalog=await window.seakrDesktop.runtimeCatalog();
