@@ -1326,7 +1326,6 @@ else $('#ps').textContent='Elemezz játszmákat a hibastatisztikához (Elemzés 
 const ar=LS('seakk_arch',[]),sv=LS('seakk_pzs',{n:0}),dl=LS('seakk_daily',{days:[]}),sk=streak(dl.days),ai=x=>!x.md||x.md=='ai';
 const B=[[GL.w>=1,'Első győzelem'],[GL.n>=10,'10 értékelt játszma'],[GL.pk>=1600,'1600 pont'],[GL.pk>=1800,'1800 pont'],[ar.some(x=>ai(x)&&x.res==x.h&&x.lv>=5),'Mester szint legyőzve'],[ar.some(x=>x.res==x.h&&x.why=='Matt'&&x.ml.length<=40),'Gyors matt (20 lépésen belül)'],[sv.n>=10,'10 megoldott feladvány'],[dl.days.length>=7,'7 napi feladvány'],[sk>=3,'3 napos sorozat']];
 $('#bg').innerHTML='<h4>JELVÉNYEK'+(sk?` (napi sorozat: ${sk})`:'')+'</h4>'+B.map(([o,n])=>`<span style="display:inline-block;margin:3px;padding:4px 8px;border-radius:12px;border:1px solid ${o?'#4fd8ff':'#243a7a'};color:${o?'#4fd8ff':'#5a6a95'}">${o?'★':'☆'} ${n}</span>`).join('')}
-function pzDone(P){const v=LS('seakk_pzs',{n:0});v.n++;SV('seakk_pzs',v);if(P.dl){const d=LS('seakk_daily',{days:[]}),k=new Date().toISOString().slice(0,10);if(!d.days.includes(k)){d.days.push(k);SV('seakk_daily',d)}}}
 $('#pzd').onclick=()=>{const a=pzList();a.length?pzNext(a[Math.floor(Date.now()/864e5)%a.length]):pzNext()};
 /* ---- Seakk v8: visszanézés ---- */
 let VW=null;
@@ -1564,7 +1563,7 @@ async function pzGo(){$('#pzi').textContent='Generálás…';const p=PZB.shift()
 $('#pzg').onclick=()=>{if(RUSH)return;pzGo()};
 $('#pzr').onclick=()=>{if(RUSH)return;RUSH={end:Date.now()+18e4,score:0,lives:3};clearInterval(RUT);RUT=setInterval(()=>{if(!RUSH)return;const t=RUSH.end-Date.now();$('#pzi').textContent=`Puzzle Rush ⏱ ${fm(t)} · Pontszám: ${RUSH.score} · Életek: ${'♥'.repeat(RUSH.lives)}`;if(t<=0)rushEnd()},500);pzGo()};
 function rushEnd(){if(!RUSH)return;const sc=RUSH.score;RUSH=null;clearInterval(RUT);G.pz=null;G.ro=1;SX.rush=Math.max(SX.rush||0,sc);addXp(sc*4);sxSave();$('#pzi').textContent=`Puzzle Rush vége! Pontszám: ${sc} (rekord: ${SX.rush})`;notify('Puzzle Rush','Pontszám: '+sc)}
-function pzDone(P){SX.pz=(SX.pz||0)+1;SX.pzst=P.fails?0:(SX.pzst||0)+1;SX.pzbest=Math.max(SX.pzbest||0,SX.pzst);addXp(P.fails?3:6);
+function pzDone(P){const v=LS('seakk_pzs',{n:0});v.n++;SV('seakk_pzs',v);SX.pz=(SX.pz||0)+1;SX.pzst=P.fails?0:(SX.pzst||0)+1;SX.pzbest=Math.max(SX.pzbest||0,SX.pzst);addXp(P.fails?3:6);
 if(P.dl){const d=LS('seakk_daily',{days:[]}),k=today();if(!d.days.includes(k)){d.days.push(k);SV('seakk_daily',d)}SX.dstreak=Math.max(SX.dstreak||0,streak(d.days));addXp(10)}sxSave()}
 function pzMove(ms){const P=G.pz,m=ms[0];if(m.f==P.sol[0]&&m.t==P.sol[1]){G.s=mk(G.s,m);G.last=[m.f,m.t];G.sel=-1;G.hint=null;G.all=[];G.ro=1;G.pz=null;build();paint();pzDone(P);
 if(RUSH){RUSH.score++;toast('+1 ('+RUSH.score+')');setTimeout(pzGo,500)}else{$('#pzi').textContent=P.fails?'Megvan, de nem elsőre. Jöhet a következő?':'Helyes! ✔ Jöhet a következő?';toast('Helyes!')}}
