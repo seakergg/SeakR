@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('seakrDesktop', Object.freeze({
   key: (key) => ipcRenderer.invoke('seakr-desktop:key', String(key)),
   chooseApp: () => ipcRenderer.invoke('seakr-desktop:choose-app'),
   installLanguageServer: (language) => ipcRenderer.invoke('seakr-lsp:install', String(language)),
+  syncLanguageWorkspace: (payload) => ipcRenderer.invoke('seakr-lsp:sync-files', payload),
   startLanguageServer: (payload) => ipcRenderer.invoke('seakr-lsp:start', payload),
   stopLanguageServer: (sessionId) => ipcRenderer.invoke('seakr-lsp:stop', String(sessionId || '')),
   runtimeCatalog: () => ipcRenderer.invoke('seakr-runtime:catalog'),
