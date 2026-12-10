@@ -7,5 +7,16 @@ contextBridge.exposeInMainWorld('seakrDesktop', Object.freeze({
   button: (down) => ipcRenderer.send('seakr-desktop:button', !!down),
   scroll: (delta) => ipcRenderer.send('seakr-desktop:scroll', Number(delta)),
   key: (key) => ipcRenderer.invoke('seakr-desktop:key', String(key)),
-  chooseApp: () => ipcRenderer.invoke('seakr-desktop:choose-app')
+  chooseApp: () => ipcRenderer.invoke('seakr-desktop:choose-app'),
+  runtimeCatalog: () => ipcRenderer.invoke('seakr-runtime:catalog'),
+  runtimeStatus: () => ipcRenderer.invoke('seakr-runtime:status'),
+  installRuntime: (id, version) => ipcRenderer.invoke('seakr-runtime:install', { id:String(id), version:version == null ? '' : String(version) }),
+  runLocalCode: (payload) => ipcRenderer.invoke('seakr-runtime:run', payload),
+  stopLocalCode: (runId) => ipcRenderer.invoke('seakr-runtime:stop', String(runId || '')),
+  onRuntimeEvent: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('seakr-runtime:event', listener);
+    return () => ipcRenderer.removeListener('seakr-runtime:event', listener);
+  }
 }));
