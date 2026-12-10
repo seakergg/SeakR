@@ -10,4 +10,5 @@ window.SEAKR_MODULES = [
 {id:'jarvis',name:'SeakR Jarvis',category:'Vezérlés',description:'MediaPipe-alapú kézgesztusok, levegőrajz és virtuális billentyűzet.',status:'live',href:'../jarvis/index.html',icon:'../assets/icons.svg#jarvis'},
 {id:'account',name:'Fiókközpont',category:'Fiók',description:'Egységes SeakR-fiók, profil és biztonsági beállítások.',status:'live',href:'../connect/index.html',icon:'../assets/icons.svg#account'},
 {id:'ai',name:'SeakR AI',category:'AI',description:'Szolgáltatófüggetlen beszélgetések és biztonságos modellkapcsolatok.',status:'foundation',href:'../ai/index.html',icon:'../assets/icons.svg#ai'},
-{id:'pulse',name:'Pulse',category:'Találkozók',description:'Közös időpontok és kiegyensúlyozott találkozóhelyek.',status:'live',href:'../pulse/index.html',icon:'../assets/icons.svg#pulse'}];
+{id:'pulse',name:'Pulse',category:'Találkozók',description:'Közös időpontok és kiegyensúlyozott találkozóhelyek.',status:'live',href:'../pulse/index.html',icon:'../assets/icons.svg#pulse'},
+{id:'mods',name:'SeakR Mods',category:'Bővítmények',description:'Közösségi modok telepítése, kezelése és elkülönített futtatása.',status:'live',href:'../mods/index.html',icon:'../assets/icons.svg#modules'}];
