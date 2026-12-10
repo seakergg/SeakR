@@ -5,7 +5,7 @@ Ez a csomag a FoodSeak és a Seakk önálló webalkalmazásait egy GitHub Pages/
 ## GitHub Pages
 1. A csomag tartalmát töltsd fel egy saját repository `main` ágára.
 2. GitHub → Settings → Pages → Source: **GitHub Actions**.
-3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/` útvonalon érhető el.
+3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/`, a Social feed a `/social/`, a központi modulközpont pedig a `/modules/` útvonalon érhető el. A modulközpont közös belépési pontot ad a FoodSeak, Seakk, Chat, Social és az előkészítés alatt álló Communities, Workspace, Recipe sharing, Gaming és SeakR AI modulokhoz.
 
 ## Automatizált build (GitHub Actions)
 Minden push a `main` ágra elindítja a webes ellenőrzést és – ha a runner/build sikeres – az Android, Windows és macOS csomagolást is. A GitHub Actions futás **Artifacts** részéből tölthetők le az eredmények:
