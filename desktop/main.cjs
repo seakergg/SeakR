@@ -30,6 +30,20 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted language server caller.');
     return lspManager.stop(sessionId);
   });
+  ipcMain.handle('seakr-terminal:run', async (event, payload) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted terminal caller.');
+    const projectId=String(payload?.projectId||''),command=String(payload?.command||'').trim();
+    if (!/^[a-z0-9_-]{1,80}$/i.test(projectId)) throw new Error('Érvénytelen projektazonosító.');
+    if (!command || command.length>2000 || /[\0]/.test(command)) throw new Error('A parancs üres vagy túl hosszú.');
+    const cwd=path.join(app.getPath('userData'),'seakr-workspaces',projectId);
+    await fs.promises.mkdir(cwd,{recursive:true});
+    const {stdout='',stderr=''}=await require('node:child_process').execFile(
+      process.platform==='win32'?'powershell.exe':(process.platform==='darwin'?'/bin/zsh':'/bin/bash'),
+      process.platform==='win32'?['-NoLogo','-NoProfile','-NonInteractive','-Command',command]:['-lc',command],
+      {cwd,windowsHide:true,timeout:120000,maxBuffer:1024*1024,env:process.env}
+    ).catch(error=>({stdout:error.stdout||'',stderr:(error.stderr||'')+'\n'+(error.killed?'Parancs időkorlát miatt leállítva.':error.message)}));
+    return {stdout:String(stdout).slice(-100000),stderr:String(stderr).slice(-100000),cwd};
+  });
   ipcMain.handle('seakr-runtime:catalog', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
     return runtimeManager.catalog();
