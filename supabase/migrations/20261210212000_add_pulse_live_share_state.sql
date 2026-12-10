@@ -1,0 +1,1 @@
+alter table public.seakr_pulse_participants add column if not exists live_share_active boolean not null default false;
