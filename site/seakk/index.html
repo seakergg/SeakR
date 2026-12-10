@@ -1111,7 +1111,7 @@ const a=pzList(),key=x=>x.d+':'+x.ml.length,have=new Set(a.map(key)),nw=r.filter
 function pzNext(pp){const a=pzList();if(!a.length&&!pp){$('#pzi').textContent='Még nincs feladvány. Elemezz egy játszmát (Elemzés fül): a saját hibáidból készülnek.';return}
 const p=pp||a[Math.floor(Math.random()*a.length)];inAna=1;AN=null;ld({fen:p.fen,h:p.h,lv:G.lv,eng:G.eng,ml:p.ml,x:1},p.ml.length);G.pz={sol:p.sol,fails:0,dl:!!pp};
 $('#pzi').textContent=p.gen?`${p.h>0?'Világos':'Sötét'} lép. Találd meg a legjobb lépést! Motívum: ${p.th}`:`${p.h>0?'Világos':'Sötét'} lép. A játszmában ezt léptél: ${p.mv}. Mi lett volna a legjobb? (${a.length} mentett feladvány)`;paint()}
-function pzMove(ms){const P=G.pz,m=ms[0];if(m.f==P.sol[0]&&m.t==P.sol[1]){G.s=mk(G.s,m);G.last=[m.f,m.t];G.sel=-1;G.hint=null;G.all=[];G.ro=1;G.pz=null;pzDone(P);build();paint();$('#pzi').textContent=P.fails?'Megvan, de nem elsőre. Jöhet a következő?':'Helyes! ✔ Jöhet a következő?';toast('Helyes!')}
+function pzMoveLegacy(ms){const P=G.pz,m=ms[0];if(m.f==P.sol[0]&&m.t==P.sol[1]){G.s=mk(G.s,m);G.last=[m.f,m.t];G.sel=-1;G.hint=null;G.all=[];G.ro=1;G.pz=null;pzDone(P);build();paint();$('#pzi').textContent=P.fails?'Megvan, de nem elsőre. Jöhet a következő?':'Helyes! ✔ Jöhet a következő?';toast('Helyes!')}
 else{P.fails++;G.sel=-1;toast('Nem ez a legjobb lépés, próbáld újra.');if(P.fails>=3)G.hint=P.sol;paint()}}
 $('#pzn').onclick=()=>pzNext();$('#pzs').onclick=()=>{if(G.pz){G.hint=G.pz.sol;paint()}};
 /* mentés */
