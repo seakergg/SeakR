@@ -151,7 +151,7 @@ class DesktopRuntimeManager{
   }else if(language==='flutter'){
    const pubspec=path.join(project,'pubspec.yaml');
    if(!fs.existsSync(pubspec)){
-    await fsp.writeFile(pubspec,"name: seakr_workspace_app\\ndescription: SeakR Workspace Flutter project\\npublish_to: none\\nversion: 1.0.0+1\\nenvironment:\\n  sdk: '>=3.4.0 <4.0.0'\\ndependencies:\\n  flutter:\\n    sdk: flutter\\ndev_dependencies:\\n  flutter_test:\\n    sdk: flutter\\n  flutter_lints: ^5.0.0\\nflutter:\\n  uses-material-design: true\\n",'utf8');
+    await fsp.writeFile(pubspec,"name: seakr_workspace_app\ndescription: SeakR Workspace Flutter project\npublish_to: none\nversion: 1.0.0+1\nenvironment:\n  sdk: '>=3.4.0 <4.0.0'\ndependencies:\n  flutter:\n    sdk: flutter\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  flutter_lints: ^5.0.0\nflutter:\n  uses-material-design: true\n",'utf8');
    }
    const platform=process.platform==='win32'?'windows':process.platform==='darwin'?'macos':process.platform==='linux'?'linux':'';
    const requestedTarget=payload.action==='build'?String(payload.target||'desktop'):'desktop';
