@@ -10,6 +10,7 @@ const SERVERS={
  python:{tool:'npm:pyright',version:'latest',command:'pyright-langserver',args:['--stdio'],needsNode:true},
  c:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
  cpp:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
+ objc:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
  go:{tool:'go:golang.org/x/tools/gopls',version:'latest',command:'gopls',args:[],needsGo:true},
  rust:{tool:'rust-analyzer',version:'latest',command:'rust-analyzer',args:[]},
  java:{tool:'jdtls',version:'latest',command:'jdtls',args:[]},
