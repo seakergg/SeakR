@@ -34,6 +34,13 @@ class DesktopLspManager{
   const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);
   return{language,tool:spec};
  }
+ async syncWorkspace(projectId,files){
+  const project=String(projectId||'scratch');if(!/^[a-z0-9_-]{1,80}$/i.test(project))throw Error('Érvénytelen projektazonosító.');
+  if(!Array.isArray(files)||files.length>100||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A helyi szerkesztői projekt legfeljebb 100 fájl és 2 MB lehet.');
+  const root=path.join(this.userData,'seakr-workspaces',project);await fsp.mkdir(root,{recursive:true});
+  for(const file of files){const rel=String(file.path||'').replace(/\\/g,'/');if(!rel||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;const target=path.join(root,rel);await fsp.mkdir(path.dirname(target),{recursive:true});await fsp.writeFile(target,String(file.content||''),'utf8');}
+  return{root};
+ }
  async start(language,projectId,filePath,win){
   const cfg=SERVERS[language];if(!cfg)throw Error('Ehhez a nyelvhez még nincs helyi IntelliSense-kiszolgáló.');
   const mise=this.misePath();if(!require('node:fs').existsSync(mise))throw Error('A helyi nyelvkezelő még nincs telepítve.');
