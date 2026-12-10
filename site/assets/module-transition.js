@@ -104,6 +104,78 @@ document.body.append(overlay);
 /* Full-screen radial module switcher */
 const moduleOrder=modules.filter(m=>m[0]!=='modules');
 const currentModule=byPath.get(location.pathname)||modules[0];
+/* SeakR Core: device-local activity center */
+const CORE_KEY='seakr-core-activity-v1';
+let coreItems=[];
+try{coreItems=JSON.parse(localStorage.getItem(CORE_KEY)||'[]');if(!Array.isArray(coreItems))coreItems=[];}catch{coreItems=[]}
+const coreSave=()=>{try{localStorage.setItem(CORE_KEY,JSON.stringify(coreItems.slice(0,80)))}catch{}};
+const coreNames=new Map(modules.map(m=>[m[0],m[1]]));
+function coreActivity(message,kind='info',moduleId=currentModule[0]){
+ const clean=String(message||'').trim().slice(0,180);if(!clean)return;
+ const now=Date.now(),last=coreItems[0];
+ if(last&&last.message===clean&&last.module===moduleId&&now-last.time<3500)return;
+ coreItems.unshift({id:now.toString(36)+Math.random().toString(36).slice(2,7),message:clean,kind:String(kind||'info'),module:moduleId,time:now,read:false});
+ coreItems=coreItems.slice(0,80);coreSave();renderCoreActivity();
+ window.dispatchEvent(new CustomEvent('seakr:activity',{detail:coreItems[0]}));
+}
+window.SeakRCore=window.SeakRCore||{};
+window.SeakRCore.activity=coreActivity;
+window.SeakRCore.getActivity=()=>coreItems.map(item=>({...item}));
+const activityButton=document.createElement('button');
+activityButton.id='seakr-activity-button';activityButton.type='button';activityButton.setAttribute('aria-label','Aktivitásközpont');activityButton.setAttribute('aria-expanded','false');
+activityButton.innerHTML='<span aria-hidden="true">◷</span><i></i>';
+const activityPanel=document.createElement('aside');
+activityPanel.id='seakr-activity-panel';activityPanel.setAttribute('aria-label','Aktivitásközpont');activityPanel.setAttribute('aria-hidden','true');
+activityPanel.innerHTML='<header><div><strong>Aktivitás</strong><small>Fontos történések a SeakR-ben</small></div><button type="button" data-core-close aria-label="Bezárás">×</button></header><div class="sc-activity-tools"><button type="button" data-core-read>Összes olvasottnak</button><button type="button" data-core-clear>Törlés</button></div><div class="sc-activity-list" role="list"></div><footer>Az aktivitások jelenleg ezen az eszközön tárolódnak.</footer>';
+document.body.append(activityButton,activityPanel);
+const activityStyle=document.createElement('style');
+activityStyle.textContent=`
+#seakr-activity-button{position:fixed;z-index:9998;right:18px;bottom:18px;width:48px;height:48px;border:1px solid #4386b5;border-radius:50%;background:linear-gradient(145deg,#123b60,#07192c);color:#dff7ff;font-size:23px;box-shadow:0 8px 26px #0007,0 0 18px #25bfff22;cursor:pointer}
+#seakr-activity-button i{position:absolute;right:5px;top:5px;min-width:9px;height:9px;border-radius:99px;background:#72dfff;box-shadow:0 0 9px #72dfff;display:none}
+#seakr-activity-button i.show{display:block}
+#seakr-activity-panel{position:fixed;z-index:10002;right:14px;bottom:76px;width:min(390px,calc(100vw - 24px));max-height:min(72vh,650px);display:flex;flex-direction:column;border:1px solid rgba(100,190,240,.3);border-radius:19px;background:rgba(5,17,33,.97);color:#eaf5ff;box-shadow:0 20px 70px #0009;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);opacity:0;visibility:hidden;transform:translateY(12px) scale(.98);transform-origin:bottom right;transition:opacity .2s,transform .2s,visibility .2s;overflow:hidden}
+#seakr-activity-panel.open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+#seakr-activity-panel header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid #23435e}
+#seakr-activity-panel header strong{display:block;font-size:16px}
+#seakr-activity-panel header small,#seakr-activity-panel footer{display:block;color:#9bb5ce;font-size:11px;margin-top:3px}
+#seakr-activity-panel header button{width:32px;height:32px;border:1px solid #31516c;background:#0b2239;color:#dff7ff;font-size:22px;border-radius:9px;cursor:pointer}
+#seakr-activity-panel .sc-activity-tools{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid #1c3852}
+#seakr-activity-panel .sc-activity-tools button{border:1px solid #284d6b;border-radius:9px;background:#0a2035;color:#bfeaff;padding:7px 9px;font-size:11px;cursor:pointer}
+#seakr-activity-panel .sc-activity-list{overflow:auto;padding:6px 10px;min-height:80px}
+#seakr-activity-panel .sc-activity-item{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:11px 8px;border-bottom:1px solid #17334d}
+#seakr-activity-panel .sc-activity-item.unread{background:linear-gradient(90deg,#10325066,transparent);border-radius:10px}
+#seakr-activity-panel .sc-activity-icon{width:29px;height:29px;border-radius:9px;display:grid;place-items:center;background:#10304b;color:#72dfff}
+#seakr-activity-panel .sc-activity-item strong{display:block;font-size:12px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+#seakr-activity-panel .sc-activity-item small{display:block;color:#91aac4;font-size:10px;margin-top:4px}
+#seakr-activity-panel .sc-activity-empty{padding:24px 12px;text-align:center;color:#9bb5ce;font-size:12px}
+#seakr-activity-panel footer{padding:10px 14px;border-top:1px solid #1c3852;margin:0}
+@media(max-width:520px){#seakr-activity-button{right:12px;bottom:12px;width:44px;height:44px}#seakr-activity-panel{right:8px;bottom:64px;max-height:70vh}}
+@media(prefers-reduced-motion:reduce){#seakr-activity-panel{transition:none}}
+`;
+document.head.append(activityStyle);
+function renderCoreActivity(){
+ const list=activityPanel.querySelector('.sc-activity-list'),unread=coreItems.some(item=>!item.read);
+ activityButton.querySelector('i').classList.toggle('show',unread);
+ list.replaceChildren();
+ if(!coreItems.length){const empty=document.createElement('div');empty.className='sc-activity-empty';empty.textContent='Még nincs aktivitás. A fontos történések itt jelennek meg.';list.append(empty);return}
+ coreItems.slice(0,50).forEach(item=>{
+  const row=document.createElement('div');row.className='sc-activity-item'+(item.read?'':' unread');row.setAttribute('role','listitem');
+  const icon=document.createElement('span');icon.className='sc-activity-icon';icon.textContent=item.kind==='success'?'✓':item.kind==='error'?'!':'✦';
+  const content=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
+  title.textContent=item.message;meta.textContent=(coreNames.get(item.module)||'SeakR')+' · '+new Date(item.time).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  content.append(title,meta);row.append(icon,content);list.append(row);
+ });
+}
+function openCoreActivity(open){activityPanel.classList.toggle('open',open);activityPanel.setAttribute('aria-hidden',String(!open));activityButton.setAttribute('aria-expanded',String(open));if(open){coreItems=coreItems.map(item=>({...item,read:true}));coreSave();renderCoreActivity();activityPanel.querySelector('[data-core-close]').focus()}}
+activityButton.addEventListener('click',()=>openCoreActivity(!activityPanel.classList.contains('open')));
+activityPanel.querySelector('[data-core-close]').addEventListener('click',()=>{openCoreActivity(false);activityButton.focus()});
+activityPanel.querySelector('[data-core-read]').addEventListener('click',()=>{coreItems=coreItems.map(item=>({...item,read:true}));coreSave();renderCoreActivity()});
+activityPanel.querySelector('[data-core-clear]').addEventListener('click',()=>{coreItems=[];coreSave();renderCoreActivity()});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&activityPanel.classList.contains('open'))openCoreActivity(false)});
+renderCoreActivity();
+const previousVisit=coreItems[0];
+if(!previousVisit||previousVisit.module!==currentModule[0]||Date.now()-previousVisit.time>120000)coreActivity(currentModule[1]+' megnyitva','module',currentModule[0]);
+
 const launcher=document.createElement('button');
 launcher.id='seakr-current-module';
 launcher.type='button';
