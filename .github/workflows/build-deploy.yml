@@ -11,7 +11,7 @@ permissions:
 # Keep only the newest build for each branch; obsolete queued builds must not block desktop installers.
 concurrency:
   group: seakr-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   pages:
     if: github.ref == 'refs/heads/main'
