@@ -26,6 +26,7 @@ const SERVERS={
  ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[],needsRuby:true},
  swift:{tool:'swift',version:'latest',command:'sourcekit-lsp',args:[]},
  dart:{tool:'dart',version:'latest',command:'dart',args:['language-server','--protocol=lsp']},
+ flutter:{tool:'flutter',version:'latest',command:'dart',args:['language-server','--protocol=lsp']},
  lua:{tool:'github:LuaLS/lua-language-server',version:'latest',command:'lua-language-server',args:[]},
  zig:{tool:'github:zigtools/zls',version:'latest',command:'zls',args:[]}
 };
