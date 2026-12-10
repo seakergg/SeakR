@@ -12,8 +12,8 @@ for (const file of files) {
       if (/\btype\s*=\s*["']module["']/i.test(attrs)) {
         const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
         if (result.status !== 0) throw new Error(result.stderr || 'Module syntax check failed');
-      } else new vm.Script(source, { filename: \`${file}#${i + 1}\` });
-    } catch (error) { console.error(\`${file}#${i + 1}: ${error.message}\`); process.exitCode = 1; }
+      } else new vm.Script(source, { filename: file + '#' + (i + 1) });
+    } catch (error) { console.error(file + '#' + (i + 1) + ': ' + error.message); process.exitCode = 1; }
   }
 }
 if (!process.exitCode) console.log('All inline JavaScript syntax OK');
