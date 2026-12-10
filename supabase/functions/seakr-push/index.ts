@@ -21,7 +21,10 @@ function bearer(req: Request) {
   const value = req.headers.get("Authorization") || "";
   return value.startsWith("Bearer ") ? value.slice(7) : "";
 }
-function tokenHasServiceRole(token: string) {\n  try { const part = token.split(".")[1]; const normalized = part.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(normalized)).role === "service_role"; } catch { return false; }\n}\nasync function requireUser(req: Request) {
+function tokenHasServiceRole(token: string) {
+  try { const part = token.split(".")[1]; const normalized = part.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(normalized)).role === "service_role"; } catch { return false; }
+}
+async function requireUser(req: Request) {
   const token = bearer(req);
   if (!token || !serviceKey) return null;
   const { data, error } = await admin.auth.getUser(token);
