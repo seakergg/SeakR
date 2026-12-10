@@ -241,6 +241,10 @@ compassStyle.textContent=`
    orbit animation's translate transform. Give press feedback without movement. */
 #seakr-compass .sc-item{transition:border-color .18s,background .18s,box-shadow .18s}
 #seakr-compass .sc-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:#0d2b48;box-shadow:inset 0 0 0 1px #54cfff25;transition:filter .12s ease,box-shadow .12s ease}
+/* Lock the actual glyph in place: reset both transform and the independent CSS motion properties. */
+#seakr-compass .sc-item:active{transform:translate(-50%,-50%) scale(1) rotate(0)!important}
+#seakr-compass .sc-icon,#seakr-compass .sc-icon svg,#seakr-compass .sc-icon svg *{transform:none!important;translate:0 0!important;rotate:0deg!important;scale:1!important;offset-path:none!important;animation:none!important}
+
 #seakr-compass .sc-item:active .sc-icon{filter:brightness(1.12);box-shadow:inset 0 0 0 1px #72dfff88,0 0 14px #24baff35}
 #seakr-compass .sc-icon svg{width:30px;height:30px;filter:drop-shadow(0 0 7px #36bfff66)}
 #seakr-compass .sc-name{font:600 11px system-ui,sans-serif;line-height:1.2;overflow-wrap:anywhere}
