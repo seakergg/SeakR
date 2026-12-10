@@ -1,4 +1,5 @@
 window.SEAKR_MODULES = [
+{id:'dashboard',name:'SeakR Központ',category:'Kezdőlap',description:'Egységes modulindító, keresés és legutóbbi modulok.',status:'live',href:'../dashboard/index.html',icon:'../assets/icons.svg#modules'},
 {id:'food',name:'FoodSeak',category:'Receptek',description:'Receptkeresés és FoodSeak-élmény.',status:'live',href:'../index.html',icon:'../assets/icons.svg#food'},
 {id:'chess',name:'Seakk',category:'Játék',description:'Sakk és a SeakR-profilhoz kapcsolódó játszmák.',status:'live',href:'../seakk/index.html',icon:'../assets/icons.svg#chess'},
 {id:'chat',name:'SeakR Chat',category:'Kommunikáció',description:'Privát beszélgetések és sakkmeghívások.',status:'live',href:'../chat/index.html',icon:'../assets/icons.svg#chat'},
