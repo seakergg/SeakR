@@ -214,6 +214,9 @@ jobs:
       - name: Build Windows installer EXE
         if: matrix.platform == 'windows'
         run: npm run desktop:win
+      - name: Build universal macOS native desktop controller
+        if: matrix.platform == 'macos'
+        run: CXXFLAGS='-arch x86_64 -arch arm64' LDFLAGS='-arch x86_64 -arch arm64' npx node-gyp rebuild
       - name: Build macOS DMG
         if: matrix.platform == 'macos'
         run: npm run desktop:mac
