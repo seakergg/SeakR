@@ -211,6 +211,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: false,
     backgroundColor: '#050b16',
+    icon: process.platform === 'darwin' ? undefined : path.join(__dirname, '..', 'site', 'seakk', 'icon-512.png'),
     title: 'SeakR',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 13 } : undefined,
