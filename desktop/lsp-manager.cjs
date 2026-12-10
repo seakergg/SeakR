@@ -1,5 +1,5 @@
 'use strict';
-const path=require('node:path'),crypto=require('node:crypto'),{spawn,execFile}=require('node:child_process'),{promisify}=require('node:util');
+const path=require('node:path'),crypto=require('node:crypto'),{pathToFileURL}=require('node:url'),fsp=require('node:fs/promises'),{spawn,execFile}=require('node:child_process'),{promisify}=require('node:util');
 const {WebSocketServer,WebSocket}=require('ws');
 const execFileAsync=promisify(execFile);
 const SERVERS={
@@ -27,8 +27,7 @@ class DesktopLspManager{
  misePath(){const binary=process.platform==='win32'?'mise.exe':'mise';return path.join(this.userData,'seakr-toolchains','bin',binary);}
  async install(language,win){
   const cfg=SERVERS[language];if(!cfg)throw Error('Ehhez a nyelvhez még nincs konfigurált helyi nyelvi kiszolgáló.');
-  const mise=this.misePath();const {DesktopRuntimeManager}=require('./runtime-manager.cjs');
-  if(!require('node:fs').existsSync(mise))throw Error('Előbb telepíts egy helyi nyelvkörnyezetet a Gépi nyelvkörnyezetek panelen.');
+  const mise=this.misePath();if(!require('node:fs').existsSync(mise))throw Error('Előbb telepíts egy helyi nyelvkörnyezetet a Gépi nyelvkörnyezetek panelen.');
   const run=async args=>new Promise((resolve,reject)=>{const p=spawn(mise,args,{env:envFor(this.userData),windowsHide:true,shell:false});p.stdout.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.stderr.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.on('error',reject);p.on('close',code=>resolve(code));});
   if(cfg.needsNode){const node=await run(['install','node@lts']);if(node!==0)throw Error('A nyelvi kiszolgálóhoz szükséges Node.js telepítése nem sikerült.');}
   if(cfg.needsGo){const go=await run(['install','go@latest']);if(go!==0)throw Error('A Go nyelvi kiszolgálóhoz szükséges Go telepítése nem sikerült.');}
@@ -40,18 +39,20 @@ class DesktopLspManager{
   const mise=this.misePath();if(!require('node:fs').existsSync(mise))throw Error('A helyi nyelvkezelő még nincs telepítve.');
   const spec=cfg.tool+'@'+cfg.version;
   try{await execFileAsync(mise,['where',spec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A nyelv IntelliSense-kiszolgálója nincs telepítve. Telepítsd a nyelvi kiegészítőt.');}
+  const project=String(projectId||'scratch');if(!/^[a-z0-9_-]{1,80}$/i.test(project))throw Error('Érvénytelen projektazonosító.');
+  const relative=String(filePath||'main.txt').replace(/\\/g,'/');if(relative.startsWith('/')||relative.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(relative))throw Error('Érvénytelen forrásfájl-útvonal.');
+  const root=path.join(this.userData,'seakr-workspaces',project);await fsp.mkdir(root,{recursive:true});
   const sessionId=crypto.randomUUID(),token=crypto.randomBytes(24).toString('hex');
   const wss=new WebSocketServer({host:'127.0.0.1',port:0,verifyClient:(info,done)=>{const ok=info.req.url==='/'+token;done(ok,ok?101:403);}});
   await new Promise((resolve,reject)=>{wss.once('listening',resolve);wss.once('error',reject);});
   const address=wss.address(),port=typeof address==='object'&&address?address.port:0;
-  const child=spawn(mise,['exec',spec,'--',cfg.command,...cfg.args],{cwd:path.join(this.userData,'seakr-workspaces',String(projectId)),env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
+  const child=spawn(mise,['exec',spec,'--',cfg.command,...cfg.args],{cwd:root,env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
   const session={id:sessionId,language,child,wss,buffer:Buffer.alloc(0),closed:false};
   this.sessions.set(sessionId,session);
   wss.on('connection',socket=>{
    socket.on('message',data=>{if(child.stdin.destroyed)return;const raw=Buffer.isBuffer(data)?data.toString():String(data);child.stdin.write(frame(JSON.parse(raw)));});
    socket.on('error',()=>{});
   });
-  child.stdout.on('data,data=>{}');
   child.stdout.on('data',chunk=>{
    session.buffer=Buffer.concat([session.buffer,chunk]);
    while(true){
@@ -66,7 +67,7 @@ class DesktopLspManager{
   const close=()=>{if(session.closed)return;session.closed=true;this.sessions.delete(sessionId);for(const socket of wss.clients)socket.close();wss.close();};
   child.on('error',e=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',{type:'lsp-error',language,value:e.message});close();});
   child.on('close',close);
-  return{sessionId,url:'ws://127.0.0.1:'+port+'/'+token,rootUri:'file:///'+path.join(this.userData,'seakr-workspaces',String(projectId)).replace(/\\/g,'/'),documentUri:'file:///'+path.join(this.userData,'seakr-workspaces',String(projectId),String(filePath||'main.txt')).replace(/\\/g,'/')};
+  return{sessionId,url:'ws://127.0.0.1:'+port+'/'+token,rootUri:pathToFileURL(root+path.sep).href,documentUri:pathToFileURL(path.join(root,relative)).href};
  }
  stop(sessionId){const s=this.sessions.get(String(sessionId||''));if(!s)return false;s.child.kill();for(const socket of s.wss.clients)socket.close();s.wss.close();this.sessions.delete(s.id);return true;}
  stopAll(){for(const id of this.sessions.keys())this.stop(id);}
