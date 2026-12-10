@@ -33,6 +33,22 @@ const CATALOG=[
 {id:'zig',label:'Zig',tool:'zig',version:'latest',ext:'zig',command:'zig',args:f=>['run',f]},
 {id:'powershell',label:'PowerShell',tool:'powershell',version:'latest',ext:'ps1',command:'pwsh',args:f=>['-NoProfile','-File',f]},
 {id:'bash',label:'Bash',tool:'bash',version:'latest',ext:'sh',command:'bash',args:f=>[f],platforms:['darwin','linux']}
+
+{id:'groovy',label:'Groovy',tool:'groovy',version:'latest',ext:'groovy',command:'groovy',args:f=>[f]},
+{id:'clojure',label:'Clojure',tool:'clojure',version:'latest',ext:'clj',command:'clojure',args:f=>[f]},
+{id:'ocaml',label:'OCaml',tool:'ocaml',version:'latest',ext:'ml',command:'ocaml',args:f=>[f]},
+{id:'nim',label:'Nim',tool:'nim',version:'latest',ext:'nim',command:'nim',args:f=>['r',f]},
+{id:'crystal',label:'Crystal',tool:'crystal',version:'latest',ext:'cr',command:'crystal',args:f=>['run',f]},
+{id:'haxe',label:'Haxe',tool:'haxe',version:'latest',ext:'hx',command:'haxe',args:f=>['--interp',f]},
+{id:'racket',label:'Racket',tool:'racket',version:'latest',ext:'rkt',command:'racket',args:f=>[f]},
+{id:'tcl',label:'Tcl',tool:'tcl',version:'latest',ext:'tcl',command:'tclsh',args:f=>[f]},
+{id:'awk',label:'AWK',tool:'gawk',version:'latest',ext:'awk',command:'gawk',args:f=>['-f',f]},
+{id:'prolog',label:'Prolog (SWI-Prolog)',tool:'swi-prolog',version:'latest',ext:'pl',command:'swipl',args:f=>['-q','-s',f,'-g','main','-t','halt']},
+{id:'lisp',label:'Common Lisp (SBCL)',tool:'sbcl',version:'latest',ext:'lisp',command:'sbcl',args:f=>['--script',f]},
+{id:'forth',label:'Forth (Gforth)',tool:'gforth',version:'latest',ext:'fs',command:'gforth',args:f=>[f]},
+{id:'pascal',label:'Pascal (Free Pascal)',tool:'fpc',version:'latest',ext:'pas',command:'fpc',args:f=>[f]},
+{id:'cobol',label:'COBOL (GnuCOBOL)',tool:'gnucobol',version:'latest',ext:'cob',command:'cobc',args:f=>['-x',f,'-o','seakr-cobol']},
+{id:'wasm',label:'WebAssembly (Wasmtime)',tool:'wasmtime',version:'latest',ext:'wat',command:'wasmtime',args:f=>[f]},
 ];
 const safeId=v=>{const s=String(v||'');if(!/^[a-z0-9_-]{1,80}$/i.test(s))throw Error('Érvénytelen projektazonosító.');return s;};
 const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',payload);};
