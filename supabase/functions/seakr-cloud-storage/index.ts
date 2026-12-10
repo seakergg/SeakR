@@ -32,7 +32,7 @@ const providerConfig = (provider: string) => {
   };
   return null;
 };
-const callbackUrl = () => SUPABASE_URL + "/functions/v1/seakr-cloud-storage?action=callback";
+const callbackUrl = () => SUPABASE_URL + "/functions/v1/seakr-cloud-storage";
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
 const sha256 = async (value: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
@@ -135,7 +135,7 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const url = new URL(req.url);
   const action = url.searchParams.get("action") || "";
-  if (action === "callback" && req.method === "GET") {
+  if (req.method === "GET" && (action === "callback" || (url.searchParams.has("code") && url.searchParams.has("state")))) {
     try { return await callback(req); } catch (_) { return Response.redirect(APP_URL + "?cloud=callback_error", 302); }
   }
   const user = await currentUser(req);
@@ -202,6 +202,39 @@ Deno.serve(async (req: Request) => {
       const safeName = name.replace(/[\\/]/g, "_");
       uploaded = await apiJson("https://graph.microsoft.com/v1.0/me/drive/root:/" + encodeURIComponent(safeName) + ":/content", tokens.access_token, { method: "PUT", headers: { "Content-Type": mime }, body: binary });
       return json({ file: { id: uploaded.id, name: uploaded.name, type: uploaded.file?.mimeType || mime, size: Number(uploaded.size || 0), url: uploaded.webUrl } });
+    }
+    if (action === "share") {
+      const workspaceId = String(body.workspace_id || "");
+      const fileId = String(body.id || "");
+      if (!workspaceId || !fileId) return fail("Choose a shared Workspace and file.");
+      const { data: membership, error: membershipError } = await admin.from("seakr_shared_workspace_members").select("role").eq("workspace_id", workspaceId).eq("user_id", user.id).maybeSingle();
+      if (membershipError || !membership || membership.role === "viewer") return fail("You do not have permission to share files in this Workspace.", 403);
+      const { data: members, error: membersError } = await admin.from("seakr_shared_workspace_members").select("user_id").eq("workspace_id", workspaceId);
+      if (membersError) throw membersError;
+      const recipients: string[] = [];
+      for (const member of members || []) {
+        if (member.user_id === user.id) continue;
+        const { data: authUser } = await admin.auth.admin.getUserById(member.user_id);
+        const email = authUser?.user?.email;
+        if (email && !recipients.includes(email)) recipients.push(email);
+      }
+      if (!recipients.length) return fail("No other Workspace members have a verified email address.");
+      let shared = 0;
+      for (const email of recipients) {
+        if (provider === "google_drive") {
+          await apiJson("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(fileId) + "/permissions?sendNotificationEmail=true", tokens.access_token, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ type: "user", role: "writer", emailAddress: email })
+          });
+        } else {
+          await apiJson("https://graph.microsoft.com/v1.0/me/drive/items/" + encodeURIComponent(fileId) + "/invite", tokens.access_token, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ recipients: [{ email }], message: "Shared from SeakR Workspace", requireSignIn: true, sendInvitation: true, roles: ["write"] })
+          });
+        }
+        shared++;
+      }
+      return json({ shared, recipients: recipients.length });
     }
     if (action === "download") {
       const id = String(body.id || "");
