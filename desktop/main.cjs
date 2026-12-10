@@ -124,8 +124,10 @@ function registerDesktopControl() {
 
 
 const modules = [
+  ['Kezdőlap', 'dashboard/index.html', 'CommandOrControl+0'],
   ['FoodSeak', 'index.html', 'CommandOrControl+1'],
   ['Seakk', 'seakk/index.html', 'CommandOrControl+2'],
+  ['Fiókközpont', 'connect/index.html', null],
   ['Chat', 'chat/index.html', 'CommandOrControl+3'],
   ['Social', 'social/index.html', 'CommandOrControl+4'],
   ['Communities', 'communities/index.html', 'CommandOrControl+5'],
@@ -133,8 +135,9 @@ const modules = [
   ['Receptek', 'recipes/index.html', 'CommandOrControl+7'],
   ['Gaming', 'gaming/index.html', 'CommandOrControl+8'],
   ['SeakR AI', 'ai/index.html', 'CommandOrControl+9'],
-  ['Pulse', 'pulse/index.html', null],
   ['Jarvis', 'jarvis/index.html', null],
+  ['Pulse', 'pulse/index.html', null],
+  ['SeakR Mods', 'mods/index.html', null],
   ['Modulközpont', 'modules/index.html', null]
 ];
 
