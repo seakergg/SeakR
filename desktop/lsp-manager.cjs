@@ -4,6 +4,8 @@ const {WebSocketServer,WebSocket}=require('ws');
 const execFileAsync=promisify(execFile);
 const SERVERS={
  javascript:{tool:'npm:typescript-language-server',version:'latest',command:'typescript-language-server',args:['--stdio'],needsNode:true},
+ bun:{tool:'npm:typescript-language-server',version:'latest',command:'typescript-language-server',args:['--stdio'],needsNode:true},
+ deno:{tool:'deno',version:'latest',command:'deno',args:['lsp']},
  typescript:{tool:'npm:typescript-language-server',version:'latest',command:'typescript-language-server',args:['--stdio'],needsNode:true},
  python:{tool:'npm:pyright',version:'latest',command:'pyright-langserver',args:['--stdio'],needsNode:true},
  c:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
