@@ -11,7 +11,7 @@
 .desktop-toolchains>summary::-webkit-details-marker{display:none}
 .desktop-toolchains>summary:after{content:"⌄";margin-left:auto;color:#72dfff}
 .desktop-toolchains[open]>summary:after{transform:rotate(180deg)}
-.toolchain-controls{display:grid;grid-template-columns:130px minmax(150px,1fr) 60px minmax(110px,.6fr) auto;gap:8px;align-items:center;margin-top:12px}
+.toolchain-controls{display:grid;grid-template-columns:130px minmax(150px,1fr) 60px minmax(110px,.6fr) auto auto;gap:8px;align-items:center;margin-top:12px}
 .toolchain-controls label{font-size:12px;color:#a8bfd8}
 .toolchain-controls select,.toolchain-controls input{min-width:0}
 .toolchain-controls #toolchainStatus{grid-column:1/-1}
@@ -44,7 +44,7 @@
       <select id="toolchainLanguage"></select>
       <label for="toolchainVersion">Verzió</label>
       <input id="toolchainVersion" maxlength="40" placeholder="Alapértelmezett verzió">
-      <button type="button" id="installToolchain">Letöltés és telepítés</button>
+      <button type="button" id="installToolchain">Letöltés és telepítés</button><button type="button" class="secondary" id="installLanguageServer">IntelliSense telepítése</button>
       <span class="small" id="toolchainStatus" role="status">A telepített eszközök ellenőrzése…</span>
     </div>
     <p class="small">A desktop alkalmazás a fordítókat és futtatókörnyezeteket a gépedre telepíti. A programkód helyben fut. A nyelvi csomagokat a SeakR a hivatalos kiadások ellenőrzött csomagjaiból tölti le.</p>
