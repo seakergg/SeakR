@@ -54,6 +54,8 @@ function notificationText(record: Record<string, unknown>) {
     community_invite_accepted: "Elfogadták a közösségi meghívásodat.",
     community_invite_declined: "A közösségi meghívásodat elutasították.",
     community_role: "Változott a közösségi szerepköröd.",
+    pulse_invite: "Új Pulse-találkozó meghívót kaptál.",
+    pulse_response: "Valaki válaszolt a Pulse-találkozód meghívására.",
   };
   return map[kind] || "Új SeakR értesítés érkezett.";
 }
@@ -98,7 +100,7 @@ Deno.serve(async (req: Request) => {
       const result = await sendToUser(record.recipient_id, {
         title: "SeakR",
         body: notificationText(record),
-        url: safeUrl("../social/"),
+        url: safeUrl(record.pulse_event_id ? "../pulse/" : "../social/"),
         tag: record.id || "seakr-notification",
       });
       return json({ ok: true, ...result });
