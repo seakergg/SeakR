@@ -198,4 +198,5 @@ else{
  db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(!user){$('account').textContent='Nincs bejelentkezve';$('feed').innerHTML='<div class="empty">Jelentkezz be a közösségi feed használatához.</div>'}});
 }
 </script>
+<script src="../assets/module-transition.js"></script>
 </body></html>
