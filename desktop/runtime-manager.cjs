@@ -172,7 +172,7 @@ class DesktopRuntimeManager{
    const pub=await runChild(exe,[...base,'flutter','pub','get'],{cwd:project,env:envFor(this.userData)},win,runId);
    if(pub.code!==0)throw Error('A Flutter pub get sikertelen. Ellenőrizd a pubspec.yaml fájlt és a hálózati kapcsolatot.');
    if(payload.action==='build'){
-    const built=await runChild(exe,[...base,'flutter','build',target,'--release','--no-pub'],{cwd:project,env:envFor(this.userData)},win,runId);
+    const buildCommand=target==='android'?'apk':target;const built=await runChild(exe,[...base,'flutter','build',buildCommand,'--release','--no-pub'],{cwd:project,env:envFor(this.userData)},win,runId);
     if(built.code!==0)throw Error('A Flutter '+target+' build sikertelen. Ellenőrizd a Flutter SDK-t és a platform SDK-kat.');
     emit(win,{type:'finished',runId,code:0});return{runId};
    }
