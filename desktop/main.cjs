@@ -37,7 +37,7 @@ function registerDesktopControl() {
     if (!command || command.length>2000 || /[\0]/.test(command)) throw new Error('A parancs üres vagy túl hosszú.');
     const cwd=path.join(app.getPath('userData'),'seakr-workspaces',projectId);
     await fs.promises.mkdir(cwd,{recursive:true});
-    const {stdout='',stderr=''}=await require('node:child_process').execFile(
+    const {stdout='',stderr=''}=await require('node:util').promisify(require('node:child_process').execFile)(
       process.platform==='win32'?'powershell.exe':(process.platform==='darwin'?'/bin/zsh':'/bin/bash'),
       process.platform==='win32'?['-NoLogo','-NoProfile','-NonInteractive','-Command',command]:['-lc',command],
       {cwd,windowsHide:true,timeout:120000,maxBuffer:1024*1024,env:process.env}
@@ -52,7 +52,7 @@ function registerDesktopControl() {
     const args=argsByAction[action];if(!args)throw new Error('Nem támogatott Git-művelet.');
     const cwd=path.join(app.getPath('userData'),'seakr-workspaces',projectId);
     await fs.promises.mkdir(cwd,{recursive:true});
-    try{const result=await require('node:child_process').execFile('git',args,{cwd,windowsHide:true,timeout:20000,maxBuffer:1024*1024,env:process.env});return{available:true,stdout:String(result.stdout||'').slice(-100000),stderr:String(result.stderr||'').slice(-100000)}}
+    try{const result=await require('node:util').promisify(require('node:child_process').execFile)('git',args,{cwd,windowsHide:true,timeout:20000,maxBuffer:1024*1024,env:process.env});return{available:true,stdout:String(result.stdout||'').slice(-100000),stderr:String(result.stderr||'').slice(-100000)}}
     catch(error){return{available:false,stdout:String(error.stdout||'').slice(-100000),stderr:String(error.stderr||error.message||'Git nem érhető el.').slice(-100000)}}
   });
   ipcMain.handle('seakr-runtime:catalog', (event) => {
