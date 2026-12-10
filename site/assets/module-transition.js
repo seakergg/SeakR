@@ -216,6 +216,8 @@ compassStyle.textContent=`
 #seakr-current-module{position:fixed;z-index:10001;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 15px;border:1px solid rgba(104,205,255,.35);border-radius:999px;background:rgba(5,18,36,.88);color:#eaf8ff;box-shadow:0 6px 24px #0005,0 0 18px #25aaff18;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;font:600 13px system-ui,sans-serif;white-space:nowrap}
 #seakr-current-module .sc-current-mark{color:#72dfff;font-size:17px;text-shadow:0 0 12px #42cfff}
 #seakr-current-module .sc-current-chevron{color:#72dfff;font-size:16px;transition:transform .22s}
+/* The global button hover polish must not overwrite the launcher's centering transform. */
+#seakr-current-module:hover:not(:disabled),#seakr-current-module:active{transform:translateX(-50%)}
 #seakr-current-module[aria-expanded="true"] .sc-current-chevron{transform:rotate(180deg)}
 #seakr-compass{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s;background:radial-gradient(ellipse at center,rgba(8,31,56,.97),rgba(2,8,18,.97) 68%);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow:hidden}
 #seakr-compass.open{opacity:1;visibility:visible;pointer-events:auto}
