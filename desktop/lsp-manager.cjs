@@ -42,11 +42,19 @@ class DesktopLspManager{
  async syncWorkspace(projectId,files){
   const project=String(projectId||'scratch');if(!/^[a-z0-9_-]{1,80}$/i.test(project))throw Error('Érvénytelen projektazonosító.');
   if(!Array.isArray(files)||files.length>100||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A helyi szerkesztői projekt legfeljebb 100 fájl és 2 MB lehet.');
-  const root=path.join(this.userData,'seakr-workspaces',project);await fsp.mkdir(root,{recursive:true});
-  const manifest=path.join(root,'.seakr-workspace-files.json'),next=new Set();
-  for(const file of files){const rel=String(file.path||'').replace(/\\/g,'/');if(!rel||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;if(rel==='.seakr-workspace-files.json')continue;const target=path.join(root,rel);await fsp.mkdir(path.dirname(target),{recursive:true});await fsp.writeFile(target,String(file.content||''),'utf8');next.add(rel);}
+  const base=path.join(this.userData,'seakr-workspaces'),root=path.join(base,project);
+  await fsp.mkdir(base,{recursive:true});await fsp.mkdir(root,{recursive:true});
+  const rootStat=await fsp.lstat(root);if(rootStat.isSymbolicLink()||!rootStat.isDirectory())throw Error('A projektmappa nem biztonságos: szimbolikus hivatkozás vagy nem mappa.');
+  const safeTarget=async(rel,createDirs=false)=>{
+   const parts=rel.split('/');let dir=root;
+   for(const part of parts.slice(0,-1)){dir=path.join(dir,part);try{const st=await fsp.lstat(dir);if(st.isSymbolicLink()||!st.isDirectory())throw Error('A projektútvonal nem biztonságos: '+rel);}catch(e){if(e.code!=='ENOENT')throw e;if(!createDirs)throw e;await fsp.mkdir(dir);}}
+   const target=path.join(dir,parts[parts.length-1]);try{const st=await fsp.lstat(target);if(st.isSymbolicLink()||!st.isFile())throw Error('A projektfájl nem biztonságos: '+rel);}catch(e){if(e.code!=='ENOENT')throw e;}
+   return target;
+  };
+  const manifestRel='.seakr-workspace-files.json',manifest=await safeTarget(manifestRel),next=new Set();
+  for(const file of files){const rel=String(file.path||'').replace(/\\/g,'/');if(!rel||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel)||rel===manifestRel)continue;const target=await safeTarget(rel,true);await fsp.writeFile(target,String(file.content||''),'utf8');next.add(rel);}
   let previous=[];try{const parsed=JSON.parse(await fsp.readFile(manifest,'utf8'));if(Array.isArray(parsed))previous=parsed;}catch{}
-  for(const rel of previous){if(typeof rel!=='string'||next.has(rel)||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;try{await fsp.rm(path.join(root,rel),{force:true});}catch{}}
+  for(const rel of previous){if(typeof rel!=='string'||next.has(rel)||rel.startsWith('/')||rel.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\\/-]{1,180}$/.test(rel))continue;try{const target=await safeTarget(rel);await fsp.unlink(target);}catch(e){if(e.code!=='ENOENT')throw e;}}
   await fsp.writeFile(manifest,JSON.stringify([...next].sort()),'utf8');
   return{root,fileCount:next.size};
  }
