@@ -1,0 +1,111 @@
+/* SeakR motion pack: 50 lightweight motion presets */
+.fx-motion{will-change:transform,opacity,filter;animation-duration:560ms;animation-timing-function:cubic-bezier(.2,.8,.2,1);animation-fill-mode:both}
+.fx-pop{animation-name:fx-pop}
+.fx-bounce{animation-name:fx-bounce}
+.fx-elastic{animation-name:fx-elastic}
+.fx-float{animation-name:fx-float}
+.fx-glow{animation-name:fx-glow}
+.fx-shine{animation-name:fx-shine}
+.fx-shimmer{animation-name:fx-shimmer}
+.fx-pulse{animation-name:fx-pulse}
+.fx-heartbeat{animation-name:fx-heartbeat}
+.fx-wiggle{animation-name:fx-wiggle}
+.fx-shake{animation-name:fx-shake}
+.fx-swing{animation-name:fx-swing}
+.fx-tilt{animation-name:fx-tilt}
+.fx-flip{animation-name:fx-flip}
+.fx-flip-in{animation-name:fx-flip-in}
+.fx-zoom{animation-name:fx-zoom}
+.fx-zoom-out{animation-name:fx-zoom-out}
+.fx-slide-up{animation-name:fx-slide-up}
+.fx-slide-down{animation-name:fx-slide-down}
+.fx-slide-left{animation-name:fx-slide-left}
+.fx-slide-right{animation-name:fx-slide-right}
+.fx-fade{animation-name:fx-fade}
+.fx-fade-up{animation-name:fx-fade-up}
+.fx-fade-down{animation-name:fx-fade-down}
+.fx-blur-in{animation-name:fx-blur-in}
+.fx-rotate{animation-name:fx-rotate}
+.fx-spin{animation-name:fx-spin}
+.fx-orbit{animation-name:fx-orbit}
+.fx-sweep{animation-name:fx-sweep}
+.fx-ripple{animation-name:fx-ripple}
+.fx-ring{animation-name:fx-ring}
+.fx-spark{animation-name:fx-spark}
+.fx-sparkle{animation-name:fx-sparkle}
+.fx-confetti{animation-name:fx-confetti}
+.fx-burst{animation-name:fx-burst}
+.fx-firework{animation-name:fx-firework}
+.fx-flame{animation-name:fx-flame}
+.fx-comet{animation-name:fx-comet}
+.fx-star{animation-name:fx-star}
+.fx-heart{animation-name:fx-heart}
+.fx-like{animation-name:fx-like}
+.fx-tada{animation-name:fx-tada}
+.fx-rubber{animation-name:fx-rubber}
+.fx-jello{animation-name:fx-jello}
+.fx-wave{animation-name:fx-wave}
+.fx-lift{animation-name:fx-lift}
+.fx-drop{animation-name:fx-drop}
+.fx-focus{animation-name:fx-focus}
+.fx-neon{animation-name:fx-neon}
+.fx-success{animation-name:fx-success}
+@keyframes fx-pop{0%{transform:scale(.72);opacity:0}55%{transform:scale(1.12);opacity:1}100%{transform:scale(1)}}
+@keyframes fx-bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-9px)}70%{transform:translateY(-3px)}}
+@keyframes fx-elastic{0%{transform:scale(.5)}65%{transform:scale(1.16)}82%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes fx-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes fx-glow{0%,100%{filter:drop-shadow(0 0 0 transparent)}50%{filter:drop-shadow(0 0 13px #72dfff)}}
+@keyframes fx-shine{0%{background-position:-150% 0}100%{background-position:150% 0}}
+@keyframes fx-shimmer{0%,100%{filter:brightness(1)}50%{filter:brightness(1.7)}}
+@keyframes fx-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes fx-heartbeat{0%,100%{transform:scale(1)}20%,60%{transform:scale(1.13)}40%,80%{transform:scale(.98)}}
+@keyframes fx-wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
+@keyframes fx-shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
+@keyframes fx-swing{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}
+@keyframes fx-tilt{0%,100%{transform:rotate(0)}50%{transform:rotate(4deg) scale(1.04)}}
+@keyframes fx-flip{0%{transform:perspective(500px) rotateY(-80deg);opacity:0}100%{transform:perspective(500px) rotateY(0);opacity:1}}
+@keyframes fx-flip-in{0%{transform:translateY(12px) scale(.9);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes fx-zoom{0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes fx-zoom-out{0%{transform:scale(1);opacity:1}100%{transform:scale(.7);opacity:0}}
+@keyframes fx-slide-up{0%{transform:translateY(16px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes fx-slide-down{0%{transform:translateY(-16px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes fx-slide-left{0%{transform:translateX(16px);opacity:0}100%{transform:translateX(0);opacity:1}}
+@keyframes fx-slide-right{0%{transform:translateX(-16px);opacity:0}100%{transform:translateX(0);opacity:1}}
+@keyframes fx-fade{0%{opacity:0}100%{opacity:1}}
+@keyframes fx-fade-up{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes fx-fade-down{0%{opacity:0;transform:translateY(-10px)}100%{opacity:1;transform:translateY(0)}}
+@keyframes fx-blur-in{0%{filter:blur(8px);opacity:0}100%{filter:blur(0);opacity:1}}
+@keyframes fx-rotate{0%{transform:rotate(-12deg) scale(.8);opacity:0}100%{transform:rotate(0) scale(1);opacity:1}}
+@keyframes fx-spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+@keyframes fx-orbit{0%{transform:rotate(0) scale(.8)}50%{transform:rotate(180deg) scale(1.08)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes fx-sweep{0%{transform:translateX(-110%)}100%{transform:translateX(110%)}}
+@keyframes fx-ripple{0%{box-shadow:0 0 0 0 #72dfff66}100%{box-shadow:0 0 0 18px #72dfff00}}
+@keyframes fx-ring{0%,100%{outline:0 solid #72dfff00}50%{outline:5px solid #72dfff66}}
+@keyframes fx-spark{0%{transform:scale(.2) rotate(-30deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes fx-sparkle{0%{filter:brightness(.7)}50%{filter:brightness(1.8)}100%{filter:brightness(1)}}
+@keyframes fx-confetti{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+@keyframes fx-burst{0%{transform:scale(.3) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes fx-firework{0%{transform:translateY(14px) scale(.8);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes fx-flame{0%{transform:translateX(-18px) rotate(-12deg);opacity:0}100%{transform:translateX(0) rotate(0);opacity:1}}
+@keyframes fx-comet{0%{transform:scale(.4) rotate(-35deg);opacity:0}70%{transform:scale(1.2) rotate(8deg);opacity:1}100%{transform:scale(1) rotate(0)}}
+@keyframes fx-star{0%{transform:scale(.4) rotate(0);opacity:0}50%{transform:scale(1.3) rotate(180deg);opacity:1}100%{transform:scale(1) rotate(360deg)}}
+@keyframes fx-heart{0%{transform:translateY(8px) scale(.8);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+@keyframes fx-like{0%{transform:scale(.2);opacity:0}40%{transform:scale(1.3);opacity:1}100%{transform:scale(1)}}
+@keyframes fx-tada{0%,100%{transform:scale(1) rotate(0)}25%{transform:scale(1.12) rotate(-8deg)}75%{transform:scale(1.12) rotate(8deg)}}
+@keyframes fx-rubber{0%{transform:scale(.7) rotate(-8deg)}30%{transform:scale(1.2) rotate(8deg)}60%{transform:scale(.95) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes fx-jello{0%{transform:skewX(0)}25%{transform:skewX(-10deg)}75%{transform:skewX(10deg)}100%{transform:skewX(0)}}
+@keyframes fx-wave{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-4px) rotate(-2deg)}75%{transform:translateY(4px) rotate(2deg)}}
+@keyframes fx-lift{0%{transform:translateY(0)}100%{transform:translateY(-5px)}}
+@keyframes fx-drop{0%{transform:translateY(-12px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes fx-focus{0%{filter:blur(3px) brightness(1.5)}100%{filter:blur(0) brightness(1)}}
+@keyframes fx-neon{0%{text-shadow:0 0 0 #72dfff}50%{text-shadow:0 0 18px #72dfff,0 0 35px #298fff}100%{text-shadow:0 0 4px #72dfff}}
+@keyframes fx-success{0%{transform:scale(.9);box-shadow:0 0 0 0 #72dfff66}50%{transform:scale(1.04);box-shadow:0 0 0 12px #72dfff00}100%{transform:scale(1)}}
+.fx-burst-layer{position:fixed;inset:0;z-index:99999;pointer-events:none;overflow:hidden}
+.fx-particle{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);border-radius:var(--r,50%);background:var(--c);box-shadow:0 0 12px var(--c);animation:fx-particle-fly var(--d,900ms) cubic-bezier(.12,.75,.22,1) forwards}
+@keyframes fx-particle-fly{0%{transform:translate(0,0) scale(.3) rotate(0);opacity:0}12%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(.1) rotate(var(--rot));opacity:0}}
+.fx-toast{position:fixed;z-index:100000;left:50%;bottom:26px;transform:translateX(-50%);padding:12px 18px;border:1px solid #5ccfff;border-radius:14px;background:#071a30;color:#f2fbff;box-shadow:0 12px 40px #0009,0 0 25px #36bfff44;font:600 14px system-ui;animation:fx-toast-in .35s ease both}
+@keyframes fx-toast-in{from{opacity:0;transform:translate(-50%,18px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.fx-success-ring{position:relative}
+.fx-success-ring::after{content:"";position:absolute;inset:-5px;border:2px solid #7ee8bd;border-radius:inherit;pointer-events:none;animation:fx-ripple 650ms ease-out}
+@keyframes fx-ripple{from{opacity:.9;transform:scale(.92)}to{opacity:0;transform:scale(1.16)}}
+@media(prefers-reduced-motion:reduce){.fx-motion,.fx-particle,.fx-toast,.fx-success-ring::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
