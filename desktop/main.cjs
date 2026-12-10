@@ -48,7 +48,7 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted Git caller.');
     const projectId=String(payload?.projectId||''),action=String(payload?.action||'status');
     if (!/^[a-z0-9_-]{1,80}$/i.test(projectId)) throw new Error('Érvénytelen projektazonosító.');
-    const argsByAction={status:['status','--short','--branch'],diff:['diff','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current']};
+    const argsByAction={init:['init'],status:['status','--short','--branch'],diff:['diff','--no-ext-diff','--unified=3'],log:['log','-5','--oneline','--decorate'],branch:['branch','--show-current']};
     const args=argsByAction[action];if(!args)throw new Error('Nem támogatott Git-művelet.');
     const cwd=path.join(app.getPath('userData'),'seakr-workspaces',projectId);
     await fs.promises.mkdir(cwd,{recursive:true});
