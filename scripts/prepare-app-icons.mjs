@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const homepage = fs.readFileSync(path.join(root, 'site', 'index.html'), 'utf8');
-const match = homepage.match(/<link rel="icon" href="data:image\\/png;base64,([^"]+)"/i);
+const match = homepage.match(/<link rel="icon" href="data:image\/png;base64,([^"]+)"/i);
 if (!match) throw new Error('Could not find the existing homepage SeakR logo favicon.');
 const output = path.join(root, 'build', 'icons');
 const png = Buffer.from(match[1], 'base64');
