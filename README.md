@@ -70,3 +70,7 @@ Community owners can assign or revoke admin and moderator roles. Admins can mana
 
 ### Unified community notifications
 Community invitations, invitation responses, and membership role changes now create entries in the shared Social notification feed. The notifications table carries an optional community reference and is included in Supabase Realtime; Social refreshes the signed-in user's notification list when a notification row changes. Existing follow, reaction, and comment notifications remain supported.
+
+
+### Recipe sharing and realtime chat
+Recipes can be prepared as a share in the Recipe Sharing module and sent to a selected SeakR profile through Chat. The recipient receives the recipe title, description, ingredients, and preparation steps in the conversation. Direct-message changes are delivered through Supabase Realtime, with row-level access remaining limited to the sender and recipient. The `seakr_messages` table is included in the `supabase_realtime` publication.
