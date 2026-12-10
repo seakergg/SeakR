@@ -240,15 +240,19 @@ function handleRuntimeEvent(event){const {type,value}=event;if(type==='stdout'||
 function detectWorkspaceTests(){
  const select=$('workspaceTestSelect'),hint=$('workspaceTestHint');select.replaceChildren();
  const add=(id,label,command)=>{const option=document.createElement('option');option.value=id;option.textContent=label;option.dataset.command=command;select.append(option)};
- const byPath=new Map(codeFiles.map(f=>[f.path,String(f.content||'')]));
+ const byPath=new Map(codeFiles.map(f=>[f.path,String(f.content||'')])),paths=[...byPath.keys()],has=p=>byPath.has(p),find=p=>paths.find(x=>p.test(x));
  const pkg=byPath.get('package.json');if(pkg){try{const data=JSON.parse(pkg);if(data.scripts?.test)add('npm','Node.js · '+data.scripts.test,'npm test')}catch{}}
- if(byPath.has('Cargo.toml'))add('cargo','Rust · Cargo test','cargo test');
- if(byPath.has('go.mod'))add('go','Go · go test ./...','go test ./...');
- if(byPath.has('pom.xml'))add('maven','Java · Maven test','mvn test');
- if([...byPath.keys()].some(p=>/^build\.gradle(\.kts)?$/.test(p)||p==='gradlew'))add('gradle','Gradle · test','gradle test');
- if([...byPath.keys()].some(p=>/\.sln$|\.csproj$/i.test(p)))add('dotnet','.NET · dotnet test','dotnet test');
- if([...byPath.keys()].some(p=>/^tests\/|(^|\/)test_[^/]+\.py$|(^|\/)[^/]+_test\.py$/i.test(p))||byPath.has('pytest.ini')||byPath.has('pyproject.toml')&&byPath.get('pyproject.toml').includes('pytest'))add('pytest','Python · pytest','python -m pytest -q');
- if(!select.options.length){add('none','Nem találtam támogatott tesztfuttatót','');select.options[0].disabled=true;hint.textContent='Nincs felismert npm, pytest, Cargo, Go, Maven, Gradle vagy .NET tesztkonfiguráció.'}
+ if(has('Cargo.toml'))add('cargo','Rust · Cargo test','cargo test');
+ if(has('go.mod'))add('go','Go · go test ./...','go test ./...');
+ if(has('pom.xml')||find(/(^|\/)pom\.xml$/))add('maven','Java · Maven test','mvn test');
+ const gradleWrapper=find(/(^|\/)gradlew(\.bat)?$/),gradleBuild=find(/(^|\/)build\.gradle(\.kts)?$/);
+ if(gradleBuild||gradleWrapper){const dir=gradleWrapper?gradleWrapper.replace(/(^|\/)gradlew(\.bat)?$/,''):'';const wrapper=gradleWrapper&&gradleWrapper.endsWith('.bat')?'gradlew.bat':'./gradlew';add('gradle','Gradle · '+(gradleWrapper?'projekt wrapper':'test'),gradleWrapper?(dir?'cd "'+dir+'" && '+wrapper+' test':wrapper+' test'):'gradle test')}
+ if(paths.some(p=>/\.sln$|\.csproj$/i.test(p)))add('dotnet','.NET · dotnet test','dotnet test');
+ if(paths.some(p=>/^tests\/|(^|\/)test_[^/]+\.py$|(^|\/)[^/]+_test\.py$/i.test(p))||has('pytest.ini')||has('pyproject.toml')&&byPath.get('pyproject.toml').includes('pytest'))add('pytest','Python · pytest','python -m pytest -q');
+ if(has('composer.json')){try{const data=JSON.parse(byPath.get('composer.json'));if(data.scripts?.test)add('composer','PHP · Composer test','composer test')}catch{}}
+ if(has('artisan'))add('laravel','PHP · Laravel test','php artisan test');
+ if(has('Gemfile')){const gem=byPath.get('Gemfile');if(gem.includes('rspec'))add('rspec','Ruby · RSpec','bundle exec rspec');else if(gem.includes('minitest')||find(/(^|\/)test\/.*_test\.rb$/))add('ruby','Ruby · Rake test','bundle exec rake test')}
+ if(!select.options.length){add('none','Nem találtam támogatott tesztfuttatót','');select.options[0].disabled=true;hint.textContent='Nem találtam npm, pytest, Cargo, Go, Maven, Gradle, .NET, PHP vagy Ruby tesztkonfigurációt.'}
  else hint.textContent=select.options.length+' tesztfuttató felismerve. A futtatás a helyi projektmappában történik.';
 }
 async function runWorkspaceTests(){
