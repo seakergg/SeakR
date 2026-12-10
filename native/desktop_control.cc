@@ -1,4 +1,7 @@
 #include <napi.h>
+#include <string>
+#include <utility>
+static int lastX=0, lastY=0;
 #ifdef _WIN32
 #include <windows.h>
 #elif defined(__APPLE__)
@@ -8,7 +11,7 @@
 static Napi::Value Move(const Napi::CallbackInfo& info) {
   Napi::Env env=info.Env();
   if(info.Length()<2||!info[0].IsNumber()||!info[1].IsNumber()) return Napi::Boolean::New(env,false);
-  int x=(int)info[0].As<Napi::Number>().DoubleValue(), y=(int)info[1].As<Napi::Number>().DoubleValue();
+  int x=(int)info[0].As<Napi::Number>().DoubleValue(), y=(int)info[1].As<Napi::Number>().DoubleValue();lastX=x;lastY=y;
 #ifdef _WIN32
   return Napi::Boolean::New(env, SetCursorPos(x,y)!=0);
 #elif defined(__APPLE__)
@@ -24,7 +27,7 @@ static Napi::Value Button(const Napi::CallbackInfo& info) {
   INPUT in={0};in.type=INPUT_MOUSE;in.mi.dwFlags=down?MOUSEEVENTF_LEFTDOWN:MOUSEEVENTF_LEFTUP;return Napi::Boolean::New(env,SendInput(1,&in,sizeof(INPUT))==1);
 #elif defined(__APPLE__)
   CGEventType type=down?kCGEventLeftMouseDown:kCGEventLeftMouseUp;
-  CGEventRef e=CGEventCreateMouseEvent(NULL,type,CGPointMake(0,0),kCGMouseButtonLeft);
+  CGEventRef e=CGEventCreateMouseEvent(NULL,type,CGPointMake(lastX,lastY),kCGMouseButtonLeft);
   if(!e)return Napi::Boolean::New(env,false);CGEventPost(kCGHIDEventTap,e);CFRelease(e);return Napi::Boolean::New(env,true);
 #else
   Napi::Error::New(env,"Desktop input is not supported on this platform.").ThrowAsJavaScriptException();return env.Null();
@@ -65,7 +68,23 @@ static Napi::Value Key(const Napi::CallbackInfo& info) {
   Napi::Error::New(env,"Desktop input is not supported on this platform.").ThrowAsJavaScriptException();return env.Null();
 #endif
 }
+static Napi::Value Accessibility(const Napi::CallbackInfo& info) {
+#ifdef __APPLE__
+ return Napi::Boolean::New(info.Env(), AXIsProcessTrusted());
+#else
+ return Napi::Boolean::New(info.Env(), true);
+#endif
+}
+static Napi::Value RequestAccessibility(const Napi::CallbackInfo& info) {
+#ifdef __APPLE__
+ CFStringRef key= kAXTrustedCheckOptionPrompt; CFBooleanRef value=kCFBooleanTrue;
+ CFDictionaryRef options=CFDictionaryCreate(kCFAllocatorDefault,(const void**)&key,(const void**)&value,1,&kCFTypeDictionaryKeyCallBacks,&kCFTypeDictionaryValueCallBacks);
+ bool trusted=AXIsProcessTrustedWithOptions(options);CFRelease(options);return Napi::Boolean::New(info.Env(),trusted);
+#else
+ return Napi::Boolean::New(info.Env(), true);
+#endif
+}
 static Napi::Object Init(Napi::Env env,Napi::Object exports){
- exports.Set("move",Napi::Function::New(env,Move));exports.Set("button",Napi::Function::New(env,Button));exports.Set("scroll",Napi::Function::New(env,Scroll));exports.Set("key",Napi::Function::New(env,Key));return exports;
+ exports.Set("accessibility",Napi::Function::New(env,Accessibility));exports.Set("requestAccessibility",Napi::Function::New(env,RequestAccessibility));exports.Set("move",Napi::Function::New(env,Move));exports.Set("button",Napi::Function::New(env,Button));exports.Set("scroll",Napi::Function::New(env,Scroll));exports.Set("key",Napi::Function::New(env,Key));return exports;
 }
 NODE_API_MODULE(desktop_control,Init)
