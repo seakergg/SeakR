@@ -147,7 +147,7 @@ class DesktopRuntimeManager{
    if(configured.code!==0)throw Error('A CMake konfigurálása sikertelen. Ellenőrizd a CMakeLists.txt fájlt és a natív fordító meglétét.');
    const built=await runChild(exe,[...base,'cmake','--build',buildDir,'--config','Release','--parallel'],{cwd:project,env:envFor(this.userData)},win,runId);
    if(built.code!==0)throw Error('A CMake build sikertelen. Nézd meg a konzol kimenetét.');
-   emit(win,{type:'finished',runId,code:0});return{runId};
+   return{runId,completed:true,code:0};
   }else if(language==='flutter'){
    const pubspec=path.join(project,'pubspec.yaml');
    if(!fs.existsSync(pubspec)){
