@@ -49,6 +49,9 @@ const CATALOG=[
 {id:'pascal',label:'Pascal (Free Pascal)',tool:'fpc',version:'latest',ext:'pas',command:'fpc',args:f=>[f]},
 {id:'cobol',label:'COBOL (GnuCOBOL)',tool:'gnucobol',version:'latest',ext:'cob',command:'cobc',args:f=>['-x',f,'-o','seakr-cobol']},
 {id:'wasm',label:'WebAssembly (Wasmtime)',tool:'wasmtime',version:'latest',ext:'wasm',command:'wasmtime',args:f=>['run',f]},
+{id:'fish',label:'Fish shell',tool:'fish',version:'latest',ext:'fish',command:'fish',args:f=>[f],platforms:['darwin','linux']},
+{id:'zsh',label:'Zsh',tool:'zsh',version:'latest',ext:'zsh',command:'zsh',args:f=>[f],platforms:['darwin','linux']},
+{id:'nushell',label:'Nushell',tool:'nu',version:'latest',ext:'nu',command:'nu',args:f=>['-n',f]},
 ];
 const safeId=v=>{const s=String(v||'');if(!/^[a-z0-9_-]{1,80}$/i.test(s))throw Error('Érvénytelen projektazonosító.');return s;};
 const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',payload);};
