@@ -18,7 +18,11 @@ const SERVERS={
  yaml:{tool:'npm:yaml-language-server',version:'latest',command:'yaml-language-server',args:['--stdio'],needsNode:true},
  bash:{tool:'npm:bash-language-server',version:'latest',command:'bash-language-server',args:['start'],needsNode:true},
  sql:{tool:'npm:sql-language-server',version:'latest',command:'sql-language-server',args:['up','--method','stdio'],needsNode:true},
- ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[],needsRuby:true}
+ ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[],needsRuby:true},
+ swift:{tool:'swift',version:'latest',command:'sourcekit-lsp',args:[]},
+ dart:{tool:'dart',version:'latest',command:'dart',args:['language-server','--protocol=lsp']},
+ lua:{tool:'github:LuaLS/lua-language-server',version:'latest',command:'lua-language-server',args:[]},
+ zig:{tool:'github:zigtools/zls',version:'latest',command:'zls',args:[]}
 };
 function envFor(userData){const root=path.join(userData,'seakr-toolchains');return{...process.env,MISE_DATA_DIR:path.join(root,'data'),MISE_CACHE_DIR:path.join(root,'cache'),MISE_CONFIG_DIR:path.join(root,'config'),MISE_INSTALLS_DIR:path.join(root,'installs'),MISE_SHIMS_DIR:path.join(root,'shims'),MISE_YES:'1',MISE_AUTO_INSTALL:'0'};}
 function frame(json){const body=Buffer.from(JSON.stringify(json));return Buffer.concat([Buffer.from('Content-Length: '+body.length+'\r\n\r\n'),body]);}
