@@ -66,6 +66,18 @@ async function ensureMise(userData,win){
  }finally{await fsp.rm(tmp,{recursive:true,force:true});}
 }
 function envFor(userData){const root=path.join(userData,'seakr-toolchains');return{...process.env,MISE_DATA_DIR:path.join(root,'data'),MISE_CACHE_DIR:path.join(root,'cache'),MISE_CONFIG_DIR:path.join(root,'config'),MISE_INSTALLS_DIR:path.join(root,'installs'),MISE_SHIMS_DIR:path.join(root,'shims'),MISE_YES:'1',MISE_AUTO_INSTALL:'0'};}
+async function safeProjectFile(root,relative){
+ const parts=String(relative).split('/');let dir=root;
+ for(const part of parts.slice(0,-1)){
+  dir=path.join(dir,part);
+  try{const st=await fsp.lstat(dir);if(st.isSymbolicLink()||!st.isDirectory())throw Error('A projektútvonal nem biztonságos: '+relative);}
+  catch(error){if(error.code!=='ENOENT')throw error;await fsp.mkdir(dir);}
+ }
+ const target=path.join(dir,parts[parts.length-1]);
+ try{const st=await fsp.lstat(target);if(st.isSymbolicLink()||!st.isFile())throw Error('A projektfájl nem biztonságos: '+relative);}
+ catch(error){if(error.code!=='ENOENT')throw error;}
+ return target;
+}
 function runChild(command,args,options,win,runId){return new Promise((resolve,reject)=>{const child=spawn(command,args,{...options,windowsHide:true,shell:false});child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));child.on('error',reject);child.on('close',(code,signal)=>resolve({code,signal}));});}
 class DesktopRuntimeManager{
  constructor(userData){this.userData=userData;this.processes=new Map();}
@@ -79,11 +91,13 @@ class DesktopRuntimeManager{
   if(!Array.isArray(files)||files.length>80||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A projekt legfeljebb 80 fájlt és 2 MB forrást tartalmazhat.');
   const rel=String(filePath||('main.'+item.ext)).replace(/\\/g,'/');
   if(rel.startsWith('/')||rel.split('/').some(p=>!p||p==='.'||p==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(rel))throw Error('Érvénytelen forrásfájl-útvonal.');
-  const project=path.join(this.userData,'seakr-workspaces',safeId(projectId||'scratch'));await fsp.mkdir(project,{recursive:true});
+  const workspaceRoot=path.join(this.userData,'seakr-workspaces');await fsp.mkdir(workspaceRoot,{recursive:true});
+  const project=path.join(workspaceRoot,safeId(projectId||'scratch'));await fsp.mkdir(project,{recursive:true});
+  const projectStat=await fsp.lstat(project);if(projectStat.isSymbolicLink()||!projectStat.isDirectory())throw Error('A projektmappa nem biztonságos.');
   const projectFiles=new Set();
-  for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=path.join(project,p);await fsp.mkdir(path.dirname(dest),{recursive:true});await fsp.writeFile(dest,String(f.content||''),'utf8');projectFiles.add(p);}
+  for(const f of files){const p=String(f.path||'').replace(/\\/g,'/');if(!p||p.startsWith('/')||p.split('/').some(x=>!x||x==='.'||x==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(p))continue;const dest=await safeProjectFile(project,p);await fsp.writeFile(dest,String(f.content||''),'utf8');projectFiles.add(p);}
   projectFiles.add(rel);
-  const source=path.join(project,rel);await fsp.mkdir(path.dirname(source),{recursive:true});await fsp.writeFile(source,code,'utf8');
+  const source=await safeProjectFile(project,rel);await fsp.writeFile(source,code,'utf8');
   const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,runId=crypto.randomUUID(),toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
   if(language==='c'||language==='cpp'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
