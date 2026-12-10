@@ -91,7 +91,7 @@ class DesktopRuntimeManager{
   if(!Array.isArray(files)||files.length>80||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A projekt legfeljebb 80 fájlt és 2 MB forrást tartalmazhat.');
   const rel=String(filePath||('main.'+item.ext)).replace(/\\/g,'/');
   if(rel.startsWith('/')||rel.split('/').some(p=>!p||p==='.'||p==='..')||! /^[A-Za-z0-9_.\/-]{1,180}$/.test(rel))throw Error('Érvénytelen forrásfájl-útvonal.');
-  const workspaceRoot=path.join(this.userData,'seakr-workspaces');await fsp.mkdir(workspaceRoot,{recursive:true});
+  const workspaceRoot=path.join(this.userData,'seakr-workspaces');await fsp.mkdir(workspaceRoot,{recursive:true});const workspaceStat=await fsp.lstat(workspaceRoot);if(workspaceStat.isSymbolicLink()||!workspaceStat.isDirectory())throw Error('A Workspace gyökérmappája nem biztonságos.');
   const project=path.join(workspaceRoot,safeId(projectId||'scratch'));await fsp.mkdir(project,{recursive:true});
   const projectStat=await fsp.lstat(project);if(projectStat.isSymbolicLink()||!projectStat.isDirectory())throw Error('A projektmappa nem biztonságos.');
   const projectFiles=new Set();
