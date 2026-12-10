@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "build": "node scripts/check-inline-js.mjs",
-    "desktop:win": "electron-builder --win nsis --x64",
-    "desktop:mac": "electron-builder --mac dmg --universal"
+    "desktop:win": "electron-builder --win nsis --x64 --publish never",
+    "desktop:mac": "electron-builder --mac dmg --universal --publish never"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
