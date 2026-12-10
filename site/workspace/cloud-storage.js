@@ -28,6 +28,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
   let session = null;
   const connections = new Map();
+  let sharedWorkspaces = [];
   async function request(action, payload = {}) {
     if (!session?.access_token) throw new Error("Jelentkezz be a SeakR-fiókoddal.");
     const response = await fetch(cfg.supabaseUrl + "/functions/v1/seakr-cloud-storage?action=" + encodeURIComponent(action), {
@@ -109,6 +110,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
         const info = el("div");
         info.append(el("b", "", file.name), el("div", "small", (file.type || "fájl") + (file.size ? " · " + (file.size / 1024).toFixed(1) + " KB" : "")));
         row.append(info);
+        if (file.url) {
+          const open = el("a", "tag", "Megnyitás");
+          open.href = file.url; open.target = "_blank"; open.rel = "noopener noreferrer";
+          row.append(open);
+        }
         if (file.type !== "folder" && !String(file.type).includes("folder")) {
           const download = el("button", "secondary", "Letöltés");
           download.addEventListener("click", async () => {
@@ -124,6 +130,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
             finally { download.disabled = false; }
           });
           row.append(download);
+          const picker = el("select");
+          picker.style.maxWidth = "170px";
+          const placeholder = el("option", "", "Közös Workspace…");
+          placeholder.value = "";
+          picker.append(placeholder);
+          for (const workspace of sharedWorkspaces) {
+            const option = el("option", "", workspace.name);
+            option.value = workspace.id;
+            option.disabled = workspace.role === "viewer";
+            picker.append(option);
+          }
+          const share = el("button", "secondary", "Megosztás");
+          share.disabled = !sharedWorkspaces.some(w => w.role !== "viewer");
+          share.addEventListener("click", async () => {
+            if (!picker.value) { show("Válassz közös Workspace-t.", true); return; }
+            share.disabled = true;
+            try {
+              const result = await request("share", { provider: provider.id, id: file.id, workspace_id: picker.value });
+              show(file.name + " megosztva " + result.shared + " Workspace-taggal.");
+            } catch (e) { show(e.message, true); }
+            finally { share.disabled = false; }
+          });
+          row.append(picker, share);
         }
         list.append(row);
       }
@@ -136,6 +165,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     if (error) { show("A SeakR-munkamenet nem olvasható: " + error.message, true); return; }
     session = data.session;
     if (!session) { show("Jelentkezz be a SeakR-fiókközpontban a felhőtárhelyek használatához."); cards.replaceChildren(); return; }
+    sharedWorkspaces = [];
+    try {
+      const { data: memberships } = await db.from("seakr_shared_workspace_members").select("workspace_id,role").eq("user_id", session.user.id);
+      const ids = (memberships || []).map(x => x.workspace_id);
+      if (ids.length) {
+        const { data: spaces } = await db.from("seakr_shared_workspaces").select("id,name").in("id", ids);
+        sharedWorkspaces = (spaces || []).map(w => ({ ...w, role: memberships.find(m => m.workspace_id === w.id)?.role || "viewer" }));
+      }
+    } catch (_) {}
     connections.clear();
     for (const p of providers) {
       try {
