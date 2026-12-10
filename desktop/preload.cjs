@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('seakrDesktop', Object.freeze({
   startLanguageServer: (payload) => ipcRenderer.invoke('seakr-lsp:start', payload),
   stopLanguageServer: (sessionId) => ipcRenderer.invoke('seakr-lsp:stop', String(sessionId || '')),
   runTerminalCommand: (payload) => ipcRenderer.invoke('seakr-terminal:run', payload),
+  runGitAction: (payload) => ipcRenderer.invoke('seakr-git:run', payload),
   runtimeCatalog: () => ipcRenderer.invoke('seakr-runtime:catalog'),
   runtimeStatus: () => ipcRenderer.invoke('seakr-runtime:status'),
   installRuntime: (id, version) => ipcRenderer.invoke('seakr-runtime:install', { id:String(id), version:version == null ? '' : String(version) }),
