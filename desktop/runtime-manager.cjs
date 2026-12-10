@@ -168,7 +168,7 @@ class DesktopRuntimeManager{
    const platformDir=path.join(project,target);
    if(!fs.existsSync(platformDir)){
     emit(win,{type:'status',value:'Flutter '+target+' projektfájlok előkészítése…'});
-    const created=await runChild(exe,[...base,'flutter','create','--platforms='+target,'--no-pub','.'],{cwd:project,env:envFor(this.userData)},win,runId);
+    const created=await runChild(exe,[...base,'flutter','create','--project-name=seakr_workspace_app','--platforms='+target,'--no-pub','.'],{cwd:project,env:envFor(this.userData)},win,runId);
     if(created.code!==0)throw Error('A Flutter '+target+' projektfájlok létrehozása nem sikerült.');
    }
    emit(win,{type:'status',value:'Flutter csomagfüggőségek feloldása…'});
