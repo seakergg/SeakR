@@ -18,6 +18,10 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event) || typeof language !== 'string') throw new Error('Invalid language server request.');
     return lspManager.install(language, BrowserWindow.fromWebContents(event.sender));
   });
+  ipcMain.handle('seakr-lsp:sync-files', async (event, payload) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted language server caller.');
+    return lspManager.syncWorkspace(payload?.projectId, payload?.files);
+  });
   ipcMain.handle('seakr-lsp:start', async (event, payload) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted language server caller.');
     return lspManager.start(payload?.language, payload?.projectId, payload?.filePath, BrowserWindow.fromWebContents(event.sender));
