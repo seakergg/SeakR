@@ -16,6 +16,22 @@ for (const file of files) {
     } catch (error) { console.error(file + '#' + (i + 1) + ': ' + error.message); process.exitCode = 1; }
   }
 }
+
+const runtimeSource = fs.readFileSync('site/workspace/runtime.js', 'utf8');
+const runtimeCheck = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: runtimeSource, encoding: 'utf8' });
+if (runtimeCheck.status !== 0) {
+  console.error('site/workspace/runtime.js: ' + (runtimeCheck.stderr || 'Module syntax check failed'));
+  process.exitCode = 1;
+}
+const workerMatch = runtimeSource.match(/const WORKER_SOURCE = String\\.raw`([\\s\\S]*?)`;/);
+if (!workerMatch) {
+  console.error('site/workspace/runtime.js: worker source not found');
+  process.exitCode = 1;
+} else {
+  try { new vm.Script(workerMatch[1], { filename: 'site/workspace/runtime.js#worker' }); }
+  catch (error) { console.error('site/workspace/runtime.js#worker: ' + error.message); process.exitCode = 1; }
+}
+
 for (const file of ['desktop/main.cjs','desktop/preload.cjs']) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   if (result.status !== 0) {
