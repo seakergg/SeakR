@@ -73,6 +73,9 @@ public class InstalledAppsPlugin extends Plugin {
                 return;
             }
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (getActivity() != null && getActivity().isInMultiWindowMode()) {
+                intent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            }
             getContext().startActivity(intent);
             JSObject result = new JSObject();
             result.put("completed", true);
