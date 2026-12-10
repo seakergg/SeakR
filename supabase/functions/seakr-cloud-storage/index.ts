@@ -159,7 +159,10 @@ Deno.serve(async (req: Request) => {
       const params = new URLSearchParams({
         client_id: cfg.clientId, redirect_uri: callbackUrl(), response_type: "code",
         scope: cfg.scopes.join(" "), state, code_challenge: challenge, code_challenge_method: "S256",
-        access_type: "offline", prompt: "consent"
+        access_type: "offline",
+        // Always show the provider's account picker so users can switch away
+        // from a full or incorrect personal/work account.
+        prompt: provider === "google_drive" ? "select_account consent" : "select_account"
       });
       return json({ url: cfg.authorize + "?" + params.toString() });
     }
