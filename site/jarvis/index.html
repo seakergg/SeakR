@@ -23,7 +23,7 @@
 <script src="../modules/registry.js"></script><script type="module">
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 const $=id=>document.getElementById(id),video=$('video'),canvas=$('canvas'),ctx=canvas.getContext('2d'),native=!!(window.Capacitor?.isNativePlatform?.());
-let landmarker=null,stream=null,raf=0,running=false,lastVideoTime=-1,mode='menu',lastPinch=false,lastOpen=false,lastPoint=null,lastTwoFingerY=null,pairState=null,activeWin=null,zIndex=100,voiceBusy=false,SpeechRecognition=null,AppLauncher=null,InstalledApps=null,installedApps=[];let smoothPointer=null,calibration=null,calibrationSamples=[],calibrationIndex=0,singleDrag=null,desktopControlActive=false,desktopButtonHeld=false,desktopInfo=null;
+let landmarker=null,stream=null,raf=0,running=false,trackingHandsPresent=false,lastVideoTime=-1,mode='menu',lastPinch=false,lastOpen=false,lastPoint=null,lastTwoFingerY=null,pairState=null,activeWin=null,zIndex=100,voiceBusy=false,SpeechRecognition=null,AppLauncher=null,InstalledApps=null,installedApps=[];let smoothPointer=null,calibration=null,calibrationSamples=[],calibrationIndex=0,singleDrag=null,desktopControlActive=false,desktopButtonHeld=false,desktopInfo=null;
 const glyphs={food:'🍲',chess:'♟',chat:'💬',social:'🌐',communities:'◈',workspace:'▤',recipes:'🥗',gaming:'🏆',ai:'✦',pulse:'💙',jarvis:'✋'};
 const modules=window.SEAKR_MODULES||[];
 const presets=[
