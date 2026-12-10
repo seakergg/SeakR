@@ -340,25 +340,25 @@ async function installWorkspaceDependencies(){
  if(paths.has('Gemfile'))commands.push(['Ruby · Bundler','bundle install']);
  if([...paths].some(p=>p.endsWith('.csproj')||p.endsWith('.fsproj')||p.endsWith('.vbproj')||p.endsWith('.sln')))commands.push(['.NET','dotnet restore']);
  if(paths.has('pom.xml'))commands.push(['Java · Maven','mvn dependency:resolve']);
- if([...paths].some(p=>/^(build\\.gradle|build\\.gradle\\.kts|settings\\.gradle|settings\\.gradle\\.kts)$/.test(p)))commands.push(['JVM · Gradle','gradle dependencies']);
+ if([...paths].some(p=>/^(build\.gradle|build\.gradle\.kts|settings\.gradle|settings\.gradle\.kts)$/.test(p)))commands.push(['JVM · Gradle','gradle dependencies']);
  if(!commands.length)return note('Nem találtam támogatott függőségi leírófájlt.','warning');
- const summary=commands.map(x=>'• '+x[0]+': '+x[1]).join('\\n');
- if(!confirm('A SeakR ezeket a projektparancsokat fogja futtatni:\\n\\n'+summary+'\\n\\nA csomagkezelők projektkódot is futtathatnak (például telepítési szkripteket). Csak megbízható projekt esetén folytasd.'))return;
+ const summary=commands.map(x=>'• '+x[0]+': '+x[1]).join('\n');
+ if(!confirm('A SeakR ezeket a projektparancsokat fogja futtatni:\n\n'+summary+'\n\nA csomagkezelők projektkódot is futtathatnak (például telepítési szkripteket). Csak megbízható projekt esetén folytasd.'))return;
  const button=$('installProjectDependencies');button.disabled=true;$('terminalOutput').textContent='Projektfájlok szinkronizálása…';
  try{
   await syncDesktopProjectFiles();
   const output=[];
   for(const [label,command] of commands){
-   $('terminalOutput').textContent=output.join('\\n')+'\\n> '+label+': '+command+'\\nTelepítés folyamatban…';
+   $('terminalOutput').textContent=output.join('\n')+'\n> '+label+': '+command+'\nTelepítés folyamatban…';
    const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});
-   const block=[result.stdout,result.stderr].filter(Boolean).join('\\n');
-   output.push('> '+label+' · '+command+'\\n'+(block||'(nincs kimenet)'));
-   $('terminalOutput').textContent=output.join('\\n\\n');
+   const block=[result.stdout,result.stderr].filter(Boolean).join('\n');
+   output.push('> '+label+' · '+command+'\n'+(block||'(nincs kimenet)'));
+   $('terminalOutput').textContent=output.join('\n\n');
    if(result.code!==0)throw new Error(label+' telepítése sikertelen (kilépési kód: '+result.code+').');
   }
-  $('terminalOutput').textContent+='\\n\\nMinden felismert függőség telepítése befejeződött.';
+  $('terminalOutput').textContent+='\n\nMinden felismert függőség telepítése befejeződött.';
   note('A felismert projektfüggőségek telepítése befejeződött.','success');
- }catch(error){$('terminalOutput').textContent+='\\n\\n'+error.message;note('A függőségtelepítés megszakadt: '+error.message,'warning');}
+ }catch(error){$('terminalOutput').textContent+='\n\n'+error.message;note('A függőségtelepítés megszakadt: '+error.message,'warning');}
  finally{button.disabled=false;}
 }
 async function replaceProjectText(){
