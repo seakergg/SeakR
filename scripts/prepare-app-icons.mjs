@@ -37,7 +37,7 @@ fs.writeFileSync(path.join(output, 'seakr.ico'), Buffer.concat([icoHeader, png])
 // ICNS 'ic08' is the standard 256x256 PNG icon chunk.
 const icnsHeader = Buffer.alloc(8);
 icnsHeader.write('icns', 0, 4, 'ascii');
-icnsHeader.writeUInt32BE(8 + png.length, 4);
+icnsHeader.writeUInt32BE(16 + png.length, 4);
 const icnsChunk = Buffer.alloc(8);
 icnsChunk.write('ic08', 0, 4, 'ascii');
 icnsChunk.writeUInt32BE(8 + png.length, 4);
