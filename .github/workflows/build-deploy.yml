@@ -56,6 +56,10 @@ jobs:
           from pathlib import Path
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
+          permission='''<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />'''
+          if 'ACCESS_COARSE_LOCATION' not in s:
+              s=s.replace('<manifest', '<manifest', 1)
+              s=s.replace('<application', permission+'\n    <application', 1)
           queries='''<queries>
               <package android:name="com.whatsapp" />
               <package android:name="com.google.android.youtube" />
@@ -172,6 +176,8 @@ jobs:
       - name: Configure Jarvis speech and app URL permissions
         run: |
           PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSLocationAlwaysAndWhenInUseUsageDescription string 'A Pulse helyzetmegosztása csak akkor frissül, amikor az alkalmazás nyitva van.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSLocationAlwaysAndWhenInUseUsageDescription 'A Pulse helyzetmegosztása csak akkor frissül, amikor az alkalmazás nyitva van.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$PLIST" 2>/dev/null || true
