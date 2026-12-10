@@ -6,6 +6,6 @@ window.SEAKR_MODULES = [
  {id:'communities',name:'Communities',category:'Közösség',description:'Nyilvános közösségek, tagság, csatornák és moderátori szerepkörök.',status:'live',href:'../communities/index.html',icon:'◈'},
  {id:'workspace',name:'Workspace',category:'Produktivitás',description:'Jegyzetek, dokumentumok és feladatok.',status:'live',href:'../workspace/index.html',icon:'▤'},
  {id:'recipes',name:'Recipe sharing',category:'Receptek',description:'Saját receptek, hozzávalók, elkészítési lépések és nyilvános megosztás.',status:'live',href:'../recipes/index.html',icon:'🥗'},
- {id:'gaming',name:'Gaming',category:'Játék',description:'Sakkeredmények, játszmaadatok és profilstatisztikák.',status:'foundation',href:'#gaming',icon:'🏆'},
+ {id:'gaming',name:'Gaming',category:'Játék',description:'Seakk játszmaeredmények, élő partik és játékosstatisztikák.',status:'live',href:'../gaming/index.html',icon:'🏆'},
  {id:'ai',name:'SeakR AI',category:'AI',description:'Szolgáltatófüggetlen beszélgetések és biztonságos modellkapcsolatok.',status:'foundation',href:'#ai',icon:'✦'}
 ];
