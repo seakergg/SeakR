@@ -35,7 +35,7 @@ function avatarMarkup(p,large){const cls='avatar'+(large?' large':'');return p.a
 function profileButton(p){return '<button type="button" class="profile-link" data-profile="'+esc(p.id)+'">'+avatarMarkup(p,false)+'<span><b>'+esc(p.display_name)+'</b><span class="handle" style="display:block">@'+esc(p.username)+'</span></span></button>'}
 function stamp(v){return new Date(v).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}
 async function loadNotifications(){
- const {data,error}=await db.from('seakr_notifications').select('id,actor_id,kind,post_id,community_id,created_at,read_at').order('created_at',{ascending:false}).limit(40);
+ const {data,error}=await db.from('seakr_notifications').select('id,actor_id,kind,post_id,community_id,pulse_event_id,created_at,read_at').order('created_at',{ascending:false}).limit(40);
  if(error){$('unreadCount').textContent='';$('notifications').innerHTML='<div class="small">Az értesítések most nem érhetők el.</div>';return}
  notifications=data||[];
  const ids=[...new Set(notifications.map(n=>n.actor_id))].filter(id=>!profiles.has(id));
