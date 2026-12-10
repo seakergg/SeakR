@@ -6,6 +6,15 @@
 <style>
 :root{color-scheme:dark;--bg:#02040a;--panel:#081326;--line:#1e4775;--cyan:#72dfff;--muted:#9eb4d1;--good:#7ee8bd}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -10%,#102b7866,transparent 55%),var(--bg);color:#e8eefc;font:14px system-ui,sans-serif;min-height:100vh}.wrap{max-width:1080px;margin:auto;padding:12px}.nav{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:5px 0 15px}.nav a{color:#dcecff;text-decoration:none;border:1px solid #244c86;border-radius:999px;padding:7px 11px;background:#071326;font-size:12px}.hero{text-align:center;margin:14px 0}.hero h1{color:var(--cyan);font-size:30px;margin:0}.muted,.small{color:var(--muted)}.small{font-size:11px}.card{background:linear-gradient(145deg,#0a1930,#06101f);border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0}.grid{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:10px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,input,textarea{font:inherit;color:inherit}button{border:1px solid #42cfff;border-radius:9px;padding:8px 11px;background:#103b70;cursor:pointer}button.secondary{background:#0b1b31;border-color:#34516e}button:disabled{opacity:.45}input,textarea{background:#030b18;border:1px solid #294c70;border-radius:9px;padding:9px;width:100%;outline:none}textarea{resize:vertical;min-height:85px}.tabs{display:flex;gap:7px}.tabs button.active{border-color:var(--cyan);background:#164a75}.compose{display:grid;gap:8px}.feed{display:grid;gap:9px}.post{background:#071326;border:1px solid #244c70;border-radius:13px;padding:12px}.post-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.author{font-weight:650}.handle{font-size:11px;color:var(--muted)}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}.post-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.post-actions button{font-size:12px;padding:6px 9px}.post-actions button.active{border-color:#72dfff;background:#17466d}.comment-list{display:grid;gap:6px;margin:10px 0}.comment{border-left:2px solid #2a6388;padding:5px 8px;background:#06101e;border-radius:0 7px 7px 0}.comment-form{display:flex;gap:6px;margin-top:8px}.comment-form input{flex:1;min-width:0}.comment-form button{white-space:nowrap}.people{display:grid;gap:7px}.person{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:8px;border:1px solid #244c70;border-radius:9px;background:#061326}.person-name{min-width:0;overflow-wrap:anywhere}.person button{font-size:11px;padding:6px 8px}.notice-item{padding:9px;border:1px solid #244c70;border-radius:9px;background:#061326;margin-top:7px}.notice-item.unread{border-color:#42cfff;background:#0a1d35}.notice-item button{font-size:11px;padding:5px 8px}.notice{padding:9px 11px;border:1px solid #25496d;border-radius:9px;background:#0a1a2e;color:#c7d8ed;white-space:pre-wrap}.hidden{display:none!important}.danger{border-color:#704050;background:#291522;color:#ffc1ca}.empty{text-align:center;padding:24px;color:var(--muted)}.profile-link{display:inline-flex;align-items:center;gap:8px;padding:0;border:0;background:transparent;text-align:left;color:inherit}.avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;object-fit:cover;border:1px solid #34739a;background:#102944;display:grid;place-items:center;color:var(--cyan);font-weight:700}.avatar.large{width:76px;height:76px;flex-basis:76px;font-size:24px}.profile-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.profile-stats{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.profile-stat{padding:8px 11px;border:1px solid #244c70;border-radius:9px;background:#061326}.profile-stat b{display:block;color:var(--cyan);font-size:17px}.profile-lists{display:grid;grid-template-columns:1fr 1fr;gap:10px}.profile-list{display:grid;gap:6px;align-content:start}.profile-list button{display:flex;align-items:center;gap:8px;text-align:left;background:#061326;border-color:#244c70}.profile-bio{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;margin:10px 0}
+.community-welcome{border-color:#347eae;background:radial-gradient(ellipse at 100% 0%,#174b7a66,transparent 55%),linear-gradient(145deg,#0d2340,#06101f);animation:profileEnter .55s ease both}
+.welcome-kicker{font-size:10px;letter-spacing:1.6px;color:#72dfff;font-weight:800}
+.welcome-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:17px 0}
+.welcome-steps>div{padding:11px;border:1px solid #244c70;border-radius:11px;background:#061326;display:grid;gap:6px}
+.welcome-steps b{color:#8be5ff;font-size:12px}.welcome-steps span{font-size:12px;color:#b8cce1;line-height:1.45}
+.welcome-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;color:#b8cce1}
+.welcome-foot a{color:#72dfff;text-decoration:none}
+.prompt-chips{display:flex;gap:6px;flex-wrap:wrap}.prompt-chips button{font-size:11px;padding:6px 9px}
+@media(max-width:650px){.welcome-steps{grid-template-columns:1fr}.welcome-foot{align-items:flex-start}}
 body.profile-focus{background:radial-gradient(ellipse at 50% -12%,#164b8866,transparent 58%),#02040a}
 body.profile-focus .wrap{max-width:1120px;padding:clamp(12px,3vw,30px)}
 body.profile-focus .hero{margin:clamp(18px,4vh,42px) 0}
@@ -33,10 +42,25 @@ body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#
 <body><main class="wrap">
 
 <header class="hero"><h1>SeakR közösség</h1><p class="muted">Oszd meg, mi foglalkoztat, és kövesd a közösséget.</p></header>
+<section id="communityWelcome" class="card community-welcome">
+ <div class="row"><div><span class="welcome-kicker">ÜDV A KÖZÖSSÉGBEN</span><h2 style="margin:5px 0">Itt nem kell ismerned senkit az első napodon. 👋</h2><p class="muted" style="margin:0">Találj egy témát, kérdezz, válaszolj – a közösség a tagokból épül.</p></div><button id="dismissWelcome" class="secondary" aria-label="Bezárás">×</button></div>
+ <div class="welcome-steps">
+  <div><b>01 · Fedezz fel</b><span>Keress embereket és témákat, amelyek érdekelnek.</span></div>
+  <div><b>02 · Kapcsolódj</b><span>Kérdezz vagy válaszolj valakinek. Egy kedves reakció is kezdet.</span></div>
+  <div><b>03 · Hozz létre</b><span>Ossz meg egy ötletet, tapasztalatot vagy kérdést.</span></div>
+ </div>
+ <div class="welcome-foot"><span>🤝 Közös alap: tisztelet, kíváncsiság, segítőkészség.</span><a href="../communities/index.html">Témaközösségek felfedezése →</a></div>
+</section>
 <section class="card"><div class="row"><b id="account">Fiók ellenőrzése…</b><a href="../connect/index.html">Fiókközpont →</a></div><div id="notice" class="notice" style="margin-top:9px">Kapcsolódás…</div></section>
 <div class="grid"><main>
 <section class="card"><div class="row"><b>Értesítések <span id="unreadCount" class="small"></span></b><button id="toggleNotifications" class="secondary">Megnyitás</button></div><div id="notifications" class="hidden"><div class="empty">Betöltés…</div></div></section>
-<section class="card"><div class="compose"><b>Új bejegyzés</b><textarea id="postText" maxlength="3000" placeholder="Ossz meg valamit a SeakR közösséggel…"></textarea><div class="row"><span class="small" id="charCount">0 / 3000</span><button id="publish">Közzététel</button></div></div></section>
+<section class="card"><div class="compose"><b>Új bejegyzés</b><div class="prompt-chips" aria-label="Bejegyzésindító ötletek">
+ <button type="button" class="secondary" data-prompt="intro">👋 Bemutatkozom</button>
+ <button type="button" class="secondary" data-prompt="question">❓ Kérdésem van</button>
+ <button type="button" class="secondary" data-prompt="idea">💡 Van egy ötletem</button>
+ <button type="button" class="secondary" data-prompt="help">🧩 Segítséget kérek</button>
+</div>
+<textarea id="postText" maxlength="3000" placeholder="Ossz meg valamit a SeakR közösséggel…"></textarea><div class="row"><span class="small" id="charCount">0 / 3000</span><button id="publish">Közzététel</button></div></div></section>
 <section class="card"><div class="row"><div class="tabs"><button id="allTab" class="active">Minden</button><button id="followingTab" class="secondary">Követettek</button></div><button id="refresh" class="secondary">Frissítés</button></div></section>
 <div id="feed" class="feed"><div class="empty">Betöltés…</div></div>
 </main><aside>
@@ -210,7 +234,12 @@ async function deleteComment(id){
  const {error}=await db.from('seakr_post_comments').delete().eq('id',id).eq('author_id',user.id);
  if(error){note('Hozzászólás törlése nem sikerült: '+error.message);return}await loadFeed();
 }
-$('publish').onclick=publish;$('postText').addEventListener('input',()=>$('charCount').textContent=$('postText').value.length+' / 3000');
+$('publish').onclick=publish;
+const promptTexts={intro:'Sziasztok! Új vagyok itt. Engem mostanában ez foglalkoztat: ',question:'Van egy kérdésem a közösséghez: ',idea:'Van egy ötletem, amit szívesen megvitatnék: ',help:'Ebben szeretnék segítséget kérni: '};
+document.querySelector('.prompt-chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-prompt]');if(!b)return;const t=$('postText');t.value=promptTexts[b.dataset.prompt]||'';t.focus();$('charCount').textContent=t.value.length+' / 3000';});
+$('dismissWelcome')?.addEventListener('click',()=>{const el=$('communityWelcome');el.classList.add('hidden');try{localStorage.setItem('seakr-community-welcome-v1','1')}catch{}});
+try{if(localStorage.getItem('seakr-community-welcome-v1')==='1')$('communityWelcome')?.classList.add('hidden')}catch{}
+$('postText').addEventListener('input',()=>$('charCount').textContent=$('postText').value.length+' / 3000');
 $('refresh').onclick=async()=>{await loadPeople();await loadFeed();await loadNotifications()};
 $('toggleNotifications').onclick=async()=>{notificationsOpen=!notificationsOpen;await loadNotifications()};
 $('notifications').addEventListener('click',e=>{const b=e.target.closest('[data-read-notice]'),p=e.target.closest('[data-profile]');if(b)markNotificationRead(b.dataset.readNotice);else if(p)openProfile(p.dataset.profile)});
