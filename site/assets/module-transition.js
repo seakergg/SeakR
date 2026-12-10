@@ -47,6 +47,19 @@ function polishActionGroups(root=document){
 polishActionGroups();
 const polishObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('.editor-actions'))polishActionGroups(node.parentElement||document);else if(node.querySelector?.('.editor-actions'))polishActionGroups(node)}});
 polishObserver.observe(document.body,{childList:true,subtree:true});
+polish.textContent+=`
+body:has(#codeStudio) .layout{grid-template-columns:minmax(235px,.78fr) minmax(0,1.55fr);gap:14px}
+body:has(#codeStudio) .layout>aside{position:sticky;top:82px;max-height:calc(100vh - 98px);overflow:auto;overscroll-behavior:contain}
+body:has(#codeStudio) .code-toolbar{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+body:has(#codeStudio) .project-menu{min-width:170px;position:relative}
+body:has(#codeStudio) .project-menu-items{display:grid;gap:7px;margin-top:9px}
+body:has(#codeStudio) .project-menu-items button{width:100%;text-align:left}
+body:has(#codeStudio) .code-layout{grid-template-columns:minmax(150px,.42fr) minmax(0,1fr)}
+body:has(#codeStudio) .code-files{max-height:46vh;overflow:auto}
+body:has(#codeStudio) .code-hints{align-items:center}
+body:has(#codeStudio) .code-hints label{display:flex;align-items:center;gap:6px}
+@media(max-width:760px){body:has(#codeStudio) .layout{grid-template-columns:1fr}body:has(#codeStudio) .layout>aside{position:static;max-height:none;overflow:visible}body:has(#codeStudio) .code-layout{grid-template-columns:1fr}body:has(#codeStudio) .code-files{max-height:170px}}
+`;
 const css=`
 #seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:transparent;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
 #seakr-transition .st-wave{display:none}
