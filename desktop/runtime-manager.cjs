@@ -22,6 +22,8 @@ const CATALOG=[
 {id:'ruby',label:'Ruby',tool:'ruby',version:'latest',ext:'rb',command:'ruby',args:f=>[f]},
 {id:'swift',label:'Swift',tool:'swift',version:'latest',ext:'swift',command:'swift',args:f=>[f],platforms:['darwin','linux']},
 {id:'dart',label:'Dart',tool:'dart',version:'latest',ext:'dart',command:'dart',args:f=>['run',f]},
+{id:'flutter',label:'Flutter',tool:'flutter',version:'latest',ext:'dart',command:'flutter',compile:true},
+{id:'cmake',label:'CMake build',tool:'cmake',version:'latest',ext:'txt',command:'cmake',compile:true},
 {id:'lua',label:'Lua',tool:'lua',version:'latest',ext:'lua',command:'lua',args:f=>[f]},
 {id:'perl',label:'Perl',tool:'perl',version:'latest',ext:'pl',command:'perl',args:f=>[f]},
 {id:'r',label:'R',tool:'r',version:'latest',ext:'r',command:'Rscript',args:f=>[f]},
@@ -120,7 +122,7 @@ function runChild(command,args,options,win,runId){return new Promise((resolve,re
 class DesktopRuntimeManager{
  constructor(userData){this.userData=userData;this.processes=new Map();}
  catalog(){return CATALOG.filter(x=>!x.platforms||x.platforms.includes(process.platform)).map(x=>({id:x.id,label:x.label,tool:x.tool,version:x.version,extension:x.ext,platforms:x.platforms||['win32','darwin','linux']}));}
- async install(id,version,win){const item=CATALOG.find(x=>x.id===id);if(!item||item.platforms&&!item.platforms.includes(process.platform))throw Error('Ez a nyelv ezen a rendszeren nem támogatott.');const exe=await ensureMise(this.userData,win),v=String(version||item.version).trim();if(!/^[A-Za-z0-9._+-]{1,40}$/.test(v))throw Error('Érvénytelen verzió.');const deps=id==='kotlin'?['java@latest']:id==='elixir'?['erlang@latest']:[];for(const dep of deps){emit(win,{type:'status',value:'Szükséges függőség telepítése: '+dep});const d=await runChild(exe,['install',dep],{env:envFor(this.userData)},win,'install:'+id);if(d.code!==0)throw Error('A szükséges függőség telepítése nem sikerült: '+dep);}emit(win,{type:'status',value:item.label+' letöltése és telepítése…'});const r=await runChild(exe,['install',item.tool+'@'+v],{env:envFor(this.userData)},win,'install:'+id);if(r.code!==0)throw Error(item.label+' telepítése nem sikerült (kód: '+r.code+').');emit(win,{type:'installed',language:id,value:item.label+' telepítve.'});return{id,label:item.label,version:v};}
+ async install(id,version,win){const item=CATALOG.find(x=>x.id===id);if(!item||item.platforms&&!item.platforms.includes(process.platform))throw Error('Ez a nyelv ezen a rendszeren nem támogatott.');const exe=await ensureMise(this.userData,win),v=String(version||item.version).trim();if(!/^[A-Za-z0-9._+-]{1,40}$/.test(v))throw Error('Érvénytelen verzió.');const deps=id==='kotlin'?['java@latest']:id==='elixir'?['erlang@latest']:id==='flutter'?['cmake@latest','ninja@latest']:[];for(const dep of deps){emit(win,{type:'status',value:'Szükséges függőség telepítése: '+dep});const d=await runChild(exe,['install',dep],{env:envFor(this.userData)},win,'install:'+id);if(d.code!==0)throw Error('A szükséges függőség telepítése nem sikerült: '+dep);}emit(win,{type:'status',value:item.label+' letöltése és telepítése…'});const r=await runChild(exe,['install',item.tool+'@'+v],{env:envFor(this.userData)},win,'install:'+id);if(r.code!==0)throw Error(item.label+' telepítése nem sikerült (kód: '+r.code+').');emit(win,{type:'installed',language:id,value:item.label+' telepítve.'});return{id,label:item.label,version:v};}
  async status(win){const a=assetInfo(),exe=path.join(this.userData,'seakr-toolchains','bin',a.binary);if(!fs.existsSync(exe))return{managerInstalled:false,installed:[]};const r=await execFileAsync(exe,['ls','--json'],{env:envFor(this.userData),timeout:30000,maxBuffer:8*1024*1024});let installed=[];try{const p=JSON.parse(r.stdout);installed=Array.isArray(p)?p.map(x=>({name:x.tool||x.name,version:x.version})):Object.entries(p).map(([name,value])=>({name,version:String(value)}));}catch{}const v=await execFileAsync(exe,['--version'],{env:envFor(this.userData),timeout:15000});return{managerInstalled:true,installed,manager:'mise',version:v.stdout.trim()};}
  async run(payload,win){
   const {language,code,filePath,projectId,files=[],stdin=''}=payload||{},item=CATALOG.find(x=>x.id===language);
@@ -137,7 +139,43 @@ class DesktopRuntimeManager{
   projectFiles.add(rel);
   const source=await safeProjectFile(project,rel);await fsp.writeFile(source,code,'utf8');
   const runId=crypto.randomUUID();emit(win,{type:'started',runId,language,phase:'preparing'});const managerAsset=assetInfo(),managerExe=path.join(this.userData,'seakr-toolchains','bin',managerAsset.binary);if(!fs.existsSync(managerExe))throw Error('A SeakR nyelvkezelő még nincs telepítve. Nyisd le a Gépi nyelvkörnyezetek panelt, és telepítsd a kiválasztott nyelvet.');const exe=managerExe,toolSpec=item.tool+'@'+(payload.version||item.version),base=['exec',toolSpec,'--'];try{await execFileAsync(exe,['where',toolSpec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A '+item.label+' nincs telepítve. Telepítsd a Gépi nyelvkörnyezetek panelen.');}let command=item.command,args=[];
-  if(language==='c'||language==='cpp'||language==='objc'){
+  if(language==='cmake'){
+   const cmakeFile=path.join(project,'CMakeLists.txt');
+   if(!fs.existsSync(cmakeFile))throw Error('A CMake buildhez a projekt gyökerében CMakeLists.txt fájl szükséges.');
+   const buildDir=path.join(project,'build');
+   const configured=await runChild(exe,[...base,'cmake','-S',project,'-B',buildDir,'-DCMAKE_BUILD_TYPE=Release'],{cwd:project,env:envFor(this.userData)},win,runId);
+   if(configured.code!==0)throw Error('A CMake konfigurálása sikertelen. Ellenőrizd a CMakeLists.txt fájlt és a natív fordító meglétét.');
+   const built=await runChild(exe,[...base,'cmake','--build',buildDir,'--config','Release','--parallel'],{cwd:project,env:envFor(this.userData)},win,runId);
+   if(built.code!==0)throw Error('A CMake build sikertelen. Nézd meg a konzol kimenetét.');
+   emit(win,{type:'finished',runId,code:0});return{runId};
+  }else if(language==='flutter'){
+   const pubspec=path.join(project,'pubspec.yaml');
+   if(!fs.existsSync(pubspec))throw Error('Flutter-projekt nem található: a projekt gyökerében hozz létre egy pubspec.yaml fájlt, és a Dart belépési fájlt tedd a lib/ mappába.');
+   const platform=process.platform==='win32'?'windows':process.platform==='darwin'?'macos':process.platform==='linux'?'linux':'';
+   if(!platform)throw Error('Flutter desktop futtatás ezen az operációs rendszeren nem támogatott.');
+   const platformDir=path.join(project,platform);
+   if(!fs.existsSync(platformDir)){
+    emit(win,{type:'status',value:'Flutter desktop projektfájlok előkészítése…'});
+    const created=await runChild(exe,[...base,'flutter','create','--platforms='+platform,'--no-pub','.'],{cwd:project,env:envFor(this.userData)},win,runId);
+    if(created.code!==0)throw Error('A Flutter desktop projektfájlok létrehozása nem sikerült.');
+   }
+   emit(win,{type:'status',value:'Flutter csomagfüggőségek feloldása…'});
+   const pub=await runChild(exe,[...base,'flutter','pub','get'],{cwd:project,env:envFor(this.userData)},win,runId);
+   if(pub.code!==0)throw Error('A Flutter pub get sikertelen. Ellenőrizd a pubspec.yaml fájlt és a hálózati kapcsolatot.');
+   if(payload.action==='build'){
+    const target=String(payload.target||platform);
+    const allowed=['android','web','windows','macos','linux','ios'];
+    if(!allowed.includes(target))throw Error('Ismeretlen Flutter build célplatform.');
+    if(['windows','macos','linux'].includes(target)&&target!==platform)throw Error('Desktop buildhez a célplatformnak egyeznie kell az aktuális operációs rendszerrel ('+platform+').');
+    if(target==='macos'&&platform!=='darwin'||target==='ios'&&platform!=='darwin')throw Error('Az iOS és macOS buildeléshez macOS és Xcode szükséges.');
+    if(target==='windows'&&platform!=='win32')throw Error('Windows buildeléshez Windows és Visual Studio C++ build eszközök szükségesek.');
+    if(target==='linux'&&platform!=='linux')throw Error('Linux buildeléshez Linux és a Flutter által igényelt natív fejlesztői csomagok szükségesek.');
+    const built=await runChild(exe,[...base,'flutter','build',target,'--release','--no-pub'],{cwd:project,env:envFor(this.userData)},win,runId);
+    if(built.code!==0)throw Error('A Flutter '+target+' build sikertelen. Ellenőrizd a Flutter SDK-t és a platform SDK-kat.');
+    emit(win,{type:'finished',runId,code:0});return{runId};
+   }
+   command='flutter';args=['run','-d',platform,'--no-pub'];
+  }else if(language==='c'||language==='cpp'||language==='objc'){
    const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
    const sourceExt=language==='c'?/\.c$/i:language==='objc'?/\.m$/i:/\.(?:cc|cpp|cxx|c\+\+)$/i;
    const sourceFiles=[...projectFiles].filter(p=>sourceExt.test(p)).map(p=>path.join(project,p));
