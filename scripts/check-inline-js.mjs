@@ -17,6 +17,14 @@ for (const file of files) {
   }
 }
 
+for (const file of ['site/mods/runtime.js','site/workspace/cloud-storage.js']) {
+  const source = fs.readFileSync(file, 'utf8');
+  const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
+  if (result.status !== 0) {
+    console.error(file + ': ' + (result.stderr || 'Module syntax check failed'));
+    process.exitCode = 1;
+  }
+}
 for (const file of ['site/mods/runtime.js']) {
   const source = fs.readFileSync(file, 'utf8');
   const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
