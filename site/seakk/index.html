@@ -1320,7 +1320,7 @@ const r=await srchA(G.s,4,500,0,ENG[0]),e=(r?r.v:0)*(G.s.t==G.human?-1:1);if(G.m
 function anSave(cls,ac){const c=AN.c;if(!c.d||c.why=='Importált')return;const b=[0,0,0];for(let k=1;k<=c.ml.length;k++)if((k%2?AN.st0:-AN.st0)==c.h&&cls[k]>=2)b[k<=20?0:k<=60?1:2]++;
 const a=LS('seakk_an',[]).filter(x=>x.d!=c.d);a.unshift({d:c.d,acc:ac(c.h>0?0:1),b});SV('seakk_an',a.slice(0,50))}
 function streak(d){const s0=new Set(d),f=t=>new Date(t).toISOString().slice(0,10);let n=0,t=Date.now();if(!s0.has(f(t)))t-=864e5;while(s0.has(f(t))){n++;t-=864e5}return n}
-function profExtra(){const a=LS('seakk_an',[]);
+function profExtraLegacy(){const a=LS('seakk_an',[]);
 if(a.length){const av=a.reduce((x,y)=>x+y.acc,0)/a.length,t=[0,1,2].map(i=>a.reduce((x,y)=>x+y.b[i],0)/a.length);$('#ps').innerHTML=`Elemzett játszmák: ${a.length}. Átlagos pontosság: ${Math.round(av)}%.<br>Játszmánként átlag hiba: nyitás ${t[0].toFixed(1)}, középjáték ${t[1].toFixed(1)}, végjáték ${t[2].toFixed(1)}. Leggyengébb szakaszod: ${['a nyitás','a középjáték','a végjáték'][t.indexOf(Math.max(...t))]}.`}
 else $('#ps').textContent='Elemezz játszmákat a hibastatisztikához (Elemzés fül).';
 const ar=LS('seakk_arch',[]),sv=LS('seakk_pzs',{n:0}),dl=LS('seakk_daily',{days:[]}),sk=streak(dl.days),ai=x=>!x.md||x.md=='ai';
