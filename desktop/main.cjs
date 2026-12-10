@@ -54,7 +54,7 @@ function registerDesktopControl() {
     if(action==='commit'){if(!message||message.length>2000)throw new Error('A commitüzenet 1–2000 karakter lehet.');args=['commit','-m',message];}
     if(action==='createBranch'||action==='switchBranch'){
       if(!branchName||branchName.length>200||branchName.startsWith('-'))throw new Error('Érvénytelen ág név.');
-      const check=await require('node:util').promisify(require('node:child_process').execFile)('git',['check-ref-format','--branch',branchName],{cwd:path.join(app.getPath('userData'),'seakr-workspaces',projectId),windowsHide:true,timeout:10000,maxBuffer:65536,env:process.env}).catch(()=>null);
+      const check=await require('node:util').promisify(require('node:child_process').execFile)('git',['check-ref-format','--branch',branchName],{windowsHide:true,timeout:10000,maxBuffer:65536,env:process.env}).catch(()=>null);
       if(!check)throw new Error('A megadott ág neve érvénytelen.');
       args=action==='createBranch'?['switch','-c',branchName]:['switch',branchName];
     }
