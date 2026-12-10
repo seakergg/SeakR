@@ -193,7 +193,7 @@ else{
  db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await db.auth.getSession();if(error)note(error.message);user=data.session?.user||null;
  if(!user){$('account').textContent='Nincs bejelentkezve';note('A közösségi feed használatához jelentkezz be a SeakR fiókközpontban.');$('feed').innerHTML='<div class="empty"><a href="../connect/index.html">Bejelentkezés a SeakR fiókkal →</a></div>'}
- else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();note('Kapcsolódva.')}
+ else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();db.channel('seakr-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'seakr_notifications',filter:'recipient_id=eq.'+user.id},()=>loadNotifications()).subscribe();note('Kapcsolódva.')}
  db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(!user){$('account').textContent='Nincs bejelentkezve';$('feed').innerHTML='<div class="empty">Jelentkezz be a közösségi feed használatához.</div>'}});
 }
 </script>
