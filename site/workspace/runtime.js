@@ -1,5 +1,4 @@
 const PYODIDE_VERSION = '314.0.8';
-const PYODIDE_BASE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 
 export const RUNTIME_CATALOG = Object.freeze({
   javascript: { id: 'javascript', label: 'JavaScript', extension: '.js', mode: 'worker', ready: true },
