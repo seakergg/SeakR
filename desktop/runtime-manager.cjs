@@ -37,9 +37,22 @@ const CATALOG=[
 const safeId=v=>{const s=String(v||'');if(!/^[a-z0-9_-]{1,80}$/i.test(s))throw Error('Érvénytelen projektazonosító.');return s;};
 const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',payload);};
 function assetInfo(){
- if(process.platform==='win32')return{name:'mise-v2026.12.6-windows-'+(process.arch==='arm64'?'arm64':'x64')+'.zip',archive:'zip',binary:'mise.exe'};
- if(process.platform==='darwin')return{name:'mise-v2026.12.6-macos-'+(process.arch==='arm64'?'arm64':'x64')+'.tar.gz',archive:'tar.gz',binary:'mise'};
- if(process.platform==='linux')return{name:'mise-v2026.12.6-linux-'+(process.arch==='arm64'?'arm64':'x64')+'.tar.gz',archive:'tar.gz',binary:'mise'};
+ const archMap={x64:'x64',arm64:'arm64',arm:'armv7'};
+ const arch=archMap[process.arch];
+ if(!arch)throw Error('A SeakR nyelvkezelő ehhez a processzor-architektúrához nem kínál ellenőrzött csomagot: '+process.arch);
+ if(process.platform==='win32'){
+  if(arch==='armv7')throw Error('Windows ARM32 nem támogatott; Windows x64 vagy ARM64 szükséges.');
+  return{name:'mise-v2026.12.6-windows-'+arch+'.zip',archive:'zip',binary:'mise.exe'};
+ }
+ if(process.platform==='darwin'){
+  if(arch==='armv7')throw Error('macOS ARM32 nem támogatott.');
+  return{name:'mise-v2026.12.6-macos-'+arch+'.tar.gz',archive:'tar.gz',binary:'mise'};
+ }
+ if(process.platform==='linux'){
+  const glibc=process.report?.getReport?.().header?.glibcVersionRuntime;
+  const musl=!glibc,flavor=musl?'-musl':'';
+  return{name:'mise-v2026.12.6-linux-'+arch+flavor+'.tar.gz',archive:'tar.gz',binary:'mise'};
+ }
  throw Error('Ezen az operációs rendszeren a helyi nyelvkezelő nem támogatott.');
 }
 async function ensureMise(userData,win){
