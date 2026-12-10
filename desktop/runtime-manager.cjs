@@ -43,12 +43,12 @@ const CATALOG=[
 {id:'racket',label:'Racket',tool:'racket',version:'latest',ext:'rkt',command:'racket',args:f=>[f]},
 {id:'tcl',label:'Tcl',tool:'tcl',version:'latest',ext:'tcl',command:'tclsh',args:f=>[f]},
 {id:'awk',label:'AWK',tool:'gawk',version:'latest',ext:'awk',command:'gawk',args:f=>['-f',f]},
-{id:'prolog',label:'Prolog (SWI-Prolog)',tool:'swi-prolog',version:'latest',ext:'pl',command:'swipl',args:f=>['-q','-s',f,'-g','main','-t','halt']},
+{id:'prolog',label:'Prolog (SWI-Prolog)',tool:'swi-prolog',version:'latest',ext:'pro',command:'swipl',args:f=>['-q','-s',f,'-g','main','-t','halt']},
 {id:'lisp',label:'Common Lisp (SBCL)',tool:'sbcl',version:'latest',ext:'lisp',command:'sbcl',args:f=>['--script',f]},
-{id:'forth',label:'Forth (Gforth)',tool:'gforth',version:'latest',ext:'fs',command:'gforth',args:f=>[f]},
+{id:'forth',label:'Forth (Gforth)',tool:'gforth',version:'latest',ext:'forth',command:'gforth',args:f=>[f]},
 {id:'pascal',label:'Pascal (Free Pascal)',tool:'fpc',version:'latest',ext:'pas',command:'fpc',args:f=>[f]},
 {id:'cobol',label:'COBOL (GnuCOBOL)',tool:'gnucobol',version:'latest',ext:'cob',command:'cobc',args:f=>['-x',f,'-o','seakr-cobol']},
-{id:'wasm',label:'WebAssembly (Wasmtime)',tool:'wasmtime',version:'latest',ext:'wat',command:'wasmtime',args:f=>[f]},
+{id:'wasm',label:'WebAssembly (Wasmtime)',tool:'wasmtime',version:'latest',ext:'wasm',command:'wasmtime',args:f=>['run',f]},
 ];
 const safeId=v=>{const s=String(v||'');if(!/^[a-z0-9_-]{1,80}$/i.test(s))throw Error('Érvénytelen projektazonosító.');return s;};
 const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',payload);};
@@ -159,6 +159,13 @@ class DesktopRuntimeManager{
    let projectXml='<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>';
    if(language==='fsharp'){const fsFiles=[...projectFiles].filter(p=>/\.fs$/i.test(p));if(!fsFiles.includes(rel))fsFiles.push(rel);projectXml+='<ItemGroup>'+fsFiles.map(p=>'<Compile Include="'+p+'" />').join('')+'</ItemGroup>';}
    projectXml+='</Project>';await fsp.writeFile(proj,projectXml,'utf8');command='dotnet';args=['run','--project',proj,'--verbosity','quiet'];
+  }else if(language==='pascal'||language==='cobol'){
+   const output=path.join(project,process.platform==='win32'?'seakr-program.exe':'seakr-program');
+   const compilerArgs=language==='pascal'?['-o'+output,source]:['-x','-o',output,source];
+   const compiler=language==='pascal'?'fpc':'cobc';
+   const built=await runChild(exe,[...base,compiler,...compilerArgs],{cwd:project,env:envFor(this.userData)},win,runId);
+   if(built.code!==0)throw Error(item.label+' fordítása sikertelen.');
+   command=output;args=[];
   }else if(language==='go'){
    const hasModule=fs.existsSync(path.join(project,'go.mod'));command='go';args=hasModule?['run','.']:['run',...([...projectFiles].filter(p=>/\\.go$/i.test(p)))];
   }else args=item.args?item.args(source):[source];
