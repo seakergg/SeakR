@@ -66,11 +66,32 @@ jobs:
               <package android:name="com.google.android.gm" />
               <package android:name="com.google.android.apps.maps" />
               <package android:name="org.telegram.messenger" />
+              <intent>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+              </intent>
           </queries>'''
           if '<queries>' not in s:
               s=s.replace('<application',queries+'\n    <application',1)
           p.write_text(s)
           PY
+      - name: Register native installed-app launcher
+        run: |
+          mkdir -p android/app/src/main/java/hu/seak/seakr/plugins
+          cp native/android/InstalledAppsPlugin.java android/app/src/main/java/hu/seak/seakr/plugins/InstalledAppsPlugin.java
+          cat > android/app/src/main/java/hu/seak/seakr/MainActivity.java <<'EOF'
+          package hu.seak.seakr;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          import hu.seak.seakr.plugins.InstalledAppsPlugin;
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(InstalledAppsPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
       - name: Add Seakk OAuth deep link
         run: |
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seakk.app" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
