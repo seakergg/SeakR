@@ -5,6 +5,7 @@ const moods={
  victory:{wave:'sine',notes:[523.25,659.25,783.99,1046.5],dur:.34,gap:.13},
  defeat:{wave:'triangle',notes:[392,349.23,293.66,220],dur:.48,gap:.17},
  tense:{wave:'sawtooth',notes:[196,207.65,196,174.61],dur:.34,gap:.1},
+ angry:{wave:'sawtooth',notes:[110,116.54,110,98,110,130.81],dur:.22,gap:.055},
  sad:{wave:'sine',notes:[392,349.23,329.63,261.63],dur:.48,gap:.16},
  neutral:{wave:'sine',notes:[392,440,392],dur:.28,gap:.12},
  success:{wave:'sine',notes:[523.25,659.25,783.99],dur:.28,gap:.1},
