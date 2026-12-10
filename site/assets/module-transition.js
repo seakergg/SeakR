@@ -1,8 +1,9 @@
 (()=>{'use strict';
-const base=location.pathname.includes('/SeakR/')?'/SeakR/':'/';
+const base=location.protocol==='file:'?'./':(location.pathname.includes('/SeakR/')?'/SeakR/':'/');
 const modules=[
 ['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
-const byPath=new Map(modules.map(m=>[new URL(m[2],location.origin+base).pathname,m]));
+const baseUrl=new URL(base,location.href);
+const byPath=new Map(modules.map(m=>[new URL(m[2],baseUrl).pathname,m]));
 const polish=document.createElement('style');
 polish.id='seakr-module-polish';
 polish.textContent=`
