@@ -4,6 +4,8 @@ const {spawn,execFile}=require('node:child_process'),{promisify}=require('node:u
 const MISE_VERSION='v2026.12.6';
 const CATALOG=[
 {id:'javascript',label:'JavaScript / Node.js',tool:'node',version:'lts',ext:'js',command:'node',args:f=>[f]},
+{id:'bun',label:'Bun (JavaScript / TypeScript)',tool:'bun',version:'latest',ext:'js',command:'bun',args:f=>['run',f]},
+{id:'deno',label:'Deno (JavaScript / TypeScript)',tool:'deno',version:'latest',ext:'ts',command:'deno',args:f=>['run',f]},
 {id:'typescript',label:'TypeScript',tool:'node',version:'lts',ext:'ts',command:'node',args:f=>['--experimental-strip-types',f]},
 {id:'python',label:'Python',tool:'python',version:'latest',ext:'py',command:'python',args:f=>[f]},
 {id:'c',label:'C',tool:'llvm',version:'latest',ext:'c',command:'clang',compile:true},
@@ -15,7 +17,7 @@ const CATALOG=[
 {id:'csharp',label:'C# / .NET',tool:'dotnet',version:'latest',ext:'cs',command:'dotnet',compile:true},
 {id:'php',label:'PHP',tool:'php',version:'latest',ext:'php',command:'php',args:f=>[f]},
 {id:'ruby',label:'Ruby',tool:'ruby',version:'latest',ext:'rb',command:'ruby',args:f=>[f]},
-{id:'swift',label:'Swift',tool:'swift',version:'latest',ext:'swift',command:'swift',args:f=>[f],platforms:['darwin']},
+{id:'swift',label:'Swift',tool:'swift',version:'latest',ext:'swift',command:'swift',args:f=>[f],platforms:['darwin','linux']},
 {id:'dart',label:'Dart',tool:'dart',version:'latest',ext:'dart',command:'dart',args:f=>['run',f]},
 {id:'lua',label:'Lua',tool:'lua',version:'latest',ext:'lua',command:'lua',args:f=>[f]},
 {id:'perl',label:'Perl',tool:'perl',version:'latest',ext:'pl',command:'perl',args:f=>[f]},
@@ -34,7 +36,8 @@ const emit=(win,payload)=>{if(win&&!win.isDestroyed())win.webContents.send('seak
 function assetInfo(){
  if(process.platform==='win32')return{name:'mise-v2026.12.6-windows-'+(process.arch==='arm64'?'arm64':'x64')+'.zip',archive:'zip',binary:'mise.exe'};
  if(process.platform==='darwin')return{name:'mise-v2026.12.6-macos-'+(process.arch==='arm64'?'arm64':'x64')+'.tar.gz',archive:'tar.gz',binary:'mise'};
- throw Error('A helyi nyelvkezelő jelenleg Windows és macOS desktopon támogatott.');
+ if(process.platform==='linux')return{name:'mise-v2026.12.6-linux-'+(process.arch==='arm64'?'arm64':'x64')+'.tar.gz',archive:'tar.gz',binary:'mise'};
+ throw Error('Ezen az operációs rendszeren a helyi nyelvkezelő nem támogatott.');
 }
 async function ensureMise(userData,win){
  const a=assetInfo(),root=path.join(userData,'seakr-toolchains'),bin=path.join(root,'bin'),exe=path.join(bin,a.binary);
@@ -81,7 +84,7 @@ async function safeProjectFile(root,relative){
 function runChild(command,args,options,win,runId){return new Promise((resolve,reject)=>{const child=spawn(command,args,{...options,windowsHide:true,shell:false});child.stdout.on('data',b=>emit(win,{type:'output',stream:'stdout',value:b.toString(),runId}));child.stderr.on('data',b=>emit(win,{type:'output',stream:'stderr',value:b.toString(),runId}));child.on('error',reject);child.on('close',(code,signal)=>resolve({code,signal}));});}
 class DesktopRuntimeManager{
  constructor(userData){this.userData=userData;this.processes=new Map();}
- catalog(){return CATALOG.filter(x=>!x.platforms||x.platforms.includes(process.platform)).map(x=>({id:x.id,label:x.label,tool:x.tool,version:x.version,extension:x.ext,platforms:x.platforms||['win32','darwin']}));}
+ catalog(){return CATALOG.filter(x=>!x.platforms||x.platforms.includes(process.platform)).map(x=>({id:x.id,label:x.label,tool:x.tool,version:x.version,extension:x.ext,platforms:x.platforms||['win32','darwin','linux']}));}
  async install(id,version,win){const item=CATALOG.find(x=>x.id===id);if(!item||item.platforms&&!item.platforms.includes(process.platform))throw Error('Ez a nyelv ezen a rendszeren nem támogatott.');const exe=await ensureMise(this.userData,win),v=String(version||item.version).trim();if(!/^[A-Za-z0-9._+-]{1,40}$/.test(v))throw Error('Érvénytelen verzió.');const deps=id==='kotlin'?['java@latest']:id==='elixir'?['erlang@latest']:[];for(const dep of deps){emit(win,{type:'status',value:'Szükséges függőség telepítése: '+dep});const d=await runChild(exe,['install',dep],{env:envFor(this.userData)},win,'install:'+id);if(d.code!==0)throw Error('A szükséges függőség telepítése nem sikerült: '+dep);}emit(win,{type:'status',value:item.label+' letöltése és telepítése…'});const r=await runChild(exe,['install',item.tool+'@'+v],{env:envFor(this.userData)},win,'install:'+id);if(r.code!==0)throw Error(item.label+' telepítése nem sikerült (kód: '+r.code+').');emit(win,{type:'installed',language:id,value:item.label+' telepítve.'});return{id,label:item.label,version:v};}
  async status(win){const a=assetInfo(),exe=path.join(this.userData,'seakr-toolchains','bin',a.binary);if(!fs.existsSync(exe))return{managerInstalled:false,installed:[]};const r=await execFileAsync(exe,['ls','--json'],{env:envFor(this.userData),timeout:30000,maxBuffer:8*1024*1024});let installed=[];try{const p=JSON.parse(r.stdout);installed=Array.isArray(p)?p.map(x=>({name:x.tool||x.name,version:x.version})):Object.entries(p).map(([name,value])=>({name,version:String(value)}));}catch{}const v=await execFileAsync(exe,['--version'],{env:envFor(this.userData),timeout:15000});return{managerInstalled:true,installed,manager:'mise',version:v.stdout.trim()};}
  async run(payload,win){
