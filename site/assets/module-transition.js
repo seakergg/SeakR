@@ -1,0 +1,37 @@
+(()=>{'use strict';
+const base=location.pathname.includes('/SeakR/')?'/SeakR/':'/';
+const modules=[
+['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','social'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
+const byPath=new Map(modules.map(m=>[new URL(m[2],location.origin+base).pathname,m]));
+const css=`
+#seakr-transition{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:rgba(1,4,13,.97);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s ease,visibility .22s;overflow:hidden}
+#seakr-transition.active{opacity:1;visibility:visible;pointer-events:all}
+#seakr-transition .st-core{position:relative;width:min(42vw,190px);aspect-ratio:1;display:grid;place-items:center;filter:drop-shadow(0 0 24px #36cfff66)}
+#seakr-transition .st-wave{position:absolute;width:18%;aspect-ratio:1;border:3px solid #8cecff;border-radius:50%;box-shadow:0 0 18px #25bfff,inset 0 0 14px #25bfff;animation:st-wave .85s cubic-bezier(.12,.72,.22,1) forwards}
+#seakr-transition .st-wave:nth-child(2){animation-delay:.08s;border-color:#fff;opacity:.8}
+#seakr-transition .st-totem{position:absolute;width:55%;height:72%;image-rendering:pixelated;transform-origin:50% 70%;animation:st-totem .82s cubic-bezier(.2,.8,.2,1) both}
+#seakr-transition .st-module{position:relative;width:38%;height:38%;z-index:2;filter:drop-shadow(0 0 10px #63e4ff);animation:st-arrive .65s .16s cubic-bezier(.18,.9,.25,1.3) both}
+#seakr-transition[data-module="pulse"] .st-module{animation:st-heart .75s .12s ease-in-out 6 both}
+#seakr-transition .st-label{position:absolute;top:calc(50% + min(25vw,115px));font:600 12px system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#bceeff;text-shadow:0 0 12px #38bfff}
+#seakr-transition.opening .st-wave{animation:st-open .9s cubic-bezier(.12,.72,.22,1) forwards}
+#seakr-transition.opening .st-totem{animation:st-open-totem .7s ease-out forwards}
+#seakr-transition.opening .st-module{animation:st-arrive .7s .08s cubic-bezier(.18,.9,.25,1.3) both}
+#seakr-transition.opening[data-module="pulse"] .st-module{animation:st-heart .75s ease-in-out 6 both}
+@keyframes st-wave{0%{transform:scale(.25);opacity:0}12%{opacity:1}100%{transform:scale(6.6);opacity:0}}
+@keyframes st-open{0%{transform:scale(.18);opacity:1}100%{transform:scale(8);opacity:0}}
+@keyframes st-totem{0%{transform:translateY(45px) scale(.25) rotate(-18deg);opacity:0}65%{transform:translateY(-5px) scale(1.12) rotate(4deg);opacity:1}100%{transform:translateY(0) scale(1) rotate(0)}}
+@keyframes st-open-totem{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes st-arrive{0%{transform:scale(.2) rotate(-35deg);opacity:0}70%{transform:scale(1.16) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes st-heart{0%,100%{transform:scale(1)}15%{transform:scale(1.22)}30%{transform:scale(.96)}45%{transform:scale(1.12)}65%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#seakr-transition *,#seakr-transition *:before{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+`;
+const style=document.createElement('style');style.textContent=css;document.head.append(style);
+const overlay=document.createElement('div');overlay.id='seakr-transition';overlay.setAttribute('aria-hidden','true');
+overlay.innerHTML='<div class="st-core"><span class="st-wave"></span><span class="st-wave"></span><svg class="st-totem" viewBox="0 0 64 84" aria-hidden="true" shape-rendering="crispEdges"><path fill="#6b3d16" d="M22 2h20v7h7v7h7v14h-7v7h-7v8h7v7h-7v7H22v-7h-7v-7h7v-8h-7v-7H8V16h7V9h7z"/><path fill="#d9a83b" d="M22 2h20v7h7v7h7v14h-7v7h-7v8h7v7h-7v7H22v-7h-7v-7h7v-8h-7v-7H8V16h7V9h7z"/><path fill="#f8dc7a" d="M22 9h20v7h7v14h-7v7H22v-7h-7V16h7z"/><path fill="#5b391d" d="M15 16h7v14h-7zM42 16h7v14h-7zM22 44h20v7H22zM15 58h7v12h-7zM42 58h7v12h-7z"/><path fill="#efffff" d="M22 23h7v7h-7zM35 23h7v7h-7z"/><path fill="#27bfff" d="M27 33h10v5H27zM22 70h20v7H22z"/><path fill="#f4cb54" d="M8 16h7v14H8zM49 16h7v14h-7zM22 77h20v5H22z"/></svg><svg class="st-module" viewBox="0 0 128 128" aria-hidden="true"><use id="seakr-transition-symbol"></use></svg></div><div class="st-label" id="seakr-transition-label">SEAKR</div>';
+document.body.append(overlay);
+const symbol=overlay.querySelector('#seakr-transition-symbol');
+function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',base+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
+const pending=sessionStorage.getItem('seakr-transition-to');
+if(pending){sessionStorage.removeItem('seakr-transition-to');const m=modules.find(x=>x[0]===pending);if(m){play(m,true);setTimeout(()=>{overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')},980)}}
+document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=byPath.get(url.pathname);if(!m||url.pathname===location.pathname)return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},760)});
+})();
