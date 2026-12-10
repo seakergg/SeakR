@@ -1,0 +1,74 @@
+'use strict';
+const path=require('node:path'),crypto=require('node:crypto'),{spawn,execFile}=require('node:child_process'),{promisify}=require('node:util');
+const {WebSocketServer,WebSocket}=require('ws');
+const execFileAsync=promisify(execFile);
+const SERVERS={
+ javascript:{tool:'npm:typescript-language-server',version:'latest',command:'typescript-language-server',args:['--stdio'],needsNode:true},
+ typescript:{tool:'npm:typescript-language-server',version:'latest',command:'typescript-language-server',args:['--stdio'],needsNode:true},
+ python:{tool:'npm:pyright',version:'latest',command:'pyright-langserver',args:['--stdio'],needsNode:true},
+ c:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
+ cpp:{tool:'llvm',version:'latest',command:'clangd',args:['--background-index','--log=error']},
+ go:{tool:'go:golang.org/x/tools/gopls',version:'latest',command:'gopls',args:[],needsGo:true},
+ rust:{tool:'rust-analyzer',version:'latest',command:'rust-analyzer',args:[]},
+ java:{tool:'jdtls',version:'latest',command:'jdtls',args:[]},
+ php:{tool:'npm:intelephense',version:'latest',command:'intelephense',args:['--stdio'],needsNode:true},
+ html:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-html-language-server',args:['--stdio'],needsNode:true},
+ css:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-css-language-server',args:['--stdio'],needsNode:true},
+ json:{tool:'npm:vscode-langservers-extracted',version:'latest',command:'vscode-json-language-server',args:['--stdio'],needsNode:true},
+ yaml:{tool:'npm:yaml-language-server',version:'latest',command:'yaml-language-server',args:['--stdio'],needsNode:true},
+ bash:{tool:'npm:bash-language-server',version:'latest',command:'bash-language-server',args:['start'],needsNode:true},
+ sql:{tool:'npm:sql-language-server',version:'latest',command:'sql-language-server',args:['up','--method','stdio'],needsNode:true},
+ ruby:{tool:'gem:ruby-lsp',version:'latest',command:'ruby-lsp',args:[]}
+};
+function envFor(userData){const root=path.join(userData,'seakr-toolchains');return{...process.env,MISE_DATA_DIR:path.join(root,'data'),MISE_CACHE_DIR:path.join(root,'cache'),MISE_CONFIG_DIR:path.join(root,'config'),MISE_INSTALLS_DIR:path.join(root,'installs'),MISE_SHIMS_DIR:path.join(root,'shims'),MISE_YES:'1',MISE_AUTO_INSTALL:'0'};}
+function frame(json){const body=Buffer.from(JSON.stringify(json));return Buffer.concat([Buffer.from('Content-Length: '+body.length+'\r\n\r\n'),body]);}
+class DesktopLspManager{
+ constructor(userData){this.userData=userData;this.sessions=new Map();}
+ misePath(){const binary=process.platform==='win32'?'mise.exe':'mise';return path.join(this.userData,'seakr-toolchains','bin',binary);}
+ async install(language,win){
+  const cfg=SERVERS[language];if(!cfg)throw Error('Ehhez a nyelvhez még nincs konfigurált helyi nyelvi kiszolgáló.');
+  const mise=this.misePath();const {DesktopRuntimeManager}=require('./runtime-manager.cjs');
+  if(!require('node:fs').existsSync(mise))throw Error('Előbb telepíts egy helyi nyelvkörnyezetet a Gépi nyelvkörnyezetek panelen.');
+  const run=async args=>new Promise((resolve,reject)=>{const p=spawn(mise,args,{env:envFor(this.userData),windowsHide:true,shell:false});p.stdout.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.stderr.on('data',b=>win?.webContents.send('seakr-runtime:event',{type:'status',value:b.toString().slice(-300)}));p.on('error',reject);p.on('close',code=>resolve(code));});
+  if(cfg.needsNode){const node=await run(['install','node@lts']);if(node!==0)throw Error('A nyelvi kiszolgálóhoz szükséges Node.js telepítése nem sikerült.');}
+  if(cfg.needsGo){const go=await run(['install','go@latest']);if(go!==0)throw Error('A Go nyelvi kiszolgálóhoz szükséges Go telepítése nem sikerült.');}
+  const spec=cfg.tool+'@'+cfg.version;const code=await run(['install',spec]);if(code!==0)throw Error('A nyelvi kiszolgáló telepítése nem sikerült: '+spec);
+  return{language,tool:spec};
+ }
+ async start(language,projectId,filePath,win){
+  const cfg=SERVERS[language];if(!cfg)throw Error('Ehhez a nyelvhez még nincs helyi IntelliSense-kiszolgáló.');
+  const mise=this.misePath();if(!require('node:fs').existsSync(mise))throw Error('A helyi nyelvkezelő még nincs telepítve.');
+  const spec=cfg.tool+'@'+cfg.version;
+  try{await execFileAsync(mise,['where',spec],{env:envFor(this.userData),timeout:15000});}catch{throw Error('A nyelv IntelliSense-kiszolgálója nincs telepítve. Telepítsd a nyelvi kiegészítőt.');}
+  const sessionId=crypto.randomUUID(),token=crypto.randomBytes(24).toString('hex');
+  const wss=new WebSocketServer({host:'127.0.0.1',port:0,verifyClient:(info,done)=>{const ok=info.req.url==='/'+token;done(ok,ok?101:403);}});
+  await new Promise((resolve,reject)=>{wss.once('listening',resolve);wss.once('error',reject);});
+  const address=wss.address(),port=typeof address==='object'&&address?address.port:0;
+  const child=spawn(mise,['exec',spec,'--',cfg.command,...cfg.args],{cwd:path.join(this.userData,'seakr-workspaces',String(projectId)),env:envFor(this.userData),windowsHide:true,shell:false,stdio:['pipe','pipe','pipe']});
+  const session={id:sessionId,language,child,wss,buffer:Buffer.alloc(0),closed:false};
+  this.sessions.set(sessionId,session);
+  wss.on('connection',socket=>{
+   socket.on('message',data=>{if(child.stdin.destroyed)return;const raw=Buffer.isBuffer(data)?data.toString():String(data);child.stdin.write(frame(JSON.parse(raw)));});
+   socket.on('error',()=>{});
+  });
+  child.stdout.on('data,data=>{}');
+  child.stdout.on('data',chunk=>{
+   session.buffer=Buffer.concat([session.buffer,chunk]);
+   while(true){
+    const split=session.buffer.indexOf('\r\n\r\n');if(split<0)break;
+    const header=session.buffer.subarray(0,split).toString('ascii'),match=header.match(/Content-Length:\s*(\d+)/i);if(!match){session.buffer=Buffer.alloc(0);break;}
+    const length=Number(match[1]),end=split+4+length;if(session.buffer.length<end)break;
+    const body=session.buffer.subarray(split+4,end);session.buffer=session.buffer.subarray(end);
+    for(const socket of wss.clients)if(socket.readyState===WebSocket.OPEN)socket.send(body.toString('utf8'));
+   }
+  });
+  child.stderr.on('data',b=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',{type:'lsp-log',language,value:b.toString().slice(-2000)});});
+  const close=()=>{if(session.closed)return;session.closed=true;this.sessions.delete(sessionId);for(const socket of wss.clients)socket.close();wss.close();};
+  child.on('error',e=>{if(win&&!win.isDestroyed())win.webContents.send('seakr-runtime:event',{type:'lsp-error',language,value:e.message});close();});
+  child.on('close',close);
+  return{sessionId,url:'ws://127.0.0.1:'+port+'/'+token,rootUri:'file:///'+path.join(this.userData,'seakr-workspaces',String(projectId)).replace(/\\/g,'/'),documentUri:'file:///'+path.join(this.userData,'seakr-workspaces',String(projectId),String(filePath||'main.txt')).replace(/\\/g,'/')};
+ }
+ stop(sessionId){const s=this.sessions.get(String(sessionId||''));if(!s)return false;s.child.kill();for(const socket of s.wss.clients)socket.close();s.wss.close();this.sessions.delete(s.id);return true;}
+ stopAll(){for(const id of this.sessions.keys())this.stop(id);}
+}
+module.exports={DesktopLspManager,SERVERS};
