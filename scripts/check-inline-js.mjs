@@ -16,4 +16,11 @@ for (const file of files) {
     } catch (error) { console.error(file + '#' + (i + 1) + ': ' + error.message); process.exitCode = 1; }
   }
 }
-if (!process.exitCode) console.log('All inline JavaScript syntax OK');
+for (const file of ['desktop/main.cjs','desktop/preload.cjs']) {
+  const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  if (result.status !== 0) {
+    console.error(file + ': ' + (result.stderr || 'Syntax check failed'));
+    process.exitCode = 1;
+  }
+}
+if (!process.exitCode) console.log('All application and desktop JavaScript syntax OK');
