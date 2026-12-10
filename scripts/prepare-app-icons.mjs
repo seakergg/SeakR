@@ -19,7 +19,7 @@ if (width !== 256 || height !== 256) {
 }
 fs.mkdirSync(output, { recursive: true });
 
-// ICO supports PNG-compressed 256px/512px icon payloads.
+// ICO supports a PNG-compressed 256px icon payload.
 const icoHeader = Buffer.alloc(22);
 icoHeader.writeUInt16LE(0, 0);       // reserved
 icoHeader.writeUInt16LE(1, 2);       // icon
