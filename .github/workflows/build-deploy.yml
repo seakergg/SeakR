@@ -51,6 +51,26 @@ jobs:
         run: npm install
       - name: Create Android project
         run: npx cap add android
+      - name: Configure known app visibility for Jarvis
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          queries='''<queries>
+              <package android:name="com.whatsapp" />
+              <package android:name="com.google.android.youtube" />
+              <package android:name="com.android.chrome" />
+              <package android:name="com.spotify.music" />
+              <package android:name="com.discord" />
+              <package android:name="com.google.android.gm" />
+              <package android:name="com.google.android.apps.maps" />
+              <package android:name="org.telegram.messenger" />
+          </queries>'''
+          if '<queries>' not in s:
+              s=s.replace('<application',queries+'\n    <application',1)
+          p.write_text(s)
+          PY
       - name: Add Seakk OAuth deep link
         run: |
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seakk.app" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
@@ -129,6 +149,15 @@ jobs:
         run: npm install
       - name: Add iOS project
         run: npx cap add ios
+      - name: Configure Jarvis speech and app URL permissions
+        run: |
+          PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$PLIST" 2>/dev/null || true
+          for SCHEME in whatsapp youtube spotify discord tg googlegmail googlemaps googlechrome; do
+            /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes: string $SCHEME" "$PLIST" 2>/dev/null || true
+          done
       - name: Sync Capacitor iOS
         run: npx cap sync ios
       - name: Build unsigned iOS Simulator app
