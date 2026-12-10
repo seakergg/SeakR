@@ -1,6 +1,19 @@
 (()=>{'use strict';
-const fileSitePath=location.protocol==='file:'?decodeURIComponent(location.pathname).split('/site/')[1]||'':'';
-const base=location.protocol==='file:'?(fileSitePath.includes('/')?'../':'./'):(location.pathname.includes('/SeakR/')?'/SeakR/':'/');
+const decodedPath=decodeURIComponent(location.pathname).replace(/\\/g,'/');
+let baseUrl;
+if(location.protocol==='file:'){
+ const siteMarker=decodedPath.toLowerCase().lastIndexOf('/site/');
+ if(siteMarker>=0){
+  baseUrl=new URL(location.href);
+  baseUrl.pathname=decodedPath.slice(0,siteMarker+6);
+  baseUrl.search='';baseUrl.hash='';
+ }else{
+  baseUrl=new URL('.',location.href);
+ }
+}else{
+ baseUrl=new URL(location.pathname.includes('/SeakR/')?'/SeakR/':'/',location.origin);
+}
+const base=baseUrl.href;
 const modules=[
 ['dashboard','Kezdőlap','dashboard/index.html','modules'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','food']];
 const baseUrl=new URL(base,location.href);
