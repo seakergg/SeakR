@@ -43,7 +43,7 @@ class DesktopLspManager{
   const project=String(projectId||'scratch');if(!/^[a-z0-9_-]{1,80}$/i.test(project))throw Error('Érvénytelen projektazonosító.');
   if(!Array.isArray(files)||files.length>100||files.reduce((n,f)=>n+String(f.content||'').length,0)>2000000)throw Error('A helyi szerkesztői projekt legfeljebb 100 fájl és 2 MB lehet.');
   const base=path.join(this.userData,'seakr-workspaces'),root=path.join(base,project);
-  await fsp.mkdir(base,{recursive:true});await fsp.mkdir(root,{recursive:true});
+  await fsp.mkdir(base,{recursive:true});const baseStat=await fsp.lstat(base);if(baseStat.isSymbolicLink()||!baseStat.isDirectory())throw Error('A Workspace gyökérmappája nem biztonságos.');await fsp.mkdir(root,{recursive:true});
   const rootStat=await fsp.lstat(root);if(rootStat.isSymbolicLink()||!rootStat.isDirectory())throw Error('A projektmappa nem biztonságos: szimbolikus hivatkozás vagy nem mappa.');
   const safeTarget=async(rel,createDirs=false)=>{
    const parts=rel.split('/');let dir=root;
