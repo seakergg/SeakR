@@ -58,7 +58,7 @@ self.onmessage = async event => {
         error: (...args) => send('stderr', args.map(String).join(' '))
       };
       const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-      const execute = new AsyncFunction('console', 'print', '"use strict";\\n' + code);
+      const execute = new AsyncFunction('console', 'print', '"use strict";\n' + code);
       const result = await execute(safeConsole, (...args) => send('stdout', args.map(String).join(' ')));
       if (result !== undefined) send('result', String(result));
     } else {
