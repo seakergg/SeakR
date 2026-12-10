@@ -1,4 +1,6 @@
 const { app, BrowserWindow, shell, Menu, ipcMain, dialog, screen } = require('electron');
+const { DesktopRuntimeManager } = require('./runtime-manager.cjs');
+const runtimeManager = new DesktopRuntimeManager(app.getPath('userData'));
 const path = require('node:path');
 const fs = require('node:fs');
 let desktopNative = null;
@@ -9,6 +11,26 @@ function trustedDesktopSender(event) {
   return url.startsWith('file://');
 }
 function registerDesktopControl() {
+  ipcMain.handle('seakr-runtime:catalog', (event) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
+    return runtimeManager.catalog();
+  });
+  ipcMain.handle('seakr-runtime:status', async (event) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
+    return runtimeManager.status(BrowserWindow.fromWebContents(event.sender));
+  });
+  ipcMain.handle('seakr-runtime:install', async (event, payload) => {
+    if (!trustedDesktopSender(event) || !payload || typeof payload.id !== 'string') throw new Error('Invalid runtime install request.');
+    return runtimeManager.install(payload.id, payload.version, BrowserWindow.fromWebContents(event.sender));
+  });
+  ipcMain.handle('seakr-runtime:run', async (event, payload) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
+    return runtimeManager.run(payload, BrowserWindow.fromWebContents(event.sender));
+  });
+  ipcMain.handle('seakr-runtime:stop', (event, runId) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
+    return runtimeManager.stop(runId);
+  });
   ipcMain.handle('seakr-desktop:info', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
     const display = screen.getPrimaryDisplay();
