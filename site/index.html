@@ -123,6 +123,28 @@ footer small{color:var(--silver);opacity:.7}
 #seakGooglePanel .sg-note{font:12px system-ui;color:#9eb4d1;padding:7px 12px;background:#071326}
 
 </style>
+
+<style id="seakr-app-promo-style">
+#seakrAppPromo[hidden]{display:none!important}
+#seakrAppPromo{position:fixed;inset:0;z-index:2147482000;display:grid;place-items:center;padding:18px;background:rgba(2,8,18,.78);backdrop-filter:blur(12px)}
+#seakrAppPromo .sap-card{position:relative;width:min(560px,100%);max-height:min(90dvh,780px);overflow:auto;padding:clamp(22px,5vw,34px);border:1px solid rgba(100,220,255,.4);border-radius:24px;background:radial-gradient(ellipse at 50% 0%,rgba(28,110,170,.28),transparent 58%),linear-gradient(155deg,#0b1c31,#040b16 76%);color:#eaf6ff;box-shadow:0 28px 100px #000b,0 0 42px #38cfff22;font-family:inherit}
+#seakrAppPromo .sap-close{position:absolute;right:14px;top:14px;width:36px;height:36px;border:1px solid #31516c;border-radius:50%;background:#0b1c30;color:#dff7ff;font-size:21px;cursor:pointer}
+#seakrAppPromo .sap-mark{width:54px;height:54px;object-fit:contain;display:block;margin:0 auto 12px;filter:drop-shadow(0 0 15px #48d8ff66)}
+#seakrAppPromo h2{margin:0;text-align:center;font-size:clamp(23px,5vw,30px);letter-spacing:.02em;color:#9beaff}
+#seakrAppPromo .sap-lead{text-align:center;color:#c5d9ec;line-height:1.55;margin:10px auto 18px;max-width:440px}
+#seakrAppPromo .sap-features{display:grid;gap:9px;margin:18px 0;padding:0;list-style:none}
+#seakrAppPromo .sap-features li{display:flex;gap:11px;align-items:flex-start;padding:11px 12px;border:1px solid #234665;border-radius:13px;background:#07172a}
+#seakrAppPromo .sap-icon{width:30px;flex:none;text-align:center;font-size:21px}
+#seakrAppPromo .sap-features b{display:block;color:#e5f7ff;margin-bottom:2px}
+#seakrAppPromo .sap-features span:last-child{font-size:12px;line-height:1.45;color:#9fb9d2}
+#seakrAppPromo .sap-downloads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+#seakrAppPromo .sap-downloads a{display:flex;justify-content:center;align-items:center;min-height:44px;padding:9px 7px;border:1px solid #4eadd5;border-radius:11px;background:linear-gradient(130deg,#0b659a,#154a8e);color:#fff;text-decoration:none;text-align:center;font-size:12px;font-weight:700}
+#seakrAppPromo .sap-downloads a[aria-disabled=true]{opacity:.5;pointer-events:none}
+#seakrAppPromo .sap-status{min-height:18px;margin:9px 0 0;text-align:center;color:#91aec9;font-size:11px}
+#seakrAppPromo .sap-later{display:block;margin:16px auto 0;padding:7px 12px;border:0;background:transparent;color:#9eb6ce;text-decoration:underline;cursor:pointer;font:inherit;font-size:13px}
+#seakrAppPromo .sap-note{margin:12px 0 0;text-align:center;color:#7895b1;font-size:10px;line-height:1.45}
+@media(max-width:430px){#seakrAppPromo{padding:10px}#seakrAppPromo .sap-card{padding:22px 16px;border-radius:19px}#seakrAppPromo .sap-downloads{grid-template-columns:1fr}#seakrAppPromo .sap-downloads a{min-height:40px}}
+</style>
 </head>
 <body>
 <div id="spot"></div><div id="prog"></div>
@@ -485,5 +507,72 @@ run();
 (()=>{const p=document.getElementById('seakGooglePanel'),b=document.getElementById('seakGoogleClose'),f=document.getElementById('seakGoogleFrame');function close(){p.classList.remove('open');p.setAttribute('aria-hidden','true');document.body.style.overflow='';f.src='about:blank'}b.addEventListener('click',close);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&p.classList.contains('open'))close()})})();
 </script>
 <script src="./assets/module-transition.js"></script>
+
+<div id="seakrAppPromo" hidden>
+ <section class="sap-card" role="dialog" aria-modal="true" aria-labelledby="sapTitle" aria-describedby="sapLead">
+  <button class="sap-close" id="sapClose" type="button" aria-label="Bezárás">×</button>
+  <img class="sap-mark" src="./seakk/icon-192.png" alt="SeakR">
+  <h2 id="sapTitle">Hozd ki a legtöbbet a SeakR-ből!</h2>
+  <p class="sap-lead" id="sapLead">Töltsd le a telepíthető alkalmazást, ha az összes funkciót szeretnéd használni. A webes változat egyes rendszerközeli lehetőségei korlátozottak.</p>
+  <ul class="sap-features">
+   <li><span class="sap-icon" aria-hidden="true">⌨️</span><span><b>Programozás · Workspace</b><span>Teljes értékű desktop fejlesztőkörnyezet helyi nyelvi futtatókkal, terminállal, Git-integrációval és fejlesztői eszközökkel.</span></span></li>
+   <li><span class="sap-icon" aria-hidden="true">✋</span><span><b>Jarvis</b><span>Kézmozdulatos vezérlés, natív asztali kurzor- és alkalmazásvezérlés a támogatott desktop rendszereken.</span></span></li>
+   <li><span class="sap-icon" aria-hidden="true">💙</span><span><b>Pulse</b><span>Telepített alkalmazásban előtérben futó, engedélyezéshez kötött élő helyzetmegosztás és találkozófunkciók.</span></span></li>
+  </ul>
+  <div class="sap-downloads" aria-label="SeakR letöltések">
+   <a id="sapAndroid" href="https://github.com/seakergg/SeakR/actions/workflows/build-deploy.yml" target="_blank" rel="noopener">Android · APK</a>
+   <a id="sapWindows" href="https://github.com/seakergg/SeakR/actions/workflows/build-deploy.yml" target="_blank" rel="noopener">Windows · EXE</a>
+   <a id="sapMac" href="https://github.com/seakergg/SeakR/actions/workflows/build-deploy.yml" target="_blank" rel="noopener">macOS · DMG</a>
+  </div>
+  <p class="sap-status" id="sapStatus" role="status">A legfrissebb sikeres telepítők keresése…</p>
+  <button class="sap-later" id="sapLater" type="button">Most nem, maradok a webes verziónál</button>
+  <p class="sap-note">A letöltési csomagok a GitHub Actions legutóbbi sikeres buildjéből származnak. iOS-re jelenleg nincs telepíthető App Store-csomag ezen az oldalon.</p>
+ </section>
+</div>
+<script id="seakr-app-promo-script">
+(()=>{
+ const modal=document.getElementById('seakrAppPromo');
+ if(!modal)return;
+ const key='seakr_app_promo_seen_v1';
+ let nativeApp=false;
+ try{nativeApp=!!window.Capacitor?.isNativePlatform?.()}catch{}
+ if(nativeApp)return;
+ let seen=false;try{seen=localStorage.getItem(key)==='1'}catch{}
+ if(!seen){modal.hidden=false;document.body.style.overflow='hidden';}
+ const close=()=>{modal.hidden=true;document.body.style.overflow='';try{localStorage.setItem(key,'1')}catch{}};
+ document.getElementById('sapClose').addEventListener('click',close);
+ document.getElementById('sapLater').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close()});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden)close()});
+ const links={android:document.getElementById('sapAndroid'),windows:document.getElementById('sapWindows'),macos:document.getElementById('sapMac')};
+ const status=document.getElementById('sapStatus');
+ async function loadInstallers(){
+  try{
+   const response=await fetch('https://api.github.com/repos/seakergg/SeakR/actions/runs?branch=main&status=success&per_page=30',{headers:{Accept:'application/vnd.github+json'}});
+   if(!response.ok)throw Error('GitHub API '+response.status);
+   const data=await response.json();
+   const found={android:false,windows:false,macos:false};
+   for(const run of data.workflow_runs||[]){
+    if(run.conclusion!=='success')continue;
+    const ar=await fetch('https://api.github.com/repos/seakergg/SeakR/actions/runs/'+run.id+'/artifacts',{headers:{Accept:'application/vnd.github+json'}});
+    if(!ar.ok)continue;
+    const artifacts=(await ar.json()).artifacts||[];
+    for(const artifact of artifacts){
+     if(artifact.expired||!artifact.archive_download_url)continue;
+     const target=artifact.name==='seakr-debug-apk'?'android':artifact.name==='seakr-windows-installer'?'windows':artifact.name==='seakr-macos-installer'?'macos':null;
+     if(target&&!found[target]){links[target].href=artifact.archive_download_url;links[target].dataset.ready='1';found[target]=true}
+    }
+    if(Object.values(found).every(Boolean))break;
+   }
+   for(const [id,link] of Object.entries(links)){
+    if(!found[id]){link.href='https://github.com/seakergg/SeakR/actions/workflows/build-deploy.yml';link.title='A legutóbbi buildben nem található letölthető csomag; nyisd meg a buildlistát.'}
+   }
+   const count=Object.values(found).filter(Boolean).length;
+   status.textContent=count===3?'Az Android-, Windows- és macOS-csomagok elérhetők.':count+' platform letöltése érhető el; a hiányzó csomagokat a buildlistában találod.';
+  }catch(error){status.textContent='Az automatikus letöltési linkek most nem érhetők el. A gombok a buildlistát nyitják meg.'}
+ }
+ loadInstallers();
+})();
+</script>
 </body>
 </html>
