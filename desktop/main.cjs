@@ -6,13 +6,13 @@ try { desktopNative = require('../build/Release/desktop_control.node'); } catch 
 
 function trustedDesktopSender(event) {
   const url = event.senderFrame?.url || '';
-  return url.startsWith('file://') || url.startsWith('https://seakergg.github.io/SeakR/');
+  return url.startsWith('file://');
 }
 function registerDesktopControl() {
   ipcMain.handle('seakr-desktop:info', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
     const display = screen.getPrimaryDisplay();
-    return { available: !!desktopNative, platform: process.platform, width: display.size.width, height: display.size.height, scaleFactor: display.scaleFactor, permissionHint: process.platform === 'darwin' ? 'macOS: engedélyezd a SeakR számára a Kisegítő lehetőségeket a Rendszerbeállításokban.' : '' };
+    return { available: !!desktopNative, platform: process.platform, width: display.size.width, height: display.size.height, scaleFactor: display.scaleFactor, permissionHint: process.platform === 'darwin' ? 'macOS: engedélyezd a SeakR számára a Kisegítő lehetőségeket a Rendszerbeállításokban.' : '', permission: desktopNative?.accessibility?.() ?? false };
   });
   ipcMain.on('seakr-desktop:move', (event, point) => {
     if (!trustedDesktopSender(event) || !desktopNative || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
@@ -23,6 +23,7 @@ function registerDesktopControl() {
   });
   ipcMain.on('seakr-desktop:button', (event, down) => { if (trustedDesktopSender(event) && desktopNative && typeof down === 'boolean') desktopNative.button(down); });
   ipcMain.on('seakr-desktop:scroll', (event, delta) => { if (trustedDesktopSender(event) && desktopNative && Number.isFinite(delta)) desktopNative.scroll(Math.max(-8, Math.min(8, Math.round(delta)))); });
+  ipcMain.handle('seakr-desktop:permission', (event) => { if (!trustedDesktopSender(event) || !desktopNative) return false; return desktopNative.requestAccessibility?.() ?? true; });
   ipcMain.handle('seakr-desktop:key', (event, key) => {
     if (!trustedDesktopSender(event) || !desktopNative || typeof key !== 'string' || !/^(?:[A-Z]|[0-9]|ENTER|TAB|ESC|SPACE|BACKSPACE|LEFT|RIGHT|UP|DOWN)$/.test(key)) return false;
     return desktopNative.key(key);
