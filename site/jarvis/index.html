@@ -65,14 +65,14 @@ body{height:100dvh;min-height:100dvh;overflow:hidden;background:radial-gradient(
 </aside></div></main>
 <div class="virtual-desktop" id="virtualDesktop" aria-label="Jarvis virtuális asztal"></div><div class="screen-pointer" id="screenPointer" aria-hidden="true"></div><div class="tracking-hud" id="trackingHud">JARVIS · KÉZKÖVETÉS</div><div class="gesture-ring" id="gestureRing" aria-label="Jarvis kézmozdulat-menü"><div class="gesture-ring-label">JARVIS · QUICK ACTIONS</div><button type="button" data-gesture-action="menu" title="Modulmenü" aria-label="Modulmenü">▦</button><button type="button" data-gesture-action="close" title="Aktív ablak bezárása" aria-label="Aktív ablak bezárása">×</button><button type="button" data-gesture-action="maximize" title="Ablak méretváltása" aria-label="Ablak méretváltása">□</button><button type="button" data-gesture-action="draw" title="Levegőrajz" aria-label="Levegőrajz">✎</button></div>
 <section class="drawer" id="appDrawer"><div class="drawer-head"><strong>SEAKR APP LAUNCHER</strong><button id="drawerClose" class="secondary">Bezárás</button></div><div class="drawer-grid" id="drawerGrid"></div></section>
-<script src="../modules/registry.js"></script><script type="module">
+<script src="../modules/registry.js"></script><script src="../modules/runtime.js"></script><script type="module">
 import {FilesetResolver,HandLandmarker} from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm';
 let THREE=null,GLTFExporter=null,OrbitControls=null,modelScene=null,modelCamera=null,modelRenderer=null,modelControls=null,modelGroup=null,latestHandLandmarks=null,model3DReady=false;
 const $=id=>document.getElementById(id),video=$('video'),canvas=$('canvas'),ctx=canvas.getContext('2d'),native=!!(window.Capacitor?.isNativePlatform?.());
 let landmarker=null,stream=null,raf=0,running=false,lastVideoTime=-1,mode='menu',lastPinch=false,lastOpen=false,lastPoint=null,lastTwoFingerY=null,pairState=null,activeWin=null,zIndex=100,voiceBusy=false,SpeechRecognition=null,AppLauncher=null,InstalledApps=null,installedApps=[];let smoothPointer=null,calibration=null,calibrationSamples=[],calibrationIndex=0,singleDrag=null,desktopControlActive=false,desktopButtonHeld=false,desktopInfo=null;
-const glyphs={food:'🍲',chess:'♟',chat:'💬',social:'🌐',communities:'◈',workspace:'▤',recipes:'🥗',gaming:'🏆',ai:'✦',pulse:'💙',jarvis:'✋'};
+const glyphs={food:'🍲',chess:'♟',chat:'💬',social:'🌐',communities:'◈',workspace:'▤',programmer:'⌘',model3d:'◇',recipes:'🥗',gaming:'🏆',ai:'✦',pulse:'💙',jarvis:'✋',modules:'▦'};
 window.window.trackingHandsPresent=false;
-const modules=window.SEAKR_MODULES||[];
+const modules=window.SeakRModules?.list('jarvis')||window.SEAKR_MODULES||[];
 const presets=[
 {name:'WhatsApp',android:'com.whatsapp',ios:'whatsapp://'},
 {name:'YouTube',android:'com.google.android.youtube',ios:'youtube://'},
