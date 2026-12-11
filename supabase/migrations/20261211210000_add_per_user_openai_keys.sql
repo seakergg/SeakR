@@ -1,4 +1,6 @@
 -- Store each user's own OpenAI key in Supabase Vault.
+create extension if not exists supabase_vault with schema vault;
+
 -- The secret itself is encrypted by Vault; only service-role Edge Functions
 -- can call the narrowly scoped RPC wrappers below.
 
