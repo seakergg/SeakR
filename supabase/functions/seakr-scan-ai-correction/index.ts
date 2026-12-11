@@ -35,8 +35,21 @@ Deno.serve(async (req: Request) => {
     const { data: auth, error: authError } = await db.auth.getUser(token);
     if (authError || !auth.user) return reply({ error: "unauthorized" }, 401);
 
-    const apiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!apiKey) return reply({ error: "provider_not_configured", provider: "openai" }, 503);
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceKey) return reply({ error: "supabase_not_configured" }, 503);
+    const admin = createClient(url, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: apiKey, error: keyError } = await admin.schema("private").rpc("get_user_openai_key", {
+      p_user_id: auth.user.id,
+    });
+    if (keyError) {
+      console.error("User OpenAI key lookup failed", keyError.message);
+      return reply({ error: "user_key_lookup_failed" }, 500);
+    }
+    if (typeof apiKey !== "string" || !apiKey) {
+      return reply({ error: "user_key_not_configured" }, 409);
+    }
     const body = await req.json().catch(() => null);
     const scan = body?.scan;
     if (!scan || !["room", "object"].includes(scan.mode) ||
