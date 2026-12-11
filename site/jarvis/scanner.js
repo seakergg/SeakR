@@ -29,6 +29,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <h3>📱 3D Scanner · telefonos kamera</h3>
     <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
     <video id="jarvisScanVideo" playsinline muted></video>
+    <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select></div>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
       <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
@@ -50,6 +51,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const status = $('jarvisScanStatus');
   let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
   let db = null, user = null, spaces = [];
+  const scanMode = () => $('jarvisScanMode').value;
 
   function say(message) { status.textContent = message; }
   function updateProgress() { $('jarvisScanProgress').style.width = Math.min(100, frames.length / 150 * 100) + '%'; }
@@ -111,7 +113,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanDownload').disabled = true;
     timer = setInterval(captureFrame, 650);
     captureFrame();
-    say('Szkennelés elindult. Haladj lassan a szoba teljes kerülete mentén; fordulj vissza egy második, alacsonyabb vagy magasabb kameramagasságú körre is.');
+    say(scanMode() === 'room' ? 'Szobaszkennelés elindult. Járd körbe lassan a helyiséget, vedd fel a falakat, sarkokat, padlót és mennyezetet, majd ismételd meg másik kameramagasságból.' : 'Tárgyszkennelés elindult. Tartsd a kamerát stabilan, és lassan forgasd körbe a tárgyat; a szomszédos nézetek fedjék át egymást.');
   }
   function stopRecording() {
     recording = false;
@@ -132,6 +134,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     zip.file('scan-manifest.json', JSON.stringify({
       format: 'SeakR-Jarvis-Photogrammetry-Dataset',
       version: 1,
+      scanMode: scanMode(),
       capturedAt: new Date().toISOString(),
       frameCount: frames.length,
       captureIntervalMs: 650,
@@ -197,6 +200,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       if (uploadError) throw uploadError;
       const metadata = {
         type: 'jarvis_scan_dataset',
+        scan_mode: scanMode(),
         file: zipName,
         storage_path: path,
         frame_count: frames.length,
