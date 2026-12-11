@@ -27,6 +27,7 @@ jobs:
       - name: Validate module registry before Pages deployment
         run: |
           node scripts/check-module-registry.cjs
+          node scripts/check-electron-sender-security.cjs
           node --check site/modules/runtime.js
           node --check site/assets/module-transition.js
           node --check site/sw.js
@@ -58,6 +59,7 @@ jobs:
       - name: JavaScript syntax check
         run: |
           node scripts/check-module-registry.cjs
+          node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
           node --check site/assets/module-transition.js
@@ -225,6 +227,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node scripts/check-module-registry.cjs
+          node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
           node --check site/assets/module-transition.js
@@ -280,6 +283,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node scripts/check-module-registry.cjs
+          node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
           node --check site/assets/module-transition.js
