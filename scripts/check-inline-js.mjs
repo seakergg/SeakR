@@ -63,4 +63,11 @@ for (const file of ['desktop/main.cjs','desktop/preload.cjs','desktop/runtime-ma
     process.exitCode = 1;
   }
 }
+const pythonCommand = process.platform === 'win32' ? 'py' : 'python3';
+const pythonArgs = process.platform === 'win32' ? ['-3','-m','py_compile','desktop/scan-reconstructor.py'] : ['-m','py_compile','desktop/scan-reconstructor.py'];
+const pythonCheck = spawnSync(pythonCommand, pythonArgs, { encoding: 'utf8' });
+if (pythonCheck.status !== 0) {
+  console.error('desktop/scan-reconstructor.py: ' + (pythonCheck.stderr || 'Python syntax check failed'));
+  process.exitCode = 1;
+}
 if (!process.exitCode) console.log('All application and desktop JavaScript syntax OK');
