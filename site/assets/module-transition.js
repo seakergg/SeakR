@@ -247,11 +247,11 @@ compassStyle.textContent=`
 #seakr-compass .sc-item:active .sc-icon{filter:brightness(1.12);box-shadow:inset 0 0 0 1px #72dfff88,0 0 14px #24baff35}
 #seakr-compass .sc-icon svg{width:30px;height:30px;filter:drop-shadow(0 0 7px #36bfff66)}
 #seakr-compass .sc-name{font:600 11px system-ui,sans-serif;line-height:1.2;overflow-wrap:anywhere}
-@keyframes sc-orbit-in{0%{opacity:0;transform:scale(.25) rotate(-22deg)}75%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes sc-orbit-in{from{opacity:0}to{opacity:1}}
 body{padding-top:0!important}
 @media(max-width:600px){#seakr-current-module{top:calc(7px + env(safe-area-inset-top,0px));min-height:39px;font-size:12px}#seakr-compass .sc-orbit{width:min(90vw,68vh,520px)}#seakr-compass .sc-item{width:72px;min-height:72px;padding:6px 3px;gap:4px;border-radius:14px}#seakr-compass .sc-icon{width:34px;height:34px;border-radius:10px}#seakr-compass .sc-icon svg{width:25px;height:25px}#seakr-compass .sc-name{font-size:9px}#seakr-compass .sc-center{width:116px}#seakr-compass .sc-center small{font-size:9px}}
 @media(max-width:380px){#seakr-compass .sc-orbit{width:94vw}#seakr-compass .sc-item{width:64px;min-height:66px}#seakr-compass .sc-icon{width:30px;height:30px}#seakr-compass .sc-icon svg{width:22px;height:22px}}
-@media(prefers-reduced-motion:reduce){#seakr-compass,#seakr-compass .sc-item{transition:none!important;animation:none!important}#seakr-compass.open .sc-item{opacity:1;transform:scale(1);translate:-50% -50%}}
+@media(prefers-reduced-motion:reduce){#seakr-compass,#seakr-compass .sc-item{transition:none!important;animation:none!important}#seakr-compass.open .sc-item{opacity:1}}
 `;
 document.head.append(compassStyle);
 function positionWheel(){
