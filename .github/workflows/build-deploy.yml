@@ -46,6 +46,11 @@ jobs:
           java-version: 21
       - name: JavaScript syntax check
         run: |
+          node scripts/check-module-registry.cjs
+          node --check site/modules/registry.js
+          node --check site/modules/runtime.js
+          node --check site/assets/module-transition.js
+          node --check desktop/main.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
@@ -206,6 +211,11 @@ jobs:
           node-version: 22
       - name: Check JavaScript syntax
         run: |
+          node scripts/check-module-registry.cjs
+          node --check site/modules/registry.js
+          node --check site/modules/runtime.js
+          node --check site/assets/module-transition.js
+          node --check desktop/main.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
@@ -256,6 +266,11 @@ jobs:
         run: npm install
       - name: Check JavaScript syntax
         run: |
+          node scripts/check-module-registry.cjs
+          node --check site/modules/registry.js
+          node --check site/modules/runtime.js
+          node --check site/assets/module-transition.js
+          node --check desktop/main.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
