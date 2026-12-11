@@ -6,8 +6,30 @@
 /* Jarvis fullscreen workspace */
 body{min-height:100dvh;overflow-x:hidden}.wrap{max-width:none;width:100%;min-height:100dvh;padding:clamp(8px,1vw,18px)}.layout{min-height:calc(100dvh - 112px);grid-template-columns:minmax(0,1.35fr) minmax(310px,.65fr);align-items:stretch}.layout>.panel{min-height:0}.stage{min-height:clamp(420px,68vh,900px)}.tools{align-content:start;max-height:calc(100dvh - 120px);overflow:auto}.fullscreen-control{border-color:#76e6ff!important;background:linear-gradient(135deg,#0d4568,#0b2947)!important}.model3d-view{height:240px;min-height:200px;border:1px solid #285478;border-radius:10px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#123b5b,#020812 75%)}.model3d-view canvas{display:block;width:100%;height:100%}.model3d-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:7px}.model3d-actions button{font-size:11px;padding:8px 5px}.model3d-status{margin-top:6px;min-height:30px;font-size:10px;color:#b9d9ed;white-space:pre-wrap}@media(max-width:900px){.layout{grid-template-columns:1fr}.stage{min-height:55vh}.tools{max-height:none;overflow:visible}}@media(max-width:520px){.stage{min-height:48vh}.wrap{padding:6px}}
 
-/* Jarvis cockpit rework */
+/* True edge-to-edge Jarvis workspace */
 :root{--jarvis-cyan:#8cecff}
+html,body{width:100%;height:100%;min-height:100%;margin:0}
+body{overflow:hidden}
+.wrap{width:100%;max-width:none;height:100dvh;min-height:0;padding:0;gap:0}
+.hero{display:none}
+.layout{width:100%;height:100%;min-height:0;flex:1 1 auto;grid-template-columns:minmax(0,1fr) minmax(290px,340px);gap:0}
+.layout>.panel{border-radius:0;border-top:0;border-bottom:0}
+.layout>.panel:first-child{border-left:0}
+.layout>.tools{border-right:0}
+.stage{border-radius:8px;min-height:0;flex:1 1 auto}
+@media(max-width:900px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ .wrap{height:auto;min-height:100dvh;overflow:visible}
+ .layout{height:auto;min-height:100dvh;grid-template-columns:minmax(0,1fr);gap:0}
+ .layout>.panel{border-left:0;border-right:0}
+ .layout>.panel:first-child{min-height:68dvh}
+ .stage{min-height:58dvh;height:58dvh}
+ .layout>.tools{max-height:none}
+}
+@media(max-width:520px){
+ .layout>.panel:first-child{min-height:62dvh}
+ .stage{min-height:52dvh;height:52dvh}
+}
 body{height:100dvh;min-height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 50% -35%,#16416b 0,transparent 58%),#020812}
 .wrap{height:100dvh;min-height:0;display:flex;flex-direction:column;gap:8px;padding:8px 12px;overflow:hidden}
 .hero{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:2px 6px;margin:0}
