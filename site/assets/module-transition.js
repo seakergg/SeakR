@@ -6,7 +6,7 @@ const siteBaseHref=baseUrl.href;
 function boot(){
 const registry=window.SeakRModules;
 if(!registry)throw new Error('A SeakR modulregiszter nem töltődött be.');
-const modules=registry.list('switcher').map(module=>[module.id,module.name,module.route,module.iconId,module]);
+const modules=registry.list().map(module=>[module.id,module.name,module.route,module.iconId,module]);
 const routeBase=new URL(siteBaseHref,location.href);
 const byPath=new Map(modules.filter(module=>!module[2].includes('#')).map(module=>[new URL(module[2],routeBase).pathname,module]));
 function moduleForUrl(url){
@@ -119,7 +119,7 @@ overlay.innerHTML='<div class="st-core"><span class="st-wave"></span><span class
 document.body.append(overlay);
 
 /* Full-screen radial module switcher */
-const moduleOrder=modules;
+const moduleOrder=modules.filter(module=>module[4]?.showInSwitcher!==false);
 const currentModule=moduleForLocation();
 /* SeakR Core: device-local activity center */
 const CORE_KEY='seakr-core-activity-v1';
