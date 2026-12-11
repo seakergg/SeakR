@@ -291,13 +291,34 @@ function setWheel(open){
  compass.setAttribute('aria-hidden',String(!open));
  launcher.setAttribute('aria-expanded',String(open));
  document.body.style.overflow=open?'hidden':'';
- if(open){positionWheel();const first=compass.querySelector('.sc-item');setTimeout(()=>first?.focus(),90)}
+ if(open){positionWheel();const active=compass.querySelector('.sc-item[aria-current="page"]')||compass.querySelector('.sc-item');setTimeout(()=>active?.focus(),90)}
  else launcher.focus();
 }
 launcher.addEventListener('click',()=>setWheel(!compass.classList.contains('open')));
 compass.querySelector('.sc-backdrop').addEventListener('click',()=>setWheel(false));
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&compass.classList.contains('open')){event.preventDefault();setWheel(false)}
+ const isOpen=compass.classList.contains('open');
+ const target=event.target;
+ const editable=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+ if(!isOpen&&!editable&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.key.toLowerCase()==='m'){
+  event.preventDefault();setWheel(true);return;
+ }
+ if(!isOpen)return;
+ if(event.key==='Escape'){event.preventDefault();setWheel(false);return}
+ const items=[...compass.querySelectorAll('.sc-item')];
+ if(!items.length)return;
+ const currentIndex=Math.max(0,items.indexOf(document.activeElement.closest?.('.sc-item')));
+ let nextIndex=-1;
+ if(event.key==='ArrowRight'||event.key==='ArrowDown')nextIndex=(currentIndex+1)%items.length;
+ else if(event.key==='ArrowLeft'||event.key==='ArrowUp')nextIndex=(currentIndex-1+items.length)%items.length;
+ else if(event.key==='Home')nextIndex=0;
+ else if(event.key==='End')nextIndex=items.length-1;
+ if(nextIndex>=0){event.preventDefault();items[nextIndex].focus();return}
+ if(event.key==='Tab'){
+  const first=items[0],last=items[items.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+ }
 });
 /* Numeric keypad arrows (NumLock off) switch between SeakR modules. */
 document.addEventListener('keydown',event=>{
