@@ -412,6 +412,7 @@ function loadScript(src){
   if(!window.SEAKR_MODULES)await loadScript(new URL('modules/registry.js',baseUrl).href);
   if(!window.SeakRModules)await loadScript(new URL('modules/runtime.js',baseUrl).href);
   boot();
+  await loadScript(new URL('assets/module-share.js',baseUrl).href);
  }catch(error){console.error('[SeakR modules]',error)}
 })();
 })();
