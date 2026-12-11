@@ -853,8 +853,24 @@ $('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrl
   const project=codeProjects.find(x=>x.id===activeCodeProject);if(!project)return null;
   return {version:1,type:'programmer',project:{name:project.name,description:project.description||'',language:project.language||'javascript'},files:codeFiles.map(file=>({path:file.path,content:file.id===activeCodeFile?getCodeValue():String(file.content||'')}))};
  },
- getWorkspaceSnapshot(){
-  return {version:1,type:'workspace',items:items.map(item=>({kind:item.kind,title:item.title,content:item.content,is_completed:!!item.is_completed,due_at:item.due_at||null}))};
+ async getWorkspaceSnapshot(){
+  if(sharedCodeDoc){if(sharedCodeFlushTimer){clearTimeout(sharedCodeFlushTimer);sharedCodeFlushTimer=null;}const saved=sharedCodeDirty?await saveSharedCodeFile():await flushSharedCodeUpdates();if(!saved)throw new Error('A közös kódfájl szinkronizálása nem fejeződött be; a Workspace-mentés megszakadt.');}
+  const sharedWorkspacesSnapshot=[];
+  if(user&&db){
+   const {data:memberships,error:memberError}=await db.from('seakr_shared_workspace_members').select('workspace_id,role').eq('user_id',user.id);
+   if(memberError)throw new Error('A közös Workspace-ek listája nem menthető: '+memberError.message);
+   const ids=(memberships||[]).map(x=>x.workspace_id);
+   if(ids.length){
+    const {data:workspaces,error:workspaceError}=await db.from('seakr_shared_workspaces').select('id,name,description').in('id',ids);
+    if(workspaceError)throw new Error('A közös Workspace-ek nem menthetők: '+workspaceError.message);
+    for(const workspace of workspaces||[]){
+     const {data:sharedItems,error:itemError}=await db.from('seakr_shared_workspace_items').select('kind,title,content,is_completed,due_at').eq('workspace_id',workspace.id).not('title','like','[yjs-update] %').order('updated_at',{ascending:true}).limit(500);
+     if(itemError)throw new Error('A közös Workspace tartalma nem menthető: '+itemError.message);
+     sharedWorkspacesSnapshot.push({name:workspace.name,description:workspace.description||'',items:(sharedItems||[]).map(item=>({kind:item.kind,title:item.title,content:item.content,is_completed:!!item.is_completed,due_at:item.due_at||null}))});
+    }
+   }
+  }
+  return {version:1,type:'workspace',items:items.map(item=>({kind:item.kind,title:item.title,content:item.content,is_completed:!!item.is_completed,due_at:item.due_at||null})),sharedWorkspaces:sharedWorkspacesSnapshot};
  },
  async restoreCodeSnapshot(snapshot){
   if(!user||!db)throw new Error('Jelentkezz be a Workspace használatához.');
@@ -871,10 +887,22 @@ $('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrl
  },
  async restoreWorkspaceSnapshot(snapshot){
   if(!user||!db)throw new Error('Jelentkezz be a Workspace használatához.');
-  const source=Array.isArray(snapshot?.items)?snapshot.items:[];if(!source.length||source.length>500)throw new Error('A Workspace-mentés üres vagy túl sok elemet tartalmaz.');
+  const source=Array.isArray(snapshot?.items)?snapshot.items:[],sharedSource=Array.isArray(snapshot?.sharedWorkspaces)?snapshot.sharedWorkspaces:[];
+  if(source.length>500||sharedSource.length>100||(!source.length&&!sharedSource.length))throw new Error('A Workspace-mentés üres vagy túl sok elemet tartalmaz.');
   const rows=source.map(item=>({owner_id:user.id,kind:['note','document','task'].includes(item.kind)?item.kind:'document',title:String(item.title||'Visszaállított elem').slice(0,180),content:String(item.content||'').slice(0,30000),is_completed:!!item.is_completed,due_at:item.due_at||null}));
   for(let i=0;i<rows.length;i+=50){const {error}=await db.from('seakr_workspace_items').insert(rows.slice(i,i+50));if(error)throw new Error('A Workspace-elemek visszaállítása nem sikerült: '+error.message);}
-  await syncAuth();return {items:rows.length};
+  let restoredShared=0;
+  for(const shared of sharedSource){
+   const name=(String(shared.name||'GitHubból visszaállított Workspace').slice(0,88)+' · GitHub visszaállítás').slice(0,100);
+   const {data:created,error:createError}=await db.from('seakr_shared_workspaces').insert({owner_id:user.id,name,description:String(shared.description||'GitHub biztonsági mentésből visszaállítva').slice(0,500)}).select('id').single();
+   if(createError)throw new Error('A közös Workspace létrehozása nem sikerült: '+createError.message);
+   const {error:memberError}=await db.from('seakr_shared_workspace_members').insert({workspace_id:created.id,user_id:user.id,role:'owner'});
+   if(memberError){await db.from('seakr_shared_workspaces').delete().eq('id',created.id);throw new Error('A visszaállított Workspace tulajdonosi jogosultsága nem állítható be: '+memberError.message);}
+   const sharedRows=(Array.isArray(shared.items)?shared.items:[]).slice(0,500).map(item=>({workspace_id:created.id,author_id:user.id,kind:['note','document','task'].includes(item.kind)?item.kind:'document',title:String(item.title||'Visszaállított elem').slice(0,180),content:String(item.content||'').slice(0,String(item.title||'').startsWith('[code] ')?100000:30000),is_completed:!!item.is_completed,due_at:item.due_at||null}));
+   for(let i=0;i<sharedRows.length;i+=50){const {error}=await db.from('seakr_shared_workspace_items').insert(sharedRows.slice(i,i+50));if(error)throw new Error('A közös Workspace tartalmának visszaállítása nem sikerült: '+error.message);}
+   restoredShared++;
+  }
+  await syncAuth();await loadSharedWorkspaces();return {items:rows.length,sharedWorkspaces:restoredShared};
  }
 });
 initCodeEditor();initDesktopRuntimePanel();start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
