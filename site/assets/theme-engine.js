@@ -30,6 +30,7 @@ function applyIcon(id){
  if(!links.length){const link=document.createElement('link');link.rel='icon';document.head.append(link);links=[link]}
  for(const link of links)link.href=href;
  document.documentElement.dataset.seakrIcon=icon.id;
+ try{window.seakrDesktop?.setAppIcon?.(icon.id)?.catch?.(()=>{})}catch{}
 }
 let saved='Aurora';let savedFont='system',savedIcon='brand';
 try{saved=localStorage.getItem(key)||saved;savedFont=localStorage.getItem(fontKey)||savedFont;savedIcon=localStorage.getItem(iconKey)||savedIcon}catch{}
