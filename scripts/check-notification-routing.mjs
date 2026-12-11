@@ -7,7 +7,7 @@ const start = source.indexOf('function safeUrl(');
 const end = source.indexOf('\nfunction notificationText', start);
 assert.ok(start >= 0 && end > start, 'safeUrl helper must exist');
 const helper = source.slice(start, end);
-const safeUrl = vm.runInNewContext(helper + '\nsafeUrl');
+const safeUrl = vm.runInNewContext(helper + '\nsafeUrl', { URL });
 
 assert.equal(safeUrl('../social/'), 'https://seakergg.github.io/SeakR/social/');
 assert.equal(safeUrl('../pulse/'), 'https://seakergg.github.io/SeakR/pulse/');
