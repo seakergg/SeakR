@@ -18,7 +18,7 @@
   }
   function get(id) { return byId.get(String(id || '')) || null; }
   function normalize(value) {
-    return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('hu').trim();
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('hu').trim();
   }
   function search(query, surface) {
     const needle = normalize(query);
