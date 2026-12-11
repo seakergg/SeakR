@@ -39,7 +39,7 @@ for (const module of modules) {
   }
 }
 const integrationChecks = [
-  ['site/assets/module-transition.js', "registry.list('switcher')", 'A körmenü nem a közös regisztert használja.'],
+  ['site/assets/module-transition.js', "registry.list()", 'A körmenü nem a közös regisztert használja.'],
   ['site/dashboard/index.html', "SeakRModules?.list('dashboard')", 'A Dashboard nem a közös modul-runtime-ot használja.'],
   ['site/jarvis/index.html', "SeakRModules?.list('jarvis')", 'A Jarvis nem a közös modul-runtime-ot használja.'],
   ['site/modules/index.html', "list('directory')", 'A modulkatalógus nem a közös regisztert használja.'],
