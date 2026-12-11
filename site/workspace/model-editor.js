@@ -47,7 +47,7 @@ export async function mountModelEditor(host){
    <section class="side-section"><h3>OBJEKTUM</h3><div class="side-actions">
     <button data-ed-duplicate disabled>Másolás</button><button data-ed-hide disabled>Elrejtés</button><button data-ed-delete disabled>Törlés</button>
     <button data-ed-clip aria-pressed="false">Vágósík</button><button data-ed-measure aria-pressed="false">Mérés</button>
-   </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button></section>
+   </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button><label class="field">Objektumnév<input data-ed-object-name type="text" placeholder="Objektum neve" disabled></label><button data-ed-rename disabled>Átnevezés</button><h3 style="margin-top:12px">OBJEKTUMHIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
    <section class="side-section"><h3>KAMERA ÉS FÉNY</h3>
     <label class="field">Expozíció<input data-ed-exposure type="range" min=".3" max="2.5" step=".1" value="1"></label>
     <label class="field">Fényerő<input data-ed-light type="range" min=".2" max="4" step=".1" value="2.2"></label>
@@ -84,12 +84,12 @@ export async function mountModelEditor(host){
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
- const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation'].forEach(n=>q(n).disabled=!on);
+ const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation','object-name','rename'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
  function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.quaternion.fromArray(frame.rotation);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
- function interpolate(obj,time){
-  if(!selected||!keys.length)return;
-  const frames=keys.slice().sort((a,b)=>a.time-b.time);
+ function interpolate(obj,time,sourceFrames=obj.userData.seakrAnimationKeys||[]){
+  if(!sourceFrames.length)return;
+  const frames=sourceFrames.slice().sort((a,b)=>a.time-b.time);
   if(time<=frames[0].time){applyFrame(obj,frames[0]);return}
   if(time>=frames.at(-1).time){applyFrame(obj,frames.at(-1));return}
   let right=frames.findIndex(k=>k.time>=time),a=frames[right-1],b=frames[right],t=(time-a.time)/(b.time-a.time);
@@ -102,11 +102,11 @@ export async function mountModelEditor(host){
   keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka törlése: '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);track.append(dot)});
   q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);q('timeline-info').textContent=keys.length+' kulcsképkocka · '+duration+' mp';
  }
- function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(selected)interpolate(selected,currentTime);updateTimeline();updateInfo()}
+ function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(frames?.length)interpolate(o,currentTime,frames)});if(selected)keys=selected.userData.seakrAnimationKeys||[];updateTimeline();updateInfo()}
  q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;keys.splice(index,1);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.');});
  function rebuildHierarchy(){const root=q('hierarchy');root.innerHTML='';if(!model){root.textContent='Nincs betöltött modell.';return}const items=[];model.traverse(o=>{if(o!==model&&(o.isMesh||o.isGroup||o.isBone))items.push(o)});if(!items.length){root.textContent='Nincs külön választható objektum.';return}items.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=(o.isMesh?'◈ ':o.isBone?'♢ ':'▸ ')+(o.name||o.type);b.title=o.name||o.type;b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0;padding:5px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.dataset.objectUuid=o.uuid;b.setAttribute('aria-pressed',String(o===selected));root.append(b)})}
- function selectObject(object){if(!object)return;selected=object;keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;rebuildHierarchy();updateTimeline();updateInfo()}
- q('hierarchy').addEventListener('click',e=>{const b=e.target.closest('[data-object-uuid]');if(!b||!model)return;let found=null;model.traverse(o=>{if(o.uuid===b.dataset.objectUuid)found=o});if(found)selectObject(found)});
+ function selectObject(object){if(!object)return;selected=object;keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;q('object-name').value=selected.name||'';rebuildHierarchy();updateTimeline();updateInfo()}
+ q('rename').addEventListener('click',()=>{if(!selected)return;selected.name=q('object-name').value.trim()||selected.name;rebuildHierarchy();updateInfo('Objektum átnevezve.')});\n q('hierarchy').addEventListener('click',e=>{const b=e.target.closest('[data-object-uuid]');if(!b||!model)return;let found=null;model.traverse(o=>{if(o.uuid===b.dataset.objectUuid)found=o});if(found)selectObject(found)});
  function updateInfo(extra=''){
   if(!model){info.textContent='Nincs modell betöltve.';return}
   const b=new THREE.Box3().setFromObject(model),z=b.getSize(new THREE.Vector3()),meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
@@ -116,7 +116,7 @@ export async function mountModelEditor(host){
  function clearMeasures(){for(const p of measurePoints){scene.remove(p);p.geometry.dispose();p.material.dispose()}measurePoints=[]}
  function loadScene(object,name){if(model)scene.remove(model);transform.detach();clearMeasures();model=object;selected=null;keys=[];sourceName=name||'seakr-model';model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model);setSelection(false);rebuildHierarchy();['reset','export','render','image','wire','clip','measure','play','stop'].forEach(n=>q(n).disabled=false);['translate','rotate','scale'].forEach(n=>host.querySelector('[data-ed-mode="'+n+'"]').disabled=false);q('add-key').disabled=true;fit();updateTimeline()}
  async function loadFile(file){if(!file)return;const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);loadScene(gltf.scene,file.name.replace(/\.(glb|gltf)$/i,''))}finally{URL.revokeObjectURL(url)}}
- function pointerDown(e){if(!model||transform.dragging)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(model,true);if(measure&&hits[0]){const m=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));m.position.copy(hits[0].point);scene.add(m);measurePoints.push(m);if(measurePoints.length===2){updateInfo('Távolság: '+measurePoints[0].position.distanceTo(measurePoints[1].position).toFixed(4));measure=false;q('measure').setAttribute('aria-pressed','false')}return}if(hits[0]){selectObject(hits[0].object)}else{selected=null;keys=[];transform.detach();setSelection(false);q('add-key').disabled=true;q('save-animation').disabled=true;rebuildHierarchy();updateTimeline();updateInfo()}}
+ function pointerDown(e){if(!model||transform.dragging)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(model,true);if(measure&&hits[0]){const m=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));m.position.copy(hits[0].point);scene.add(m);measurePoints.push(m);if(measurePoints.length===2){updateInfo('Távolság: '+measurePoints[0].position.distanceTo(measurePoints[1].position).toFixed(4));measure=false;q('measure').setAttribute('aria-pressed','false')}return}if(hits[0]){selectObject(hits[0].object)}else{selected=null;keys=[];transform.detach();setSelection(false);q('add-key').disabled=true;q('save-animation').disabled=true;q('object-name').value='';rebuildHierarchy();updateTimeline();updateInfo()}}
  renderer.domElement.addEventListener('pointerdown',pointerDown);
  host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(selected)transform.setMode(b.dataset.edMode)}));
  q('file').addEventListener('change',e=>loadFile(e.target.files?.[0]).catch(err=>updateInfo('Betöltési hiba: '+err.message)));
@@ -139,7 +139,7 @@ export async function mountModelEditor(host){
  q('timeline-duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('duration').value=duration;keys=keys.filter(k=>k.time<=duration);setTime(currentTime);updateTimeline()});
  q('duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('timeline-duration').value=duration;keys=keys.filter(k=>k.time<=duration);updateTimeline()});
  function stop(){playing=false;cancelAnimationFrame(raf);q('play').textContent='Lejátszás'}
- function play(){if(!selected||keys.length<2){updateInfo('Legalább két kulcsképkocka szükséges.');return}stop();playing=true;playOrigin=currentTime;playStart=performance.now();q('play').textContent='Szünet';const tick=now=>{if(!playing)return;let t=playOrigin+(now-playStart)/1000;if(t>duration)t=0;setTime(t);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+ function play(){let hasTrack=false;model?.traverse(o=>{if((o.userData?.seakrAnimationKeys||[]).length>=2)hasTrack=true});if(!hasTrack){updateInfo('Legalább egy objektumon két kulcsképkocka szükséges.');return}stop();playing=true;playOrigin=currentTime;playStart=performance.now();q('play').textContent='Szünet';const tick=now=>{if(!playing)return;let t=playOrigin+(now-playStart)/1000;if(t>duration)t=0;setTime(t);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
  q('play').addEventListener('click',()=>playing?stop():play());q('stop').addEventListener('click',()=>{stop();setTime(0)});
  async function exportGlb(){if(!model)throw new Error('Nincs betöltött modell.');stop();const data=await exporter.parseAsync(model,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:'model/gltf-binary'});download(blob,sourceName+'-edited.glb')}
  function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
@@ -148,7 +148,7 @@ export async function mountModelEditor(host){
  q('fullscreen').addEventListener('click',()=>{const shell=host.querySelector('.studio-shell');if(!document.fullscreenElement)shell.requestFullscreen?.();else document.exitFullscreen?.()});
  async function renderVideo(){
   if(!model)throw new Error('Nincs modell betöltve.');
-  if(!keys.length)throw new Error('A rendereléshez előbb készíts kulcsképkockákat.');
+  let hasTrack=false;model.traverse(o=>{if((o.userData?.seakrAnimationKeys||[]).length>=1)hasTrack=true});if(!hasTrack)throw new Error('A rendereléshez előbb készíts kulcsképkockákat.');
   if(!window.MediaRecorder||!renderer.domElement.captureStream)throw new Error('A böngésző nem támogatja a helyi videórögzítést.');
   stop();const [w,h]=q('resolution').value.split('x').map(Number),fps=Number(q('fps').value),seconds=Math.max(1,Math.min(30,Number(q('duration').value)||5));
   const oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio(),oldAspect=camera.aspect,oldTime=currentTime;
