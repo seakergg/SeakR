@@ -75,4 +75,8 @@
     return { valid: issues.length === 0, count: manifest.length, issues };
   }
   window.SeakRModules = Object.freeze({ list, get, search, resolve, href, iconHref, current, validate, siteRoot: siteRoot.href });
+  const appearanceScript = document.createElement('script');
+  appearanceScript.src = new URL('assets/theme-engine.js', siteRoot).href;
+  appearanceScript.defer = false;
+  document.head.appendChild(appearanceScript);
 })();
