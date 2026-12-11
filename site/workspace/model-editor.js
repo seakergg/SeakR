@@ -49,7 +49,7 @@ export async function mountModelEditor(host){
     <button data-ed-clip aria-pressed="false">Vágósík</button><button data-ed-measure aria-pressed="false">Mérés</button>
    </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button><label class="field">Objektumnév<input data-ed-object-name type="text" placeholder="Objektum neve" disabled></label><button data-ed-rename disabled>Átnevezés</button><h3 style="margin-top:12px">OBJEKTUMHIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
    <section class="side-section"><h3>MOZGÁSGENERÁTOR / FIZIKA</h3>
-    <div class="status">Három pontból készülő Bézier-ív (kezdőpont · irányító pont · végpont), valamint egyszerű gravitációs mozgás.</div>
+    <div class="status">A három pont a kijelölt objektum helyzetéhez képest értendő (kezdőpont · irányító pont · végpont). Egyszerű gravitációs mozgás.</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0">
      <label style="font-size:10px;color:#a8c4dd">Kezdés X<input data-ed-curve-sx type="number" step=".1" value="0"></label>
      <label style="font-size:10px;color:#a8c4dd">Y<input data-ed-curve-sy type="number" step=".1" value="0"></label>
@@ -176,7 +176,7 @@ export async function mountModelEditor(host){
   const bounce=Math.max(0,Math.min(1,Number(q('restitution').value)||0));
   const base=selected.position.clone(),rot=selected.quaternion.toArray(),scale=selected.scale.toArray(),frames=[];
   const total=duration,steps=120,dt=total/steps;
-  let y=0,vy=kind==='jump'?Math.sqrt(2*gravity*2.2):kind==='bounce'?Math.sqrt(2*gravity*1.7):0;
+  let y=kind==='fall'?2.8:0,vy=kind==='jump'?Math.sqrt(2*gravity*2.2):kind==='bounce'?Math.sqrt(2*gravity*1.7):0;
   for(let i=0;i<=steps;i++){
    const t=i*dt;
    if(i){vy-=gravity*dt;y+=vy*dt;if(y<0){y=0;if(kind==='bounce'&&Math.abs(vy)>.35)vy=-vy*bounce;else vy=0}}
