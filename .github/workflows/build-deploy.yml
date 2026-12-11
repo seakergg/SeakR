@@ -115,15 +115,13 @@ jobs:
           s=p.read_text()
           dependency="implementation 'com.google.ar:core:1.56.0'"
           if dependency not in s:
-              s=s.replace("dependencies {", "dependencies {\\n    "+dependency, 1)
+              s=s.replace("dependencies {", "dependencies {" + chr(10) + "    " + dependency, 1)
           p.write_text(s)
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
           marker='<meta-data android:name="com.google.ar.core" android:value="optional" />'
           if marker not in s:
-              s=s.replace('<application', '<application', 1)
-              s=s.replace('>', '>\\n        '+marker, 1) if False else s
-              s=s.replace('</application>', '    '+marker+'\\n    </application>', 1)
+              s=s.replace('</application>', '    '+marker+chr(10)+'    </application>', 1)
           p.write_text(s)
           PY
       - name: Configure Maven Central mirror fallback
