@@ -1,3 +1,4 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
 const cors = {
   "Access-Control-Allow-Origin": "https://seakergg.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -50,6 +51,16 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") return new Response(JSON.stringify({ error:"Method not allowed" }), { status:405, headers });
   const auth = req.headers.get("authorization") || "";
   if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error:"Bejelentkezés szükséges." }), { status:401, headers });
+  {
+    const url = Deno.env.get("SUPABASE_URL") ?? "";
+    const keysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+    let publishableKey: string | undefined;
+    try { publishableKey = keysRaw ? (JSON.parse(keysRaw).default as string | undefined) : undefined; } catch { /* ignore */ }
+    const anonKey = publishableKey ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+    if (!url || !anonKey) return new Response(JSON.stringify({ error:"A szerver nincs beállítva." }), { status:503, headers });
+    const { data: u, error: ue } = await createClient(url, anonKey, { auth: { persistSession:false, autoRefreshToken:false } }).auth.getUser(auth.slice(7));
+    if (ue || !u.user) return new Response(JSON.stringify({ error:"Érvénytelen bejelentkezés." }), { status:401, headers });
+  }
   try {
     const body = await req.json();
     if (body.action === "languages") {
