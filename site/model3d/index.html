@@ -20,7 +20,7 @@ main{width:min(1200px,100%);margin:auto;padding:16px}.top{display:flex;justify-c
 <p class="notice">Eszközök: kijelölés, mozgatás, forgatás, méretezés, rács, drótváz, vágósík, kétpontos távolságmérés és GLB-export. A vágósík megjelenítési vágás, nem destruktív geometria-vágás.</p>
 </main>
 <script type="module">
-import { mountModelEditor } from './model-editor.js';
+import { mountModelEditor } from '../workspace/model-editor.js';
 const host=document.getElementById('editor');
 mountModelEditor(host).catch(error=>{host.textContent='A szerkesztő nem indítható el: '+(error?.message||error)});
 </script>
