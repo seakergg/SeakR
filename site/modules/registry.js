@@ -6,6 +6,7 @@ window.SEAKR_MODULES = [
 {id:'social',name:'Social',category:'Közösség',description:'Bejegyzések, követések, reakciók és értesítések.',status:'live',href:'../social/index.html',icon:'../assets/icons.svg#social'},
 {id:'communities',name:'Communities',category:'Közösség',description:'Nyilvános közösségek, tagság, csatornák és moderátori szerepkörök.',status:'live',href:'../communities/index.html',icon:'../assets/icons.svg#communities'},
 {id:'workspace',name:'Workspace',category:'Produktivitás',description:'Jegyzetek, dokumentumok és feladatok.',status:'live',href:'../workspace/index.html',icon:'../assets/icons.svg#workspace'},
+{id:'model3d',name:'SeakR 3D Studio',category:'3D modellezés',description:'3D modellek megtekintése, szerkesztése, mérése és GLB-exportja.',status:'live',href:'../model3d/index.html',icon:'../assets/icons.svg#workspace'},
 {id:'recipes',name:'Recipe sharing',category:'Receptek',description:'Saját receptek, hozzávalók, elkészítési lépések és nyilvános megosztás.',status:'live',href:'../recipes/index.html',icon:'../assets/icons.svg#recipes'},
 {id:'gaming',name:'Gaming',category:'Játék',description:'Seakk játszmaeredmények, élő partik és játékosstatisztikák.',status:'live',href:'../gaming/index.html',icon:'../assets/icons.svg#gaming'},
 {id:'jarvis',name:'SeakR Jarvis',category:'Vezérlés',description:'MediaPipe-alapú kézgesztusok, levegőrajz és virtuális billentyűzet.',status:'live',href:'../jarvis/index.html',icon:'../assets/icons.svg#jarvis'},
