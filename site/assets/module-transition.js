@@ -345,7 +345,7 @@ document.addEventListener('pointermove',event=>{
 document.addEventListener('pointerup',cancelBlankPress,{passive:true});
 document.addEventListener('pointercancel',cancelBlankPress,{passive:true});
 document.addEventListener('contextmenu',event=>{
- if(!longPressOpened)return;
+ if(!longPressOpened&&!blankPressStart)return;
  event.preventDefault();
 },{capture:true});
 compass.querySelector('.sc-backdrop').addEventListener('click',()=>setWheel(false));
