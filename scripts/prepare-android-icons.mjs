@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const site = path.join(root, 'site');
 const homepage = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
-const match = homepage.match(/<link rel="icon" href="data:image\/png;base64,([^"]+)"/i);
-if (!match) throw new Error('The SeakR homepage PNG logo favicon was not found.');
+const match = homepage.match(/<link rel="(?:icon|alternate icon)"[^>]*href="data:image\/png;base64,([^"]+)"/i);
+if (!match) throw new Error('The SeakR PNG build fallback was not found.');
 
 const png = Buffer.from(match[1], 'base64');
 if (png.length < 32 || png.toString('hex', 0, 8) !== '89504e470d0a1a0a') {
