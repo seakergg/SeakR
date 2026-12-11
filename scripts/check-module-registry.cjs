@@ -67,11 +67,7 @@ const integrationChecks = [
   ['site/dashboard/index.html', 'SeakRModules?.href(m)', 'A Dashboard nem a root-aware modulútvonalat használja.'],
   ['site/jarvis/index.html', "SeakRModules?.list('jarvis')", 'A Jarvis nem a közös modul-runtime-ot használja.'],
   ['site/jarvis/index.html', 'SeakRModules?.href(m)', 'A Jarvis nem a root-aware modulútvonalat használja.'],
-  ['site/modules/index.html', "list('directory')", 'A modulkatalógus nem a közös regisztert használja.'],
-  ['site/modules/index.html', "registry.search(search.value,'directory')", 'A modulkatalógus nem a közös keresőmotort használja.'],
   ['site/dashboard/index.html', "SeakRModules?.search(q,'dashboard')", 'A Dashboard nem a közös keresőmotort használja.'],
-  ['site/modules/index.html', 'registry.href(module)', 'A modulkatalógus nem a root-aware modulútvonalat használja.'],
-  ['site/modules/index.html', 'registry.iconHref(module)', 'A modulkatalógus nem a root-aware ikonútvonalat használja.'],
   ['site/model3d/index.html', 'module-transition.js', 'A 3D Studio nincs bekötve a közös navigációba.'],
   ['desktop/main.cjs', 'registrySandbox.window.SEAKR_MODULES', 'A desktop menü nem a közös modulregisztert használja.']
 ];
@@ -85,7 +81,7 @@ if (fs.readFileSync(path.join(root, 'site/assets/module-transition.js'), 'utf8')
 if (fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8').includes('const modules = [')) {
   errors.push('A desktop menüben maradt egy külön, kézzel karbantartott moduljegyzék.');
 }
-for (const id of ['jarvis', 'model3d', 'programmer']) {
+if (modules.some(module => module.id === 'modules')) errors.push('A megszüntetett Modulközpont még szerepel a modulregiszterben.');\nconst retiredModuleCenter = fs.readFileSync(path.join(siteRoot, 'modules', 'index.html'), 'utf8');\nif (!retiredModuleCenter.includes('../dashboard/index.html')) errors.push('A régi Modulközpont útvonala nem irányít át a Dashboardra.');\nfor (const id of ['jarvis', 'model3d', 'scanner', 'programmer']) {
   const module = modules.find(item => item.id === id);
   if (!module) errors.push('Kötelező modul hiányzik: ' + id);
   else if (module.showInSwitcher !== true || module.showInDesktop === false) errors.push(id + ': nincs minden fő modulindítóban engedélyezve.');
