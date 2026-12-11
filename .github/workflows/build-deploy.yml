@@ -275,4 +275,13 @@ jobs:
           make_latest: false
           target_commitish: ${{ github.sha }}
           body_path: snapshot-notes.md
-          files: snapshot-assets/**
+          files: |
+            snapshot-assets/*.dmg
+            snapshot-assets/*.dmg.blockmap
+            snapshot-assets/*.exe
+            snapshot-assets/*.exe.blockmap
+            snapshot-assets/*.apk
+            snapshot-assets/*.aab
+            snapshot-assets/*.zip
+            snapshot-assets/latest*.yml
+            snapshot-assets/builder-debug.yml
