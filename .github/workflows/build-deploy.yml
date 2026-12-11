@@ -29,6 +29,8 @@ jobs:
           node scripts/check-module-registry.cjs
           node --check site/modules/runtime.js
           node --check site/assets/module-transition.js
+          node --check site/sw.js
+          node scripts/check-inline-js.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -61,6 +63,7 @@ jobs:
           node --check desktop/main.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
+          node --check site/sw.js
           node --check site/scanner/model-library.js
           node --check site/workspace/scans.js
           node --input-type=module --check < site/workspace/model-editor.js
