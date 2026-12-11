@@ -23,7 +23,7 @@ self.addEventListener('push',e=>{let data={};try{data=e.data?e.data.json():{}}ca
  const request=e.request,u=new URL(request.url);
  if(request.method!=='GET'||u.origin!==location.origin)return;
  if(request.mode==='navigate'){
-  e.respondWith(fetch(request).then(response=>{
+  e.respondWith(fetch(request).then(async response=>{
    if(response.ok&&response.type!=='opaque'){const cache=await caches.open(CACHE);await cache.put(request,response.clone())}
    return response;
   }).catch(async()=>{
