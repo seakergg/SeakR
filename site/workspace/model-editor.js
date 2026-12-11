@@ -34,7 +34,7 @@ export async function mountModelEditor(host){
   <div class="studio-top">
    <span class="brand">SEAKR / 3D STUDIO</span>
    <input type="file" accept=".glb,.gltf" data-ed-file aria-label="Modell megnyitása">
-   <button data-ed-save-project>Projekt mentése</button><button data-ed-load-project>Projekt megnyitása</button><input type="file" accept=".seakr,.json,application/json" data-ed-project-file hidden>
+   <button data-ed-undo disabled>Visszavonás</button><button data-ed-redo disabled>Újra</button><button data-ed-save-project>Projekt mentése</button><button data-ed-load-project>Projekt megnyitása</button><input type="file" accept=".seakr,.json,application/json" data-ed-project-file hidden>
    <button data-ed-reset>Nézet</button><button data-ed-export>GLB export</button>
    <button data-ed-render>Videó render</button><button data-ed-image>PNG kép</button>
    <span class="spacer"></span><button data-ed-fullscreen>Teljes képernyő</button>
@@ -109,7 +109,16 @@ export async function mountModelEditor(host){
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
  viewport.append(renderer.domElement);
  const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;
- const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+ const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());
+ const undoStack=[],redoStack=[];let transformBefore=null;
+ function captureTransforms(){const states=[];if(model)model.traverse(o=>{if(o===model)return;states.push({path:objectPath(model,o),position:o.position.toArray(),rotation:o.quaternion.toArray(),scale:o.scale.toArray(),visible:o.visible,name:o.name})});return states.filter(x=>x.path)}
+ function applyTransforms(states){for(const state of states){const obj=resolveObjectPath(model,state.path);if(!obj)continue;obj.position.fromArray(state.position);obj.quaternion.fromArray(state.rotation);obj.scale.fromArray(state.scale);obj.visible=state.visible;obj.name=state.name;obj.updateMatrixWorld(true)}rebuildHierarchy();if(selected)q('object-name').value=selected.name||'';updateInfo()}
+ function updateHistoryButtons(){q('undo').disabled=!undoStack.length;q('redo').disabled=!redoStack.length}
+ function commitTransform(before){if(!before||!model)return;const after=captureTransforms();if(JSON.stringify(before)!==JSON.stringify(after)){undoStack.push({before,after});if(undoStack.length>80)undoStack.shift();redoStack.length=0;updateHistoryButtons()}}
+ transform.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value)transformBefore=captureTransforms();else{commitTransform(transformBefore);transformBefore=null}});
+ q('undo').addEventListener('click',()=>{const item=undoStack.pop();if(!item)return;applyTransforms(item.before);redoStack.push(item);updateHistoryButtons()});
+ q('redo').addEventListener('click',()=>{const item=redoStack.pop();if(!item)return;applyTransforms(item.after);undoStack.push(item);updateHistoryButtons()});
+ host.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='z')return;const tag=e.target?.tagName?.toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select'||e.target?.isContentEditable)return;e.preventDefault();if(e.shiftKey)q('redo').click();else q('undo').click()});
  const grid=new THREE.GridHelper(10,20,0x3676a7,0x19334b);scene.add(grid);
  scene.add(new THREE.HemisphereLight(0xc8eaff,0x182338,1.3));
  const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
