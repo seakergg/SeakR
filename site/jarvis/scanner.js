@@ -30,7 +30,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
     <div class="scan-status" id="jarvisScanCapabilities">Eszközfelismerés folyamatban…</div>
     <video id="jarvisScanVideo" playsinline muted></video>
-    <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség"><option value="balanced">Kiegyensúlyozott · gyorsabb</option><option value="high">Részletes · lassabb, több memória</option></select></div>
+    <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség"><option value="draft">Gyors előnézet · alacsony</option><option value="balanced" selected>Kiegyensúlyozott · közepes</option><option value="high">Részletes · magas</option><option value="ultra">Maximális részletesség · nagyon erőforrás-igényes</option></select></div><div class="scan-row"><select id="jarvisScanFormat" aria-label="Kimeneti 3D formátum"><option value="glb" selected>GLB · egyetlen megosztható fájl</option><option value="gltf">glTF · különálló fájlok</option><option value="obj">OBJ · széles körű kompatibilitás</option><option value="stl">STL · 3D nyomtatás</option><option value="ply">PLY · pontfelhő / mesh adat</option></select></div>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
       <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
@@ -88,11 +88,13 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const $ = id => document.getElementById(id);
   const video = $('jarvisScanVideo');
   const status = $('jarvisScanStatus');
-  let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
+  let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '', capturedScanSettings = null;
   let db = null, user = null, spaces = [];
   const scanMode = () => $('jarvisScanMode').value;
   const qualityMode = () => $('jarvisScanQuality').value;
-  const qualitySettings = () => qualityMode() === 'high' ? { maxFrames: 260, maxWidth: 2560, jpegQuality: 0.92, intervalMs: 900 } : { maxFrames: 180, maxWidth: 1920, jpegQuality: 0.86, intervalMs: 750 };
+  const QUALITY_PRESETS = { draft:{label:'Gyors előnézet',maxFrames:90,maxWidth:1280,jpegQuality:0.78,intervalMs:650,colmap:'low'},balanced:{label:'Kiegyensúlyozott',maxFrames:180,maxWidth:1920,jpegQuality:0.86,intervalMs:750,colmap:'medium'},high:{label:'Részletes',maxFrames:260,maxWidth:2560,jpegQuality:0.92,intervalMs:900,colmap:'high'},ultra:{label:'Maximális részletesség',maxFrames:360,maxWidth:3072,jpegQuality:0.95,intervalMs:1100,colmap:'extreme'} };
+  const qualitySettings = () => QUALITY_PRESETS[qualityMode()] || QUALITY_PRESETS.balanced;
+  const outputFormat = () => $('jarvisScanFormat').value;
   let scanCapabilities = {
     platform: 'web', manufacturer: '', model: '',
     lidarSupported: false, depthApiSupported: false,
@@ -142,7 +144,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
 
   function say(message) { status.textContent = message; }
-  function updateProgress() { const settings = qualitySettings(); $('jarvisScanProgress').style.width = Math.min(100, frames.length / settings.maxFrames * 100) + '%'; }
+  function updateProgress() { const settings = capturedScanSettings || qualitySettings(); $('jarvisScanProgress').style.width = Math.min(100, frames.length / settings.maxFrames * 100) + '%'; }
+  function lockScanSettings(locked) { $('jarvisScanMode').disabled = locked; $('jarvisScanQuality').disabled = locked; $('jarvisScanFormat').disabled = locked; }
   function stopCamera() {
     recording = false;
     if (timer) clearInterval(timer);
@@ -179,7 +182,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     }
   }
   function captureFrame() {
-    const settings = qualitySettings();
+    const settings = capturedScanSettings || qualitySettings();
     if (!recording || video.readyState < 2 || frames.length >= settings.maxFrames) return;
     const scale = Math.min(1, settings.maxWidth / video.videoWidth);
     const canvas = document.createElement('canvas');
@@ -197,10 +200,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
   function startRecording() {
     if (!stream || recording) return;
+    capturedScanSettings = { ...qualitySettings(), quality:qualityMode(), format:outputFormat(), scanMode:scanMode() };
     frames = [];
     zipBlob = null;
     zipName = '';
     recording = true;
+    lockScanSettings(true);
     $('jarvisScanRecord').disabled = true;
     $('jarvisScanStop').disabled = false;
     $('jarvisScanShare').disabled = true;
@@ -211,11 +216,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
   function stopRecording() {
     recording = false;
+    lockScanSettings(false);
     if (timer) clearInterval(timer);
     timer = null;
     $('jarvisScanRecord').disabled = !stream;
     $('jarvisScanStop').disabled = true;
-    say('Rögzítés leállítva · ' + frames.length + ' kép. ' + (frames.length < 35 ? 'Kevés a kép a részletes modellhez; ha lehet, készíts több, jól átfedő nézetet. ' : '') + 'ZIP készítéséhez nyomd meg a „ZIP megosztása” gombot a Workspace kiválasztása után.');
+    say('Rögzítés leállítva · ' + frames.length + '/' + (capturedScanSettings?.maxFrames || qualitySettings().maxFrames) + ' kép · ' + (capturedScanSettings?.label || qualitySettings().label) + ' · kimenet: ' + String(capturedScanSettings?.format || outputFormat()).toUpperCase() + '. ' + (frames.length < 35 ? 'Kevés a kép a részletes modellhez; készíts több, jól átfedő nézetet. ' : '') + 'A ZIP a képadatokat tartalmazza; a kiválasztott formátumú 3D modell a helyi feldolgozáskor készül el.');
     $('jarvisScanShare').disabled = !frames.length;
     $('jarvisScanDownload').disabled = !frames.length;
   }
@@ -228,13 +234,16 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     zip.file('scan-manifest.json', JSON.stringify({
       format: 'SeakR-Jarvis-Photogrammetry-Dataset',
       version: 1,
-      scanMode: scanMode(),
+      scanMode: capturedScanSettings?.scanMode || scanMode(),
       capturedAt: new Date().toISOString(),
       frameCount: frames.length,
-      captureIntervalMs: qualitySettings().intervalMs,
-      reconstructionQuality: qualityMode(),
-      jpegQuality: qualitySettings().jpegQuality,
-      maxImageWidth: qualitySettings().maxWidth,
+      captureIntervalMs: (capturedScanSettings || qualitySettings()).intervalMs,
+      reconstructionQuality: capturedScanSettings?.quality || qualityMode(),
+      reconstructionPreset: capturedScanSettings?.colmap || qualitySettings().colmap,
+      outputFormat: capturedScanSettings?.format || outputFormat(),
+      qualityLabel: capturedScanSettings?.label || qualitySettings().label,
+      jpegQuality: (capturedScanSettings || qualitySettings()).jpegQuality,
+      maxImageWidth: (capturedScanSettings || qualitySettings()).maxWidth,
       imageDimensions: frames[0] ? { width: frames[0].width, height: frames[0].height } : null,
       reconstruction: 'not_performed',
       deviceCapabilities: scanCapabilities,
@@ -253,7 +262,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'jarvis-room-scan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.zip';
+      a.download = 'seakr-scan-' + (capturedScanSettings?.scanMode || scanMode()) + '-' + (capturedScanSettings?.quality || qualityMode()) + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '.zip';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
       say('A fotogrammetriai képcsomag letöltése elindult. Ez még nem kész 3D modell.');
