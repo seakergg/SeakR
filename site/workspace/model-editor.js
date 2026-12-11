@@ -34,6 +34,7 @@ export async function mountModelEditor(host){
   <div class="studio-top">
    <span class="brand">SEAKR / 3D STUDIO</span>
    <input type="file" accept=".glb,.gltf" data-ed-file aria-label="Modell megnyitása">
+   <button data-ed-save-project>Projekt mentése</button><button data-ed-load-project>Projekt megnyitása</button><input type="file" accept=".seakr,.json,application/json" data-ed-project-file hidden>
    <button data-ed-reset>Nézet</button><button data-ed-export>GLB export</button>
    <button data-ed-render>Videó render</button><button data-ed-image>PNG kép</button>
    <span class="spacer"></span><button data-ed-fullscreen>Teljes képernyő</button>
@@ -156,6 +157,40 @@ export async function mountModelEditor(host){
  renderer.domElement.addEventListener('pointerdown',pointerDown);
  host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(selected)transform.setMode(b.dataset.edMode)}));
  q('file').addEventListener('change',e=>loadFile(e.target.files?.[0]).catch(err=>updateInfo('Betöltési hiba: '+err.message)));
+ function objectPath(root,obj){const path=[];let node=obj;while(node&&node!==root){const parent=node.parent;if(!parent)return null;path.unshift(parent.children.indexOf(node));node=parent}return node===root?path:null}
+ function resolveObjectPath(root,path){let node=root;for(const index of path||[]){if(!node?.children?.[index])return null;node=node.children[index]}return node}
+ function bytesToBase64(bytes){let binary='';const chunk=0x8000;for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));return btoa(binary)}
+ function base64ToBuffer(encoded){const binary=atob(encoded),bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);return bytes.buffer}
+ async function saveProject(){
+  if(!model)throw new Error('Nincs menthető modell.');
+  const glb=await exporter.parseAsync(model,{binary:true,onlyVisible:false}),bytes=new Uint8Array(glb),tracks=[];
+  model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(Array.isArray(frames)&&frames.length){const path=objectPath(model,o);if(path)tracks.push({path,name:o.name||o.type,frames:frames.map(k=>({time:k.time,position:k.position,rotation:k.rotation,scale:k.scale}))})}});
+  const project={format:'seakr-3d-project',version:1,name:sourceName,model:bytesToBase64(bytes),duration,easing:easeMode,tracks};
+  download(new Blob([JSON.stringify(project)],{type:'application/json'}),(sourceName||'seakr-project')+'.seakr');
+  updateInfo('Projekt mentve · '+tracks.length+' animációs sáv · anyagok és textúrák a modellben.');
+ }
+ async function loadProject(file){
+  const project=JSON.parse(await file.text());
+  if(project.format!=='seakr-3d-project'||project.version!==1||typeof project.model!=='string')throw new Error('Nem támogatott vagy hibás SeakR projektfájl.');
+  if(project.model.length>180000000)throw new Error('A projektfájl túl nagy a böngészős betöltéshez.');
+  const buffer=base64ToBuffer(project.model);
+  const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
+  loadScene(gltf.scene,project.name||'seakr-project');
+  let restored=0;
+  for(const track of Array.isArray(project.tracks)?project.tracks:[]){
+   const obj=resolveObjectPath(model,track.path);
+   if(!obj||!Array.isArray(track.frames))continue;
+   const frames=track.frames.filter(k=>Number.isFinite(k.time)&&Array.isArray(k.position)&&k.position.length===3&&Array.isArray(k.rotation)&&k.rotation.length===4&&Array.isArray(k.scale)&&k.scale.length===3).map(k=>({time:Math.max(0,Math.min(30,k.time)),position:k.position.map(Number),rotation:k.rotation.map(Number),scale:k.scale.map(Number)}));
+   if(frames.length){obj.userData.seakrAnimationKeys=frames;restored++}
+  }
+  duration=Math.max(1,Math.min(30,Number(project.duration)||5));easeMode=['linear','ease-in','ease-out','ease-in-out','smooth'].includes(project.easing)?project.easing:'linear';
+  q('timeline-duration').value=duration;q('duration').value=duration;q('easing').value=easeMode;
+  if(selected){keys=selected.userData.seakrAnimationKeys||[];updateTimeline()}
+  updateInfo('Projekt betöltve · '+restored+' animációs sáv visszaállítva.');fit();
+ }
+ q('save-project').addEventListener('click',()=>saveProject().catch(e=>updateInfo('Projektmentési hiba: '+e.message)));
+ q('load-project').addEventListener('click',()=>q('project-file').click());
+ q('project-file').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)loadProject(file).catch(err=>updateInfo('Projektbetöltési hiba: '+err.message)).finally(()=>{e.target.value=''})});
  q('reset').addEventListener('click',fit);q('grid').addEventListener('click',()=>{grid.visible=!grid.visible;q('grid').setAttribute('aria-pressed',String(grid.visible))});
  q('wire').addEventListener('click',()=>{wire=!wire;model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.wireframe=wire});q('wire').setAttribute('aria-pressed',String(wire))});
  q('clip').addEventListener('click',()=>{clip=!clip;renderer.localClippingEnabled=clip;const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.clippingPlanes=clip?[plane]:[]});q('clip').setAttribute('aria-pressed',String(clip))});
