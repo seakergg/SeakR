@@ -53,6 +53,7 @@ body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const cfg=window.SEAK_AUTH_CONFIG||{},$=id=>document.getElementById(id);
+try{const draft=JSON.parse(localStorage.getItem('seakr_social_share_draft')||'null');if(draft){localStorage.removeItem('seakr_social_share_draft');$('postText').value=[draft.text,draft.url].filter(Boolean).join('\\n\\n').slice(0,3000);$('charCount').textContent=$('postText').value.length+' / 3000'}}catch{}
 let db=null,user=null,mode='all',posts=[],profiles=new Map(),following=new Set(),reactions=[],comments=[],notifications=[],notificationsOpen=false,notificationFilter='all',notificationRefreshAt=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(t){$('notice').textContent=t}
