@@ -15,15 +15,15 @@
 .welcome-foot a{color:#72dfff;text-decoration:none}
 .prompt-chips{display:flex;gap:6px;flex-wrap:wrap}.prompt-chips button{font-size:11px;padding:6px 9px}
 @media(max-width:650px){.welcome-steps{grid-template-columns:1fr}.welcome-foot{align-items:flex-start}}
-body.profile-focus{background:radial-gradient(ellipse at 50% -12%,#164b8866,transparent 58%),#02040a}
+body.profile-focus{background:radial-gradient(ellipse at 50% -12%,color-mix(in srgb,var(--profile-accent,#72e5ff) 24%,transparent),transparent 58%),#02040a}
 body.profile-focus .wrap{max-width:1120px;padding:clamp(12px,3vw,30px)}
 body.profile-focus .hero{margin:clamp(18px,4vh,42px) 0}
 body.profile-focus .hero h1{font-size:clamp(30px,5vw,46px);letter-spacing:-1.4px;text-shadow:0 0 28px #42cfff55}
-body.profile-focus .grid{display:none}
+body.profile-focus .hero{display:none}\nbody.profile-focus .grid{display:none}
 body.profile-focus #profilePanel{display:block!important;animation:profileEnter .55s cubic-bezier(.2,.8,.2,1) both}
-body.profile-focus #profilePanel{border-color:#347eae;background:linear-gradient(145deg,#0d2340ee,#06101fee);box-shadow:0 18px 70px #0008}
+body.profile-focus #profilePanel{min-height:calc(100vh - 60px);border-color:var(--profile-accent,#347eae);background:linear-gradient(145deg,color-mix(in srgb,var(--profile-accent,#0d2340) 12%,#0d2340ee),#06101fee);box-shadow:0 18px 70px #0008}
 body.profile-focus .profile-head{padding:10px 0 18px}
-body.profile-focus .avatar.large{width:96px;height:96px;flex-basis:96px;box-shadow:0 0 0 5px #1a527a55,0 0 35px #31bfff33}
+body.profile-focus .avatar.large{width:96px;height:96px;flex-basis:96px;border-color:var(--profile-accent,#347eae);box-shadow:0 0 0 5px color-mix(in srgb,var(--profile-accent,#72e5ff) 28%,transparent),0 0 35px color-mix(in srgb,var(--profile-accent,#72e5ff) 24%,transparent)}\nbody.profile-focus .profile-stat b{color:var(--profile-accent,#72e5ff)}\nbody.profile-focus .profile-edit input[type=color]{height:42px;padding:4px;cursor:pointer}
 body.profile-focus .profile-stat{transition:transform .2s,border-color .2s,background .2s}
 body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#72dfff;background:#0b2540}
 .profile-tools{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -44,25 +44,10 @@ body.profile-focus .profile-stat:hover{transform:translateY(-3px);border-color:#
 <body class="seakr-app seakr-social"><main class="wrap">
 
 <header class="hero"><div class="eyebrow">SEAKR · KÖZÖSSÉGI HÁLÓZAT</div><h1>Social</h1><p class="muted">Oszd meg a pillanataidat, kövesd az embereket, és kapcsolódj a közösséghez.</p></header>
-<section id="communityWelcome" class="card community-welcome">
- <div class="row"><div><span class="welcome-kicker">ÜDV A SEAKR SOCIALBEN</span><h2 style="margin:5px 0">A saját hírfolyamod, a saját közösséged. 👋</h2><p class="muted" style="margin:0">Ossz meg bejegyzéseket, reagálj, kommentelj, és fedezz fel új embereket.</p></div><button id="dismissWelcome" class="secondary" aria-label="Bezárás">×</button></div>
- <div class="welcome-steps">
-  <div><b>01 · Fedezz fel</b><span>Találj új profilokat és érdekes bejegyzéseket.</span></div>
-  <div><b>02 · Kapcsolódj</b><span>Kövess embereket, reagálj és beszélgess velük.</span></div>
-  <div><b>03 · Posztolj</b><span>Ossz meg gondolatot, képet, ötletet vagy kérdést.</span></div>
- </div>
- <div class="welcome-foot"><span>🤝 Közös alap: tisztelet, kíváncsiság, segítőkészség.</span><a href="../communities/index.html">Témaközösségek felfedezése →</a></div>
-</section>
 <section class="card"><div class="row"><b id="account">Fiók ellenőrzése…</b><a href="../connect/index.html">Fiókközpont →</a></div><div id="notice" class="notice" style="margin-top:9px">Kapcsolódás…</div></section>
 <div class="grid"><main>
 <section class="card"><div class="row"><b>Értesítések <span id="unreadCount" class="small"></span></b><div class="row"><button id="toggleNotifications" class="secondary">Megnyitás</button><button id="markAllNotificationsRead" class="secondary" disabled>Mind olvasott</button></div></div><div class="row" style="justify-content:flex-start;margin:8px 0"><button id="noticeAll" class="secondary active" type="button">Összes</button><button id="noticeUnread" class="secondary" type="button">Olvasatlan</button><span id="noticeUpdated" class="small"></span></div><div id="notifications" class="hidden"><div class="empty">Betöltés…</div></div></section>
-<section class="card"><div class="compose"><b>Mi jár a fejedben?</b><div class="prompt-chips" aria-label="Bejegyzésindító ötletek">
- <button type="button" class="secondary" data-prompt="intro">👋 Bemutatkozom</button>
- <button type="button" class="secondary" data-prompt="question">❓ Kérdésem van</button>
- <button type="button" class="secondary" data-prompt="idea">💡 Van egy ötletem</button>
- <button type="button" class="secondary" data-prompt="help">🧩 Segítséget kérek</button>
-</div>
-<textarea id="postText" maxlength="3000" placeholder="Ossz meg valamit a SeakR közösséggel…"></textarea><div class="row"><span class="small" id="charCount">0 / 3000</span><button id="publish">Közzététel</button></div></div></section>
+<section class="card"><div class="compose"><b>Mi jár a fejedben?</b><textarea id="postText" maxlength="3000" placeholder="Ossz meg valamit a SeakR közösséggel…"></textarea><div class="row"><span class="small" id="charCount">0 / 3000</span><button id="publish">Közzététel</button></div></div></section>
 <section class="card"><div class="row"><div class="tabs"><button id="allTab" class="active">Neked</button><button id="followingTab" class="secondary">Követettek</button></div><button id="refresh" class="secondary">Frissítés</button></div></section>
 <div id="feed" class="feed"><div class="empty">Betöltés…</div></div>
 </main><aside>
@@ -184,11 +169,12 @@ function renderFeed(){
   $('feed').append(el);
  }
 }
-async function openProfile(id){
- if(new URLSearchParams(location.search).get('view')==='profile'&&id===user?.id)document.body.classList.add('profile-focus');
+async function openProfile(id,options={}){
+ if(!options.noHistory){const next=new URL(location.href);next.searchParams.set('profile',id);next.searchParams.delete('view');history.pushState({seakrProfile:id},'',next)}
+ document.body.classList.add('profile-focus');
  $('profilePanel').classList.remove('hidden');$('profileContent').innerHTML='<div class="empty">Profil betöltése…</div>';
- const result=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url,created_at').eq('id',id).maybeSingle();
- const p=result.data;if(result.error||!p){$('profileContent').innerHTML='<div class="empty">A profil nem érhető el.</div>';return}profiles.set(p.id,p);
+ const result=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url,profile_color,created_at').eq('id',id).maybeSingle();
+ const p=result.data;if(result.error||!p){$('profileContent').innerHTML='<div class="empty">A profil nem érhető el.</div>';return}profiles.set(p.id,p);$('profilePanel').style.setProperty('--profile-accent',/^#[0-9a-f]{6}$/i.test(p.profile_color||'')?p.profile_color:'#72e5ff');
  const results=await Promise.all([
   db.from('seakr_follows').select('follower_id').eq('followed_id',id).order('created_at',{ascending:false}).limit(100),
   db.from('seakr_follows').select('followed_id').eq('follower_id',id).order('created_at',{ascending:false}).limit(100),
@@ -211,15 +197,15 @@ async function openProfile(id){
   const tools=$('profileContent').querySelector('.profile-tools');
   if(tools){
    const edit=document.createElement('form');edit.id='profileEditForm';edit.className='profile-edit hidden';
-   edit.innerHTML='<label>Megjelenített név<input name="display_name" maxlength="60" required value="'+esc(p.display_name||'')+'"></label><label>Felhasználónév<input name="username" maxlength="30" required value="'+esc(p.username||'')+'"></label><label class="wide">Bemutatkozás<textarea name="bio" maxlength="500">'+esc(p.bio||'')+'</textarea></label><label>Hely<input name="location" maxlength="100" value="'+esc(p.location||'')+'"></label><label>Weboldal<input name="website" type="url" maxlength="300" value="'+esc(p.website||'')+'"></label><label class="wide">Profilkép URL<input name="avatar_url" type="url" maxlength="1000" value="'+esc(p.avatar_url||'')+'"></label><div class="wide row"><span class="small">A módosítások a profilodban jelennek meg.</span><button type="submit">Mentés</button></div>';
+   edit.innerHTML='<label>Megjelenített név<input name="display_name" maxlength="60" required value="'+esc(p.display_name||'')+'"></label><label>Felhasználónév<input name="username" maxlength="30" required value="'+esc(p.username||'')+'"></label><label class="wide">Bemutatkozás<textarea name="bio" maxlength="500">'+esc(p.bio||'')+'</textarea></label><label>Hely<input name="location" maxlength="100" value="'+esc(p.location||'')+'"></label><label>Weboldal<input name="website" type="url" maxlength="300" value="'+esc(p.website||'')+'"></label><label class="wide">Profilkép URL<input name="avatar_url" type="url" maxlength="1000" value="'+esc(p.avatar_url||'')+'"></label><label>Profil színe<input name="profile_color" type="color" value="'+esc(/^#[0-9a-f]{6}$/i.test(p.profile_color||'')?p.profile_color:'#72e5ff')+'"></label><div class="wide row"><span class="small">A módosítások a profilodban jelennek meg.</span><button type="submit">Mentés</button></div>';
    tools.insertAdjacentElement('afterend',edit);
    $('editProfileToggle').onclick=()=>edit.classList.toggle('hidden');
    $('copyProfileLink').onclick=async()=>{const url=new URL('../social/?profile='+encodeURIComponent(user.id),location.href).href;try{await navigator.clipboard.writeText(url);note('Profilhivatkozás a vágólapra másolva.')}catch{note(url)}};
-   edit.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(edit);const values=Object.fromEntries(['display_name','username','bio','location','website','avatar_url'].map(k=>[k,String(f.get(k)||'').trim()||null]));const {error}=await db.from('seakr_profiles').update(values).eq('id',user.id);if(error){note('Profil mentése nem sikerült: '+error.message);return}note('Profil mentve.');await openProfile(user.id);});
+   edit.addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(edit);const values=Object.fromEntries(['display_name','username','bio','location','website','avatar_url','profile_color'].map(k=>[k,String(f.get(k)||'').trim()||null]));const {error}=await db.from('seakr_profiles').update(values).eq('id',user.id);if(error){note('Profil mentése nem sikerült: '+error.message);return}note('Profil mentve.');await openProfile(user.id);});
   }
  }
 }
-async function toggleProfileFollow(id){await toggleFollow(id);await openProfile(id)}
+async function toggleProfileFollow(id){await toggleFollow(id);await openProfile(id,{noHistory:true})}
 async function publish(){
  const content=$('postText').value.trim();if(!content)return;
  const {error}=await db.from('seakr_posts').insert({author_id:user.id,content});
@@ -247,10 +233,6 @@ async function deleteComment(id){
  if(error){note('Hozzászólás törlése nem sikerült: '+error.message);return}await loadFeed();
 }
 $('publish').onclick=publish;
-const promptTexts={intro:'Sziasztok! Új vagyok itt. Engem mostanában ez foglalkoztat: ',question:'Van egy kérdésem a közösséghez: ',idea:'Van egy ötletem, amit szívesen megvitatnék: ',help:'Ebben szeretnék segítséget kérni: '};
-document.querySelector('.prompt-chips')?.addEventListener('click',e=>{const b=e.target.closest('[data-prompt]');if(!b)return;const t=$('postText');t.value=promptTexts[b.dataset.prompt]||'';t.focus();$('charCount').textContent=t.value.length+' / 3000';});
-$('dismissWelcome')?.addEventListener('click',()=>{const el=$('communityWelcome');el.classList.add('hidden');try{localStorage.setItem('seakr-community-welcome-v1','1')}catch{}});
-try{if(localStorage.getItem('seakr-community-welcome-v1')==='1')$('communityWelcome')?.classList.add('hidden')}catch{}
 $('postText').addEventListener('input',()=>$('charCount').textContent=$('postText').value.length+' / 3000');
 $('refresh').onclick=async()=>{await loadPeople();await loadFeed();await loadNotifications()};
 $('toggleNotifications').onclick=async()=>{notificationsOpen=!notificationsOpen;await loadNotifications()};
@@ -263,7 +245,8 @@ $('followingTab').onclick=()=>{mode='following';$('followingTab').className='act
 $('peopleSearch').oninput=()=>renderPeople();
 $('people').addEventListener('click',e=>{const b=e.target.closest('[data-follow]'),p=e.target.closest('[data-profile]');if(b)toggleFollow(b.dataset.follow);else if(p)openProfile(p.dataset.profile)});
 $('profileContent').addEventListener('click',e=>{const f=e.target.closest('[data-profile-follow]'),p=e.target.closest('[data-profile]');if(f)toggleProfileFollow(f.dataset.profileFollow);else if(p)openProfile(p.dataset.profile)});
-$('closeProfile').onclick=()=>$('profilePanel').classList.add('hidden');
+$('closeProfile').onclick=()=>{const clean=new URL(location.href);clean.searchParams.delete('profile');clean.searchParams.delete('view');history.replaceState(null,'',clean);$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus')};
+window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('profile');if(id)openProfile(id,{noHistory:true});else{$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus')}});
 $('feed').addEventListener('click',e=>{const p=e.target.closest('[data-profile]');if(p)openProfile(p.dataset.profile)});
 $('feed').addEventListener('click',e=>{const r=e.target.closest('[data-react]'),d=e.target.closest('[data-delete-post]'),c=e.target.closest('[data-delete-comment]');if(r)toggleReaction(r.dataset.react);if(d)deletePost(d.dataset.deletePost);if(c)deleteComment(c.dataset.deleteComment)});
 $('feed').addEventListener('submit',e=>{const f=e.target.closest('[data-comment]');if(!f)return;e.preventDefault();addComment(f.dataset.comment,f.querySelector('input'))});
@@ -273,7 +256,7 @@ else{
  db=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const {data,error}=await db.auth.getSession();if(error)note(error.message);user=data.session?.user||null;
  if(!user){$('account').textContent='Nincs bejelentkezve';note('A közösségi feed használatához jelentkezz be a SeakR fiókközpontban.');$('feed').innerHTML='<div class="empty"><a href="../connect/index.html">Bejelentkezés a SeakR fiókkal →</a></div>'}
- else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();const profileView=new URLSearchParams(location.search);const requestedProfile=profileView.get('profile');if(profileView.get('view')==='profile'||requestedProfile){document.body.classList.add('profile-focus');await openProfile(requestedProfile||user.id);}db.channel('seakr-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'seakr_notifications',filter:'recipient_id=eq.'+user.id},payload=>{if(payload.eventType==='INSERT'){window.SeakRFX?.notice('Új értesítés érkezett!');if(!document.hidden)window.SeakRCore?.activity?.('Új Social értesítés érkezett','info','social')}loadNotifications()}).subscribe();note('Kapcsolódva.')}
+ else{$('account').textContent='Bejelentkezve: '+(user.email||user.id.slice(0,8));await loadPeople();await loadFeed();await loadNotifications();const profileView=new URLSearchParams(location.search);const requestedProfile=profileView.get('profile');if(profileView.get('view')==='profile'||requestedProfile){document.body.classList.add('profile-focus');await openProfile(requestedProfile||user.id,{noHistory:true});}db.channel('seakr-notifications-'+user.id).on('postgres_changes',{event:'*',schema:'public',table:'seakr_notifications',filter:'recipient_id=eq.'+user.id},payload=>{if(payload.eventType==='INSERT'){window.SeakRFX?.notice('Új értesítés érkezett!');if(!document.hidden)window.SeakRCore?.activity?.('Új Social értesítés érkezett','info','social')}loadNotifications()}).subscribe();note('Kapcsolódva.')}
  db.auth.onAuthStateChange((_event,session)=>{user=session?.user||null;if(!user){$('account').textContent='Nincs bejelentkezve';$('feed').innerHTML='<div class="empty">Jelentkezz be a közösségi feed használatához.</div>'}});
 }
 </script>
