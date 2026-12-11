@@ -9,6 +9,10 @@ for (const file of files) {
     const attrs = scripts[i][1], source = scripts[i][2];
     if (!source.trim()) continue;
     try {
+      if (/\btype\s*=\s*["']importmap["']/i.test(attrs)) {
+        JSON.parse(source);
+        continue;
+      }
       if (/\btype\s*=\s*["']module["']/i.test(attrs)) {
         const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
         if (result.status !== 0) throw new Error(result.stderr || 'Module syntax check failed');
