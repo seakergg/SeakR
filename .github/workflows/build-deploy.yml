@@ -270,6 +270,8 @@ jobs:
           path: dist-ios/SeakR-iOS-Simulator.zip
   desktop:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    env:
+      WINDOWS_SIGNING_READY: ${{ secrets.WINDOWS_CERTIFICATE_P12 != '' && secrets.WINDOWS_CERTIFICATE_PASSWORD != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -286,6 +288,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Prepare SeakR desktop and browser icons
+        run: node scripts/prepare-android-icons.mjs
       - name: Check JavaScript syntax
         run: |
           node scripts/check-module-registry.cjs
@@ -300,9 +304,19 @@ jobs:
       - name: Build Windows native desktop controller
         if: matrix.platform == 'windows'
         run: npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=x64 --dist-url=https://electronjs.org/headers
-      - name: Build Windows installer EXE
-        if: matrix.platform == 'windows'
+      - name: Build signed Windows installer
+        if: matrix.platform == 'windows' && env.WINDOWS_SIGNING_READY == 'true'
+        env:
+          WIN_CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE_P12 }}
+          WIN_CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: npm run desktop:win -- -c.forceCodeSigning=true
+      - name: Build unsigned Windows installer
+        if: matrix.platform == 'windows' && env.WINDOWS_SIGNING_READY != 'true'
         run: npm run desktop:win
+      - name: Warn when Windows signing certificate is not configured
+        if: matrix.platform == 'windows' && env.WINDOWS_SIGNING_READY != 'true'
+        shell: bash
+        run: echo "::warning::Windows installer is unsigned. Configure WINDOWS_CERTIFICATE_P12 and WINDOWS_CERTIFICATE_PASSWORD repository secrets to enable Authenticode signing."
       - name: Build universal macOS native desktop controller
         if: matrix.platform == 'macos'
         run: |
