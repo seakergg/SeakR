@@ -32,6 +32,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <div class="scan-row" id="jarvisScanNativeActions" hidden><button type="button" id="jarvisScanInstallArCore">ARCore Depth beállítása</button></div>
     <video id="jarvisScanVideo" playsinline muted></video>
     <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség és pontosság"><option value="draft">Gyors · 90 kép · 1280 px</option><option value="balanced" selected>Kiegyensúlyozott · 180 kép · 1920 px</option><option value="high">Részletes · 260 kép · 2560 px</option><option value="ultra">Maximális · 360 kép · 3072 px · erőforrás-igényes</option></select></div><div class="scan-row"><select id="jarvisScanFormat" aria-label="Kimeneti 3D formátum"><option value="glb" selected>GLB · egyetlen megosztható fájl</option><option value="gltf">glTF · különálló fájlok</option><option value="obj">OBJ · széles körű kompatibilitás</option><option value="stl">STL · 3D nyomtatás</option><option value="ply">PLY · pontfelhő / mesh adat</option></select></div>
+    <div class="scan-row"><select id="jarvisScanCorrection" aria-label="AI és geometriai korrekció"><option value="off">Korrekció kikapcsolva · nyers rekonstrukció</option><option value="local" selected>Helyi AI nélküli geometriai javítás · offline</option><option value="cloud">OpenAI felhős AI-elemzés + helyi javítás</option></select></div>
+    <p id="jarvisScanCorrectionHint">Az offline mód végez kíméletes hálótisztítást és enyhe simítást. Az eredeti nyers mesh külön megmarad.</p>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
       <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
@@ -96,6 +98,18 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const QUALITY_PRESETS = { draft:{label:'Gyors előnézet',maxFrames:90,maxWidth:1280,jpegQuality:0.78,intervalMs:650,colmap:'low'},balanced:{label:'Kiegyensúlyozott',maxFrames:180,maxWidth:1920,jpegQuality:0.86,intervalMs:750,colmap:'medium'},high:{label:'Részletes',maxFrames:260,maxWidth:2560,jpegQuality:0.92,intervalMs:900,colmap:'high'},ultra:{label:'Maximális részletesség',maxFrames:360,maxWidth:3072,jpegQuality:0.95,intervalMs:1100,colmap:'extreme'} };
   const qualitySettings = () => QUALITY_PRESETS[qualityMode()] || QUALITY_PRESETS.balanced;
   const outputFormat = () => $('jarvisScanFormat').value;
+  const correctionMode = () => $('jarvisScanCorrection').value;
+  let cloudCorrectionProfile = null;
+  function updateCorrectionHint() {
+    const mode = correctionMode();
+    $('jarvisScanCorrectionHint').textContent = mode === 'off'
+      ? 'A feldolgozó a nyers rekonstrukciót exportálja; az eredeti geometria változatlan marad.'
+      : mode === 'local'
+        ? 'Offline, helyben futó geometriai hálótisztítás és enyhe simítás. Nem igényel internetet vagy AI-kulcsot.'
+        : 'A felhő csak a szkennelés technikai metaadatait elemzi OpenAI-val, majd korrekciós profilt ad a helyi Blender-feldolgozónak. A kameraképek nem kerülnek fel a felhőbe.';
+  }
+  $('jarvisScanCorrection').addEventListener('change', updateCorrectionHint);
+  updateCorrectionHint();
   let scanCapabilities = {
     platform: 'web', manufacturer: '', model: '',
     lidarSupported: false, depthApiSupported: false,
@@ -154,7 +168,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   function say(message) { status.textContent = message; }
   function updateProgress() { const settings = capturedScanSettings || qualitySettings(); $('jarvisScanProgress').style.width = Math.min(100, frames.length / settings.maxFrames * 100) + '%'; }
-  function lockScanSettings(locked) { $('jarvisScanMode').disabled = locked; $('jarvisScanQuality').disabled = locked; $('jarvisScanFormat').disabled = locked; }
+  function lockScanSettings(locked) { $('jarvisScanMode').disabled = locked; $('jarvisScanQuality').disabled = locked; $('jarvisScanFormat').disabled = locked; $('jarvisScanCorrection').disabled = locked; }
   function stopCamera() {
     recording = false;
     if (timer) clearInterval(timer);
@@ -219,7 +233,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
   function startRecording() {
     if (!stream || recording) return;
-    capturedScanSettings = { ...qualitySettings(), quality:qualityMode(), format:outputFormat(), scanMode:scanMode() };
+    capturedScanSettings = { ...qualitySettings(), quality:qualityMode(), format:outputFormat(), scanMode:scanMode(), correction:correctionMode() };
+    cloudCorrectionProfile = null;
     frames = [];
     zipBlob = null;
     zipName = '';
@@ -246,6 +261,26 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
   async function makeZip() {
     if (!frames.length) throw new Error('Nincs rögzített képkocka.');
+    if ((capturedScanSettings?.correction || 'off') === 'cloud' && !cloudCorrectionProfile) {
+      if (!db || !user) throw new Error('A felhős AI-korrekcióhoz bejelentkezés szükséges. Válaszd az offline módot, vagy jelentkezz be.');
+      const { data: sessionData } = await db.auth.getSession();
+      if (!sessionData?.session?.access_token) throw new Error('A felhős AI-korrekcióhoz érvényes bejelentkezés szükséges.');
+      say('OpenAI elemzi a szkennelés metaadatait; a képek nem kerülnek feltöltésre…');
+      const { data, error } = await db.functions.invoke('seakr-scan-ai-correction', { body: {
+        scan: {
+          mode: capturedScanSettings?.scanMode || 'room',
+          frameCount: frames.length,
+          imageWidth: frames[0]?.width || 0,
+          imageHeight: frames[0]?.height || 0,
+          quality: capturedScanSettings?.quality || 'balanced',
+          outputFormat: capturedScanSettings?.format || 'glb'
+        }
+      }});
+      if (error || !data?.profile) throw new Error(data?.error === 'provider_not_configured'
+        ? 'Az OpenAI-kulcs nincs beállítva a Supabase szerverén. Válaszd az offline módot, vagy állítsd be az OPENAI_API_KEY titkot.'
+        : 'A felhős AI-korrekció nem érhető el: ' + (data?.error || error?.message || 'ismeretlen hiba'));
+      cloudCorrectionProfile = data.profile;
+    }
     const JSZip = (await import('https://esm.sh/jszip@3.10.1')).default;
     const zip = new JSZip();
     const images = zip.folder('images');
@@ -260,6 +295,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       reconstructionQuality: capturedScanSettings?.quality || qualityMode(),
       reconstructionPreset: capturedScanSettings?.colmap || qualitySettings().colmap,
       outputFormat: capturedScanSettings?.format || outputFormat(),
+      correctionMode: capturedScanSettings?.correction || 'off',
+      aiCorrectionProfile: cloudCorrectionProfile,
       qualityLabel: capturedScanSettings?.label || qualitySettings().label,
       jpegQuality: (capturedScanSettings || qualitySettings()).jpegQuality,
       maxImageWidth: (capturedScanSettings || qualitySettings()).maxWidth,
