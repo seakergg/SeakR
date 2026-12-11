@@ -59,9 +59,21 @@ def main():
     safe_extract(archive, work)
     if not images.is_dir() or not list(images.glob("*.jpg")) and not list(images.glob("*.jpeg")):
         fail("A ZIP nem tartalmaz images/frame-XXXX.jpg képeket.")
-    emit(8, "COLMAP: kamerák és képpont-egyezések keresése…")
+    manifest_path = work / "scan-manifest.json"
+    manifest = {}
+    if manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            manifest = {}
+    image_count = len(list(images.glob("*.jpg"))) + len(list(images.glob("*.jpeg")))
+    if image_count < 20:
+        fail(f"Túl kevés kép a megbízható rekonstrukcióhoz ({image_count}/20). Készíts több, átfedő képet.")
+    requested_quality = manifest.get("reconstructionQuality", "balanced")
+    quality = "high" if requested_quality == "high" and image_count >= 100 else "medium"
+    emit(8, f"COLMAP: {image_count} kép elemzése, {quality} részletesség…")
     run([colmap, "automatic_reconstructor", "--workspace_path", str(work),
-         "--image_path", str(images), "--quality", "low", "--mesher", "poisson"])
+         "--image_path", str(images), "--quality", quality, "--mesher", "poisson"])
     candidates = [dense / "0" / "meshed-poisson.ply", dense / "meshed-poisson.ply",
                   dense / "0" / "fused.ply"]
     model = next((p for p in candidates if p.is_file()), None)
@@ -77,15 +89,20 @@ def main():
         "if hasattr(bpy.ops.wm, 'ply_import'): bpy.ops.wm.ply_import(filepath=str(src))\n"
         "else: bpy.ops.import_mesh.ply(filepath=str(src))\n"
         "bpy.ops.object.select_all(action='SELECT')\n"
-        "bpy.ops.export_scene.gltf(filepath=str(dst), export_format='GLB', use_selection=True)\n",
+        "for obj in bpy.context.selected_objects:\n"
+        "    if obj.type == 'MESH':\n"
+        "        obj.data.validate(clean_customdata=True)\n"
+        "        for poly in obj.data.polygons: poly.use_smooth = True\n"
+        "bpy.ops.export_scene.gltf(filepath=str(dst), export_format='GLB', use_selection=True, export_apply=True, export_attributes=True)\n",
         encoding="utf-8")
     run([blender, "--background", "--python", str(exporter), "--", str(model), str(glb)])
     if not glb.is_file() or glb.stat().st_size < 1024:
         fail("A Blender nem készített érvényes GLB-fájlt.")
     emit(100, "Elkészült a helyi 3D modell.")
     print(json.dumps({"ok": True, "modelPath": str(glb), "sizeBytes": glb.stat().st_size,
-                      "format": "glb", "appearance": "vertex-color-if-present",
-                      "note": "Helyi mesh; UV-fotótextúra nem garantált."}), flush=True)
+                      "format": "glb", "imageCount": image_count, "quality": quality,
+                      "appearance": "vertex-color-if-present",
+                      "note": "Helyi mesh; fotóalapú UV-textúrázás külön textúrázó eszköz nélkül nem garantált."}), flush=True)
 
 if __name__ == "__main__":
     try:
