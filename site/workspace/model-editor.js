@@ -15,7 +15,7 @@ export async function mountModelEditor(host){
  .seakr-studio .studio-top{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#08182a;border-bottom:1px solid var(--line)}
  .seakr-studio .brand{font-weight:750;color:#8ce9ff;margin-right:8px}.seakr-studio .spacer{flex:1}
  .seakr-studio .studio-view{position:relative;min-width:0;min-height:0;background:#030914}
- .seakr-studio .studio-view canvas{display:block;width:100%;height:100%;min-height:360px;touch-action:none}
+ .seakr-studio .studio-view canvas{display:block;width:100%;height:100%;min-height:0;touch-action:none}
  .seakr-studio .view-hud{position:absolute;left:10px;top:10px;pointer-events:none;color:#b8d5ea;background:#071729c9;border:1px solid #244765;border-radius:7px;padding:6px 9px;font-size:11px}
  .seakr-studio .studio-side{overflow:auto;background:#081626;border-left:1px solid var(--line);padding:10px;min-width:0}
  .seakr-studio .side-section{border-bottom:1px solid #1c3b57;padding:8px 0}.seakr-studio h3{font-size:12px;color:#8fe5ff;margin:0 0 8px;letter-spacing:.04em}
@@ -25,7 +25,7 @@ export async function mountModelEditor(host){
  .seakr-studio .timeline-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
  .seakr-studio .timeline-track{height:72px;min-width:420px;position:relative;background:repeating-linear-gradient(90deg,#10253a 0,#10253a 1px,transparent 1px,transparent 10%);border:1px solid #244765;border-radius:7px}
  .seakr-studio .playhead{position:absolute;top:0;bottom:0;width:2px;background:#7de8ff;pointer-events:none}
- .seakr-studio .key-dot{position:absolute;top:24px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px}
+ .seakr-studio .key-dot{position:absolute;top:24px;width:12px;height:12px;min-width:12px;padding:0;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px;cursor:pointer}.key-dot:hover{background:#fff}
  .seakr-studio .track-label{position:absolute;left:8px;top:5px;color:#a8c4dd;font-size:10px}
  .seakr-studio .status{color:#a8c4dd;font-size:11px;white-space:pre-wrap;padding-top:6px}
  @media(max-width:850px){.seakr-studio .studio-shell{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(55vh,1fr) auto 170px}.seakr-studio .studio-side{border-left:0;border-top:1px solid var(--line);max-height:34vh}.seakr-studio .studio-view canvas{height:58vh}.seakr-studio .studio-timeline{grid-column:1}}
@@ -99,10 +99,10 @@ export async function mountModelEditor(host){
  }
  function updateTimeline(){
   const track=q('track');track.querySelectorAll('.key-dot').forEach(n=>n.remove());
-  keys.forEach(k=>{const dot=document.createElement('i');dot.className='key-dot';dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka: '+k.time.toFixed(2)+' mp';track.append(dot)});
+  keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka törlése: '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);track.append(dot)});
   q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);q('timeline-info').textContent=keys.length+' kulcsképkocka · '+duration+' mp';
  }
- function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(selected)interpolate(selected,currentTime);updateTimeline();updateInfo()}
+ function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(selected)interpolate(selected,currentTime);updateTimeline();updateInfo()}\n q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;keys.splice(index,1);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.');});
  function updateInfo(extra=''){
   if(!model){info.textContent='Nincs modell betöltve.';return}
   const b=new THREE.Box3().setFromObject(model),z=b.getSize(new THREE.Vector3()),meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
@@ -147,7 +147,7 @@ export async function mountModelEditor(host){
   const oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio(),oldAspect=camera.aspect,oldTime=currentTime;
   renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const stream=renderer.domElement.captureStream(fps);const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  if(!mime){stream.getTracks().forEach(t=>t.stop());renderer.setSize(oldSize.x,oldSize.y,false);renderer.setPixelRatio(oldRatio);camera.aspect=oldAspect;camera.updateProjectionMatrix();throw new Error('Nem található támogatott WebM kódoló.')}
+  if(!mime){stream.getTracks().forEach(t=>t.stop());renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();throw new Error('Nem található támogatott WebM kódoló.')}
   const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:w>=1920?12000000:7000000}),chunks=[];
   recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=e=>reject(e.error||new Error('Renderelési hiba'))});
