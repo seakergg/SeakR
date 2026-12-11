@@ -108,7 +108,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     const platform = scanCapabilities.platform || 'ismeretlen';
     const lidar = scanCapabilities.lidarSupported ? 'elérhető' : 'nem észlelhető';
     const depth = scanCapabilities.depthApiSupported
-      ? 'ARCore Depth elérhető'
+      ? 'ARCore Depth elérhető (kameramozgásból számított mélység, nem fizikai LiDAR)'
       : scanCapabilities.arCoreSupported && !scanCapabilities.arCoreInstalled
         ? 'ARCore támogatott, telepítés szükséges'
         : 'ARCore Depth nem érhető el';
@@ -147,7 +147,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       scanCapabilities.reason = 'native_detection_failed';
       scanCapabilities.detectionError = error?.message || String(error);
     }
-    scanCapabilities.nativeDepthCaptureActive = false;
+    if (typeof scanCapabilities.nativeDepthCaptureActive !== 'boolean') scanCapabilities.nativeDepthCaptureActive = false;
     renderCapabilities();
     return scanCapabilities;
   }
