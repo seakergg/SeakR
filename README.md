@@ -57,7 +57,7 @@ A chathez a felhasználóknak ugyanabba a Supabase Auth projektbe kell belépni�
 
 
 ## SeakR AI
-A `/ai/` oldalon érhető el a privát AI-beszélgetési felület. A `seakr-ai` Supabase Edge Function JWT-ellenőrzéssel és felhasználói RLS-kontextussal fut; az OpenAI-kulcs kizárólag szerveroldali `OPENAI_API_KEY` secret lehet. A kulcsot a Supabase Dashboard Edge Function Secrets részén kell beállítani, soha nem a `site/connect/config.js` fájlban. A funkció jelenleg az OpenAI szolgáltatóhoz és az engedélyezett modellekhez van előkészítve.
+A `/ai/` oldalon érhető el a privát AI-beszélgetési felület. A szerveres SeakR AI és a 3D szkenner felhős AI-korrekciója minden felhasználó saját OpenAI API-kulcsát használja; nincs közös, fejlesztői API-keret. A kulcsot első használat előtt az AI-beállításoknál kell megadni. A SeakR a kulcsot felhasználónként elkülönítve, titkosítva tárolja a Supabase Vaultban, és csak hitelesített szerveroldali Edge Function fér hozzá. A kulcs soha nem kerül a nyilvános klienskódba. A helyi WebGPU/Ollama módok nem használnak OpenAI API-keretet.
 
 A Communities modulban a közösségi adminisztrátorok és moderátorok felhasználónév alapján küldhetnek privát meghívót. A meghívott a Communities oldali Meghívásaim listában fogadhatja el vagy utasíthatja el; elfogadáskor a tagság szerveroldali triggerrel jön létre.
 
