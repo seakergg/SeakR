@@ -2,6 +2,13 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('seakrDesktop', Object.freeze({
   getInfo: () => ipcRenderer.invoke('seakr-desktop:info'),
+  reconstructScan: () => ipcRenderer.invoke('seakr-scan:reconstruct'),
+  onScanProgress: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, payload) => callback(payload);
+    ipcRenderer.on('seakr-scan:progress', listener);
+    return () => ipcRenderer.removeListener('seakr-scan:progress', listener);
+  },
   requestPermission: () => ipcRenderer.invoke('seakr-desktop:permission'),
   move: (x, y) => ipcRenderer.send('seakr-desktop:move', { x, y }),
   button: (down) => ipcRenderer.send('seakr-desktop:button', !!down),
