@@ -376,8 +376,8 @@ async function workspaceAiSend(){
   let answer='';
   if(mode==='server'){
    const {data,error}=await db.functions.invoke('seakr-ai',{body:{threadId:workspaceAiThreadId,prompt:promptText.slice(0,7900),model:['gpt-4.1','gpt-4.1-mini'].includes(model)?model:'gpt-4.1-mini'}});
-   if(error){let detail='';try{const body=await error.context?.json();detail=body?.error||'';}catch{}throw new Error(detail==='provider_not_configured'?'A szerveres AI szolgáltató nincs konfigurálva.':'A szerveres SeakR AI kérése nem sikerült.');}
-   if(data?.error)throw new Error(data.error==='provider_not_configured'?'A szerveres AI szolgáltató nincs konfigurálva.':'AI-hiba: '+data.error);
+   if(error){let detail='';try{const body=await error.context?.json();detail=body?.error||'';}catch{}throw new Error(detail==='user_key_not_configured'?'A szerveres AI-hoz előbb add meg a saját OpenAI-kulcsodat a SeakR AI oldalon (/ai/).':'A szerveres SeakR AI kérése nem sikerült.');}
+   if(data?.error)throw new Error(data.error==='user_key_not_configured'?'A szerveres AI-hoz előbb add meg a saját OpenAI-kulcsodat a SeakR AI oldalon (/ai/).':'AI-hiba: '+data.error);
    workspaceAiThreadId=data.threadId;answer=String(data.answer||'');
   }else{
    if(!workspaceAiThreadId){const {data,error}=await db.from('seakr_ai_threads').insert({user_id:user.id,title:('Workspace · '+$('codeFilePath').value).slice(0,72),provider:'webllm',model}).select('id').single();if(error)throw new Error('Az AI-beszélgetés nem hozható létre: '+error.message);workspaceAiThreadId=data.id;}
