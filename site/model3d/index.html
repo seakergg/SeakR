@@ -20,6 +20,9 @@ body{display:flex;flex-direction:column}
 <header class="studio-header"><strong>SEAKR / 3D STUDIO</strong><span>Modellezés · animáció · render</span><nav><a href="../modules/index.html">Modulok</a><a href="../workspace/index.html">Workspace</a><a href="../jarvis/index.html">Jarvis</a></nav></header>
 <div id="editor"></div>
 <footer class="studio-footer">Helyi szerkesztés és renderelés · a videó a böngésző WebM rögzítőjével készül · a projekt automatikus mentése még nem érhető el.</footer>
+<script src="../modules/registry.js"></script>
+<script src="../modules/runtime.js"></script>
+<script src="../assets/module-transition.js"></script>
 <script type="module">
 import { mountModelEditor } from '../workspace/model-editor.js';
 const host=document.getElementById('editor');
