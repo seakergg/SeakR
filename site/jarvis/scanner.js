@@ -90,7 +90,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const status = $('jarvisScanStatus');
   let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
   let db = null, user = null, spaces = [];
-  const scanMode = () => $('jarvisScanMode').value;\n  const qualityMode = () => $('jarvisScanQuality').value;\n  const qualitySettings = () => qualityMode() === 'high' ? { maxFrames: 260, maxWidth: 2560, jpegQuality: 0.92, intervalMs: 900 } : { maxFrames: 180, maxWidth: 1920, jpegQuality: 0.86, intervalMs: 750 };
+  const scanMode = () => $('jarvisScanMode').value;
+  const qualityMode = () => $('jarvisScanQuality').value;
+  const qualitySettings = () => qualityMode() === 'high' ? { maxFrames: 260, maxWidth: 2560, jpegQuality: 0.92, intervalMs: 900 } : { maxFrames: 180, maxWidth: 1920, jpegQuality: 0.86, intervalMs: 750 };
   let scanCapabilities = {
     platform: 'web', manufacturer: '', model: '',
     lidarSupported: false, depthApiSupported: false,
