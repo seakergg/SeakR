@@ -24,13 +24,14 @@ const runtimeSandbox = {
 };
 vm.runInNewContext(fs.readFileSync(path.join(siteRoot, 'modules', 'runtime.js'), 'utf8'), runtimeSandbox, { timeout: 1000 });
 const moduleRuntime = runtimeSandbox.window.SeakRModules;
-if (!moduleRuntime || typeof moduleRuntime.href !== 'function' || typeof moduleRuntime.iconHref !== 'function') {
+if (!moduleRuntime || typeof moduleRuntime.href !== 'function' || typeof moduleRuntime.iconHref !== 'function' || typeof moduleRuntime.search !== 'function') {
   errors.push('A modul-runtime nem biztosít root-aware href/iconHref függvényeket.');
 } else {
   const modelUrl = moduleRuntime.href('model3d');
   const iconUrl = moduleRuntime.iconHref('model3d');
   if (modelUrl !== 'https://example.test/SeakR/model3d/index.html') errors.push('A modulútvonal nem tartja meg a telepítési alapútvonalat: ' + modelUrl);
   if (iconUrl !== 'https://example.test/SeakR/assets/icons.svg#model3d') errors.push('Az ikonútvonal nem a közös asset gyökérből oldódik fel: ' + iconUrl);
+  if (!moduleRuntime.search('háromdimenziós', 'directory').some(module => module.id === 'model3d')) errors.push('A modulkeresés nem találja meg az ékezetes kulcsszavakat.');
 }
 
 const routes = new Set();
@@ -63,6 +64,8 @@ const integrationChecks = [
   ['site/jarvis/index.html', "SeakRModules?.list('jarvis')", 'A Jarvis nem a közös modul-runtime-ot használja.'],
   ['site/jarvis/index.html', 'SeakRModules?.href(m)', 'A Jarvis nem a root-aware modulútvonalat használja.'],
   ['site/modules/index.html', "list('directory')", 'A modulkatalógus nem a közös regisztert használja.'],
+  ['site/modules/index.html', "registry.search(search.value,'directory')", 'A modulkatalógus nem a közös keresőmotort használja.'],
+  ['site/dashboard/index.html', "SeakRModules?.search(q,'dashboard')", 'A Dashboard nem a közös keresőmotort használja.'],
   ['site/modules/index.html', 'SeakRModules?.href(m)', 'A modulkatalógus nem a root-aware modulútvonalat használja.'],
   ['site/model3d/index.html', 'module-transition.js', 'A 3D Studio nincs bekötve a közös navigációba.'],
   ['desktop/main.cjs', 'registrySandbox.window.SEAKR_MODULES', 'A desktop menü nem a közös modulregisztert használja.']
