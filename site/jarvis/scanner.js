@@ -72,8 +72,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       : 'A natív mélységfunkció elérhetőségét a készülék API-ja jelezte.';
     $('jarvisScanCapabilities').textContent =
       'Eszköz: ' + (device || scanCapabilities.platform || 'ismeretlen') +
-      '\\nAutomatikusan kiválasztott mód: ' + pipeline +
-      '\\n' + details;
+      '\nAutomatikusan kiválasztott mód: ' + pipeline +
+      '\n' + details;
   }
 
   async function detectScanCapabilities() {
