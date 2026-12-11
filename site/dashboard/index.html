@@ -59,7 +59,7 @@ palette.addEventListener('click',event=>{const item=event.target.closest('.comma
 document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'){event.preventDefault();openPalette(!palette.classList.contains('open'))}else if(event.key==='Escape'&&palette.classList.contains('open'))openPalette(false)});
 grid.addEventListener('click',event=>{const link=event.target.closest('[data-module]');if(link)remember(link.dataset.module)});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>location.href=new URL(b.dataset.go,location.href).href));
-render();renderRecent();updateBriefing();updateClock();setInterval(updateClock,30000);})();
+window.addEventListener('storage',event=>{if(event.key==='seakr-recent-modules')renderRecent();if(event.key==='seakr-core-activity-v1')updateBriefing()});window.addEventListener('seakr:activity',updateBriefing);window.addEventListener('seakr:activity-read',updateBriefing);window.addEventListener('seakr:activity-cleared',updateBriefing);render();renderRecent();updateBriefing();updateClock();setInterval(updateClock,30000);})();
 </script><script src="dashboard-enhancements.js"></script><script src="../assets/module-transition.js"></script>
 <script src="../assets/seakr-fx.js"></script>
 <script src="../assets/seakr-ambient.js"></script>
