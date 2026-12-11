@@ -174,9 +174,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     }
   }
   function captureFrame() {
-    if (!recording || video.readyState < 2 || frames.length >= 150) return;
-    const maxWidth = 1600;
-    const scale = Math.min(1, maxWidth / video.videoWidth);
+    const settings = qualitySettings();
+    if (!recording || video.readyState < 2 || frames.length >= settings.maxFrames) return;
+    const scale = Math.min(1, settings.maxWidth / video.videoWidth);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -186,9 +186,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       if (!blob || !recording) return;
       frames.push({ blob, width: canvas.width, height: canvas.height, at: new Date().toISOString() });
       updateProgress();
-      say('Szkennelés folyamatban · ' + frames.length + '/150 kép. Lassan mozogj, a szomszédos képek fedjék át egymást.');
-      if (frames.length >= 150) stopRecording();
-    }, 'image/jpeg', 0.78);
+      say('Szkennelés folyamatban · ' + frames.length + '/' + settings.maxFrames + ' kép. Lassan mozogj, a szomszédos képek fedjék át egymást.');
+      if (frames.length >= settings.maxFrames) stopRecording();
+    }, 'image/jpeg', settings.jpegQuality);
   }
   function startRecording() {
     if (!stream || recording) return;
@@ -226,7 +226,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       scanMode: scanMode(),
       capturedAt: new Date().toISOString(),
       frameCount: frames.length,
-      captureIntervalMs: 650,
+      captureIntervalMs: qualitySettings().intervalMs,\n      reconstructionQuality: qualityMode(),\n      jpegQuality: qualitySettings().jpegQuality,\n      maxImageWidth: qualitySettings().maxWidth,
       imageDimensions: frames[0] ? { width: frames[0].width, height: frames[0].height } : null,
       reconstruction: 'not_performed',
       deviceCapabilities: scanCapabilities,
