@@ -24,11 +24,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Prepare SeakR web app icon
+        run: node scripts/prepare-android-icons.mjs
       - name: Validate module registry before Pages deployment
         run: |
           node scripts/check-module-registry.cjs
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/runtime.js
+          node --check scripts/prepare-android-icons.mjs
+          node --check scripts/prepare-android-icons.mjs
           node --check site/assets/module-transition.js
           node --check site/sw.js
           node scripts/check-inline-js.mjs
@@ -74,6 +78,8 @@ jobs:
         run: npm install
       - name: Create Android project
         run: npx cap add android
+      - name: Apply SeakR Android launcher icon
+        run: node scripts/prepare-android-icons.mjs
       - name: Configure known app visibility for Jarvis
         run: |
           python3 - <<'PY'
