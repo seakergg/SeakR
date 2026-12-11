@@ -38,7 +38,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       const heading = document.createElement('h3');
       heading.textContent = row.title;
       const desc = document.createElement('p');
-      desc.textContent = (names.get(row.workspace_id) || 'Közös Workspace') + ' · ' + (row.scan.frame_count || 0) + ' kép · ' + new Date(row.updated_at).toLocaleString('hu-HU');
+      desc.textContent = (names.get(row.workspace_id) || 'Közös Workspace') + ' · ' + (row.scan.scan_mode === 'object' ? 'Tárgyszkennelés' : 'Szobaszkennelés') + ' · ' + (row.scan.frame_count || 0) + ' kép · ' + new Date(row.updated_at).toLocaleString('hu-HU');
       const status = document.createElement('div');
       status.className = 'item-meta';
       const tag = document.createElement('span');
