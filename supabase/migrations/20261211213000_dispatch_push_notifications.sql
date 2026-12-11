@@ -55,7 +55,8 @@ begin
       'Content-Type', 'application/json',
       'apikey', 'sb_publishable_5pwqYGZdwKcJYP2PsDrUKQ_D3nYRDcn',
       'x-seakr-hook-secret', v_secret
-    )
+    ),
+    timeout_milliseconds := 10000
   );
   return new;
 end;
