@@ -5,7 +5,7 @@ Ez a csomag a FoodSeak és a Seakk önálló webalkalmazásait egy GitHub Pages/
 ## GitHub Pages
 1. A csomag tartalmát töltsd fel egy saját repository `main` ágára.
 2. GitHub → Settings → Pages → Source: **GitHub Actions**.
-3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/`, a Social feed a `/social/`, a központi modulközpont pedig a `/modules/` útvonalon érhető el. A Communities a `/communities/`, a Recipe sharing a `/recipes/`, a Gaming pedig a `/gaming/` útvonalon érhető el. A Gaming a Supabase-alapú Seakk-partik eredményeit és játékosstatisztikáit kapcsolja a közös SeakR-profilhoz. A SeakR AI modul biztonságos szerveroldali integrációjának előkészítése folyamatban van.
+3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/`, a Social feed a `/social/`, A Communities a `/communities/`, a Recipe sharing a `/recipes/`, a Gaming pedig a `/gaming/` útvonalon érhető el. A Gaming a Supabase-alapú Seakk-partik eredményeit és játékosstatisztikáit kapcsolja a közös SeakR-profilhoz. A SeakR AI modul biztonságos szerveroldali integrációjának előkészítése folyamatban van.
 
 ## Automatizált build (GitHub Actions)
 Minden push a `main` ágra elindítja a webes ellenőrzést és – ha a runner/build sikeres – az Android, Windows és macOS csomagolást is. A GitHub Actions futás **Artifacts** részéből tölthetők le az eredmények:
