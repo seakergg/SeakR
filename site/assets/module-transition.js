@@ -296,7 +296,7 @@ body{padding-top:0!important}
 @media(max-width:380px){#seakr-compass .sc-orbit{width:94vw}#seakr-compass .sc-item{width:64px;min-height:66px}#seakr-compass .sc-icon{width:40px;height:40px}#seakr-compass .sc-icon svg{width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){#seakr-compass,#seakr-compass .sc-item{transition:none!important;animation:none!important}#seakr-compass.open .sc-item{opacity:1;transform:scale(1);translate:-50% -50%}}
 `;
-document.head.append(compassStyle);
+document.head.append(compassStyle);\nconst mobileSwitcherStyle=document.createElement('style');\nmobileSwitcherStyle.textContent='@media (pointer:coarse) and (max-width:760px){#seakr-current-module{display:none!important}}';\ndocument.head.append(mobileSwitcherStyle);
 function positionWheel(){
  const radius=Math.max(108,Math.min(window.innerWidth*.39,window.innerHeight*.39,330));
  const items=[...compass.querySelectorAll('.sc-item')];
@@ -309,15 +309,48 @@ function setWheel(open){
  launcher.setAttribute('aria-expanded',String(open));
  document.body.style.overflow=open?'hidden':'';
  if(open){positionWheel();const active=compass.querySelector('.sc-item[aria-current="page"]')||compass.querySelector('.sc-item');setTimeout(()=>active?.focus(),90)}
- else launcher.focus();
+ else if(!window.matchMedia('(pointer: coarse)').matches)launcher.focus();
 }
 launcher.addEventListener('click',()=>setWheel(!compass.classList.contains('open')));
+
+// On phones, open the radial switcher only after a deliberate long press on a blank area.
+let blankPressTimer=0,blankPressStart=null,longPressOpened=false;
+const blankPressExcluded='button,a,input,textarea,select,summary,label,[contenteditable="true"],[role="button"],[role="link"],video,canvas,iframe,svg,.sc-item,#seakr-compass,#seakr-current-module,[data-no-module-switch]';
+function cancelBlankPress(){
+ if(blankPressTimer){clearTimeout(blankPressTimer);blankPressTimer=0}
+ blankPressStart=null;
+}
+document.addEventListener('pointerdown',event=>{
+ if(event.pointerType!=='touch'||!event.isPrimary||!window.matchMedia('(pointer: coarse)').matches)return;
+ const target=event.target instanceof Element?event.target:null;
+ if(!target||target.closest(blankPressExcluded)||compass.classList.contains('open'))return;
+ cancelBlankPress();
+ blankPressStart={x:event.clientX,y:event.clientY};
+ blankPressTimer=window.setTimeout(()=>{
+  blankPressTimer=0;
+  if(!blankPressStart||compass.classList.contains('open'))return;
+  longPressOpened=true;
+  window.getSelection?.()?.removeAllRanges();
+  setWheel(true);
+  window.setTimeout(()=>{longPressOpened=false},1400);
+ },650);
+},{passive:true});
+document.addEventListener('pointermove',event=>{
+ if(!blankPressStart)return;
+ if(Math.hypot(event.clientX-blankPressStart.x,event.clientY-blankPressStart.y)>12)cancelBlankPress();
+},{passive:true});
+document.addEventListener('pointerup',cancelBlankPress,{passive:true});
+document.addEventListener('pointercancel',cancelBlankPress,{passive:true});
+document.addEventListener('contextmenu',event=>{
+ if(!longPressOpened)return;
+ event.preventDefault();
+},{capture:true});
 compass.querySelector('.sc-backdrop').addEventListener('click',()=>setWheel(false));
 document.addEventListener('keydown',event=>{
  const isOpen=compass.classList.contains('open');
  const target=event.target;
  const editable=target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
- if(!isOpen&&!editable&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.key.toLowerCase()==='m'){
+ if(!isOpen&&!editable&&!window.matchMedia('(pointer: coarse)').matches&&!event.altKey&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&event.key.toLowerCase()==='m'){
   event.preventDefault();setWheel(true);return;
  }
  if(!isOpen)return;
