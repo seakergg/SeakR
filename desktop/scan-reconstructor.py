@@ -74,7 +74,8 @@ def main():
         "import bpy, sys\nfrom pathlib import Path\n"
         "src=Path(sys.argv[-2]); dst=Path(sys.argv[-1])\n"
         "bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)\n"
-        "bpy.ops.wm.ply_import(filepath=str(src))\n"
+        "if hasattr(bpy.ops.wm, 'ply_import'): bpy.ops.wm.ply_import(filepath=str(src))\n"
+        "else: bpy.ops.import_mesh.ply(filepath=str(src))\n"
         "bpy.ops.object.select_all(action='SELECT')\n"
         "bpy.ops.export_scene.gltf(filepath=str(dst), export_format='GLB', use_selection=True)\n",
         encoding="utf-8")
