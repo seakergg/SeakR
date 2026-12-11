@@ -102,18 +102,16 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   function renderCapabilities() {
     const device = [scanCapabilities.manufacturer, scanCapabilities.model].filter(Boolean).join(' ');
-    const pipeline = scanCapabilities.selectedPipeline === 'roomplan'
-      ? 'Apple RoomPlan / LiDAR'
-      : scanCapabilities.selectedPipeline === 'arcore-depth'
-        ? 'ARCore Depth'
-        : 'Fotogrammetriai képrögzítés';
-    const details = scanCapabilities.selectedPipeline === 'photogrammetry'
-      ? 'A készülékhez nem igazolható natív mélységszkennelés; átfedő képeket gyűjtünk.'
-      : 'A natív mélységfunkció elérhetőségét a készülék API-ja jelezte.';
+    const pipeline = 'Fotogrammetriai képrögzítés';
+    const details = scanCapabilities.lidarSupported
+      ? 'LiDAR-támogatás észlelve, de a jelenlegi rögzítés még képkockákat ment; a natív mélységadatok nincsenek bekötve.'
+      : scanCapabilities.depthApiSupported
+        ? 'Az ARCore Depth API elérhető ezen az eszközön, de a jelenlegi verzió még nem használja a mélységképeket a modellhez.'
+        : 'A készülékhez nem igazolható natív mélységszkennelés; átfedő kameraképeket gyűjtünk.';
     $('jarvisScanCapabilities').textContent =
       'Eszköz: ' + (device || scanCapabilities.platform || 'ismeretlen') +
-      '\nAutomatikusan kiválasztott mód: ' + pipeline +
-      '\n' + details;
+      '\\nTényleges rögzítési mód: ' + pipeline +
+      '\\n' + details;
   }
 
   async function detectScanCapabilities() {
