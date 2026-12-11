@@ -17,7 +17,11 @@ const errors = [];
 const ids = new Set();
 const runtimeSandbox = {
   window: { SEAKR_MODULES: modules },
-  document: { currentScript: { src: 'https://example.test/SeakR/modules/runtime.js' } },
+  document: {
+    currentScript: { src: 'https://example.test/SeakR/modules/runtime.js' },
+    createElement: () => ({}),
+    head: { appendChild: () => {} }
+  },
   location: { href: 'https://example.test/SeakR/dashboard/index.html' },
   URL,
   Map
