@@ -69,3 +69,19 @@ for each row execute function seakr_private.dispatch_push_notification();
 
 comment on function seakr_private.dispatch_push_notification() is
   'Dispatches newly created SeakR notifications asynchronously to the push Edge Function using a Vault-held secret.';
+
+
+create or replace function public.seakr_get_vapid_config()
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'publicKey', (select decrypted_secret from vault.decrypted_secrets where name='seakr_vapid_public' limit 1),
+    'privateKey', (select decrypted_secret from vault.decrypted_secrets where name='seakr_vapid_private' limit 1),
+    'subject', (select decrypted_secret from vault.decrypted_secrets where name='seakr_vapid_subject' limit 1)
+  );
+$$;
+revoke all on function public.seakr_get_vapid_config() from public, anon, authenticated;
+grant execute on function public.seakr_get_vapid_config() to service_role;
