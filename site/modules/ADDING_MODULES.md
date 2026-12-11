@@ -12,7 +12,7 @@ Hozd létre a céloldalt a `site/` alatt, például `site/notes/index.html`. A m
 <script src="../assets/module-transition.js"></script>
 ```
 
-A `module-transition.js` régebbi oldalakon is képes betölteni a hiányzó regisztert és futtatókörnyezetet.
+A `module-transition.js` régebbi oldalakon is képes betölteni a hiányzó regisztert és futtatókörnyezetet. A célcímeket mindig a `SeakRModules.href(module)` függvénnyel képezd, az ikonokat pedig a `SeakRModules.iconHref(module)` függvénnyel. Ezek a webes telepítési almappát és a desktop `file://` útvonalakat is helyesen kezelik. Ne építs modulhivatkozást kézzel a `location.href` alapján.
 
 ## 2. Egyetlen rekordot adj a `site/modules/registry.js` fájlhoz
 
