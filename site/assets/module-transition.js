@@ -138,6 +138,23 @@ function coreActivity(message,kind='info',moduleId=currentModule[0]){
 window.SeakRCore=window.SeakRCore||{};
 window.SeakRCore.activity=coreActivity;
 window.SeakRCore.getActivity=()=>coreItems.map(item=>({...item}));
+window.SeakRCore.markAllRead=()=>{
+ coreItems=coreItems.map(item=>item.read?item:{...item,read:true});
+ coreSave();renderCoreActivity();window.dispatchEvent(new CustomEvent('seakr:activity-read'));
+};
+window.SeakRCore.clearActivity=()=>{
+ coreItems=[];coreSave();renderCoreActivity();
+ window.dispatchEvent(new CustomEvent('seakr:activity-cleared'));
+};
+window.addEventListener('storage',event=>{
+ if(event.key!==CORE_KEY)return;
+ try{
+  const incoming=JSON.parse(event.newValue||'[]');
+  if(!Array.isArray(incoming))return;
+  coreItems=incoming.filter(item=>item&&typeof item.message==='string'&&Number.isFinite(item.time)).slice(0,80);
+  renderCoreActivity();
+ }catch{}
+});
 const activityButton=document.createElement('button');
 activityButton.id='seakr-activity-button';activityButton.type='button';activityButton.setAttribute('aria-label','Aktivitásközpont');activityButton.setAttribute('aria-expanded','false');
 activityButton.innerHTML='<span aria-hidden="true">◷</span><i></i>';
