@@ -205,7 +205,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
         });
         try {
           const previous = await upload.findPreviousUploads();
-          if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+          const matching = previous.find(entry => entry.metadata?.objectName === path);
+          if (matching) upload.resumeFromPreviousUpload(matching);
           upload.start();
         } catch (error) { reject(error); }
       });
