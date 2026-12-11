@@ -15,12 +15,27 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.google.ar.core.ArCoreApk;
 import com.google.ar.core.Config;
 import com.google.ar.core.Session;
+import com.google.ar.core.ArCoreApk;
 
 @CapacitorPlugin(
     name = "JarvisScanCapabilities",
     permissions = { @Permission(alias = "camera", strings = { Manifest.permission.CAMERA }) }
 )
 public class JarvisScanCapabilitiesPlugin extends Plugin {
+    @PluginMethod
+    public void installArCore(PluginCall call) {
+        try {
+            ArCoreApk.InstallStatus status = ArCoreApk.getInstance().requestInstall(getActivity(), true);
+            JSObject result = new JSObject();
+            result.put("installed", status == ArCoreApk.InstallStatus.INSTALLED);
+            result.put("installRequested", status == ArCoreApk.InstallStatus.INSTALL_REQUESTED);
+            result.put("depthApiType", "arcore-computed-depth");
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("Az ARCore telepítése vagy indítása nem sikerült: " + error.getMessage(), error);
+        }
+    }
+
     @PluginMethod
     public void getCapabilities(PluginCall call) {
         if (androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -56,6 +71,8 @@ public class JarvisScanCapabilitiesPlugin extends Plugin {
                 result.put("arCoreSupported", supported);
                 result.put("arCoreInstalled", installed);
                 result.put("depthApiSupported", depth);
+                result.put("depthApiType", "arcore-computed-depth");
+                result.put("nativeDepthCaptureActive", false);
                 result.put("lidarSupported", false);
                 result.put("reason", reason);
                 call.resolve(result);
@@ -73,6 +90,8 @@ public class JarvisScanCapabilitiesPlugin extends Plugin {
         result.put("arCoreSupported", false);
         result.put("arCoreInstalled", false);
         result.put("depthApiSupported", false);
+        result.put("depthApiType", "unavailable");
+        result.put("nativeDepthCaptureActive", false);
         result.put("lidarSupported", false);
         result.put("reason", reason);
         call.resolve(result);
