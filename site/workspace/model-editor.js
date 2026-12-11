@@ -11,7 +11,7 @@ export async function mountModelEditor(host){
  .seakr-studio{--line:#24496b;--panel:#091a2d;--muted:#9bb6d1;color:#eaf5ff;background:#050d18;border:1px solid var(--line);border-radius:12px;overflow:hidden;font:13px system-ui}
  .seakr-studio *{box-sizing:border-box}.seakr-studio button,.seakr-studio select,.seakr-studio input{font:inherit;color:inherit;background:#102a43;border:1px solid #315777;border-radius:6px;padding:6px 9px;min-width:0}
  .seakr-studio button{cursor:pointer}.seakr-studio button:disabled{opacity:.35;cursor:not-allowed}.seakr-studio button.active,.seakr-studio button[aria-pressed=true]{border-color:#75e3ff;background:#174466}
- .seakr-studio .studio-shell{display:grid;grid-template-columns: minmax(0,1fr) 260px;grid-template-rows:auto minmax(360px,1fr) 180px;min-height:calc(100vh - 16px);height:calc(100vh - 16px);background:#030914}
+ .seakr-studio .studio-shell{display:grid;grid-template-columns: minmax(0,1fr) 260px;grid-template-rows:auto minmax(0,1fr) 180px;min-height:0;height:100%;background:#030914}
  .seakr-studio .studio-top{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#08182a;border-bottom:1px solid var(--line)}
  .seakr-studio .brand{font-weight:750;color:#8ce9ff;margin-right:8px}.seakr-studio .spacer{flex:1}
  .seakr-studio .studio-view{position:relative;min-width:0;min-height:0;background:#030914}
