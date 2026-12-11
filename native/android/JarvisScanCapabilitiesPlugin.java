@@ -23,7 +23,7 @@ import com.google.ar.core.Session;
 public class JarvisScanCapabilitiesPlugin extends Plugin {
     @PluginMethod
     public void getCapabilities(PluginCall call) {
-        if (getPermissionState("camera") != PermissionState.GRANTED) {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(getContext(), Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
             resolveFallback(call, "camera_permission_required");
             return;
         }
