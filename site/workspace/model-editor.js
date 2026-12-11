@@ -47,7 +47,15 @@ export async function mountModelEditor(host){
    <section class="side-section"><h3>OBJEKTUM</h3><div class="side-actions">
     <button data-ed-duplicate disabled>Másolás</button><button data-ed-hide disabled>Elrejtés</button><button data-ed-delete disabled>Törlés</button>
     <button data-ed-clip aria-pressed="false">Vágósík</button><button data-ed-measure aria-pressed="false">Mérés</button>
-   </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button><label class="field">Objektumnév<input data-ed-object-name type="text" placeholder="Objektum neve" disabled></label><button data-ed-rename disabled>Átnevezés</button><h3 style="margin-top:12px">OBJEKTUMHIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
+   </div><label class="field">Alapszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button>
+    <label class="field">Fémesség<input data-ed-metalness type="range" min="0" max="1" step=".01" value=".15" disabled></label>
+    <label class="field">Érdesség<input data-ed-roughness type="range" min="0" max="1" step=".01" value=".45" disabled></label>
+    <label class="field">Átlátszatlanság<input data-ed-opacity type="range" min="0" max="1" step=".01" value="1" disabled></label>
+    <label class="field">Emisszió<input data-ed-emissive type="range" min="0" max="3" step=".05" value="0" disabled></label>
+    <label class="field">Emisszió színe<input data-ed-emissive-color type="color" value="#ffffff" disabled></label>
+    <label class="field">Textúra kép<input data-ed-texture type="file" accept="image/png,image/jpeg,image/webp" disabled></label>
+    <button data-ed-clear-texture disabled>Textúra eltávolítása</button>
+    <label class="field">Objektumnév<input data-ed-object-name type="text" placeholder="Objektum neve" disabled></label><button data-ed-rename disabled>Átnevezés</button><h3 style="margin-top:12px">OBJEKTUMHIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
    <section class="side-section"><h3>MOZGÁSGENERÁTOR / FIZIKA</h3>
     <div class="status">Jelöld ki a kezdőpontot, az ív magasságát adó irányító pontot és a végpontot közvetlenül a 3D nézetben. A számmezők kézi finomhangolásra is használhatók.</div>
     <div class="side-actions"><button data-ed-pick-curve disabled>3 pont kijelölése a nézetben</button><button data-ed-clear-curve disabled>Pontok törlése</button></div>
@@ -105,7 +113,7 @@ export async function mountModelEditor(host){
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
- const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation','object-name','rename'].forEach(n=>q(n).disabled=!on);
+ const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation','object-name','rename','metalness','roughness','opacity','emissive','emissive-color','texture','clear-texture'].forEach(n=>q(n).disabled=!on);
  const setMotionEnabled=on=>['make-curve','jump','bounce','fall','pick-curve','clear-curve'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
  function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.quaternion.fromArray(frame.rotation);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
@@ -152,7 +160,16 @@ export async function mountModelEditor(host){
  q('duplicate').addEventListener('click',()=>{if(!selected?.parent)return;const c=selected.clone(true);c.position.x+=.1;selected.parent.add(c);selectObject(c)});
  q('hide').addEventListener('click',()=>{if(selected){selected.visible=!selected.visible;q('hide').textContent=selected.visible?'Elrejtés':'Megjelenítés'}});
  q('delete').addEventListener('click',()=>{if(selected?.parent){selected.parent.remove(selected);selected=null;keys=[];curvePicking=false;curvePoints=[];clearCurveVisuals();transform.detach();setSelection(false);setMotionEnabled(false);q('add-key').disabled=true;q('save-animation').disabled=true;rebuildHierarchy();updateTimeline();updateInfo()}});
- q('apply-color').addEventListener('click',()=>{if(!selected?.isMesh)return;const mats=(Array.isArray(selected.material)?selected.material:[selected.material]).map(m=>{const c=m.clone();c.color?.set(q('color').value);return c});selected.material=Array.isArray(selected.material)?mats:mats[0]});
+ function selectedMaterials(){return selected?.isMesh?(Array.isArray(selected.material)?selected.material:[selected.material]):[]}
+ function updateSelectedMaterials(mutator){const mats=selectedMaterials();if(!mats.length)return;const next=mats.map(m=>{const c=m.clone();mutator(c);c.needsUpdate=true;return c});selected.material=Array.isArray(selected.material)?next:next[0]}
+ q('apply-color').addEventListener('click',()=>updateSelectedMaterials(m=>m.color?.set(q('color').value)));
+ q('metalness').addEventListener('input',e=>updateSelectedMaterials(m=>{if('metalness'in m)m.metalness=Number(e.target.value)}));
+ q('roughness').addEventListener('input',e=>updateSelectedMaterials(m=>{if('roughness'in m)m.roughness=Number(e.target.value)}));
+ q('opacity').addEventListener('input',e=>updateSelectedMaterials(m=>{m.opacity=Number(e.target.value);m.transparent=m.opacity<1}));
+ q('emissive').addEventListener('input',e=>updateSelectedMaterials(m=>{if(m.emissive)m.emissiveIntensity=Number(e.target.value)}));
+ q('emissive-color').addEventListener('input',e=>updateSelectedMaterials(m=>{if(m.emissive)m.emissive.set(e.target.value)}));
+ q('texture').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file||!selected?.isMesh)return;const url=URL.createObjectURL(file);try{const tex=await new THREE.TextureLoader().loadAsync(url);tex.colorSpace=THREE.SRGBColorSpace;tex.flipY=false;updateSelectedMaterials(m=>{if(m.map&&m.map!==tex)m.map.dispose();m.map=tex;m.needsUpdate=true});updateInfo('Textúra betöltve: '+file.name)}catch(err){updateInfo('Textúrahiba: '+err.message)}finally{URL.revokeObjectURL(url);e.target.value=''}});
+ q('clear-texture').addEventListener('click',()=>updateSelectedMaterials(m=>{if(m.map)m.map.dispose();m.map=null}));
  q('exposure').addEventListener('input',e=>renderer.toneMappingExposure=Number(e.target.value));
  q('light').addEventListener('input',e=>keyLight.intensity=Number(e.target.value));
  q('background').addEventListener('input',e=>scene.background.set(e.target.value));
