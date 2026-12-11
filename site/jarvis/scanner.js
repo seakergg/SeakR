@@ -38,7 +38,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <div class="scan-status" id="jarvisScanStatus">Készen áll. A legjobb eredményhez használd a telefon hátlapi kameráját, járd körbe lassan a szobát, és készíts több magasságban is felvételeket.</div>
     <div class="scan-row">
       <select id="jarvisScanWorkspace" aria-label="Közös Workspace kiválasztása"><option value="">Közös Workspace kiválasztása…</option></select>
-      <button type="button" id="jarvisScanShare" disabled>ZIP megosztása</button>
+      <button type="button" id="jarvisScanDownload" disabled>ZIP letöltése</button><button type="button" id="jarvisScanShare" disabled>ZIP megosztása</button>
     </div>
     <p>Adatvédelem: a kamera képe a készüléken marad, amíg külön nem kéred a ZIP feltöltését a kiválasztott közös Workspace-be. A helyadatokat nem rögzítjük.</p>
   `;
@@ -108,6 +108,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanRecord').disabled = true;
     $('jarvisScanStop').disabled = false;
     $('jarvisScanShare').disabled = true;
+    $('jarvisScanDownload').disabled = true;
     timer = setInterval(captureFrame, 650);
     captureFrame();
     say('Szkennelés elindult. Haladj lassan a szoba teljes kerülete mentén; fordulj vissza egy második, alacsonyabb vagy magasabb kameramagasságú körre is.');
@@ -120,6 +121,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanStop').disabled = true;
     say('Rögzítés leállítva · ' + frames.length + ' kép. ZIP készítéséhez nyomd meg a „ZIP megosztása” gombot a Workspace kiválasztása után.');
     $('jarvisScanShare').disabled = !frames.length;
+    $('jarvisScanDownload').disabled = !frames.length;
   }
   async function makeZip() {
     if (!frames.length) throw new Error('Nincs rögzített képkocka.');
@@ -138,6 +140,23 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       notes: 'Image dataset only. Use a photogrammetry engine to reconstruct a textured 3D mesh.'
     }, null, 2));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
+  }
+  async function downloadZip() {
+    if (!frames.length) return say('Előbb készíts egy szkennelést.');
+    const button = $('jarvisScanDownload');
+    button.disabled = true;
+    try {
+      say('ZIP-csomag készítése…');
+      const blob = await makeZip();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'jarvis-room-scan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.zip';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      say('A fotogrammetriai képcsomag letöltése elindult. Ez még nem kész 3D modell.');
+    } catch (error) { say('A ZIP készítése nem sikerült: ' + (error?.message || error)); }
+    finally { button.disabled = false; }
   }
   async function loadWorkspaces() {
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
@@ -207,6 +226,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   $('jarvisScanRecord').addEventListener('click', startRecording);
   $('jarvisScanStop').addEventListener('click', stopRecording);
   $('jarvisScanShare').addEventListener('click', shareScan);
+  $('jarvisScanDownload').addEventListener('click', downloadZip);
   window.addEventListener('pagehide', stopCamera);
   loadWorkspaces().catch(error => say('Workspace-kapcsolat nem érhető el: ' + (error?.message || error)));
 })();
