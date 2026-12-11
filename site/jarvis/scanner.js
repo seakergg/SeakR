@@ -70,7 +70,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
           localStatus.textContent = 'A művelet megszakítva.';
         } else {
           localProgress.style.width = '100%';
-          localStatus.textContent = 'Kész: ' + result.modelPath + '\nA GLB helyben mentve. A modell színei a COLMAP kimenetétől függenek; UV-textúra nem garantált.';
+          localStatus.textContent = 'Kész: ' + result.modelPath + '\nFormátum: ' + String(result.format || 'glb').toUpperCase() + ' · Részletesség: ' + String(result.quality || 'medium') + '. A modell színei a COLMAP kimenetétől függenek; UV-textúra nem garantált.';
         }
       } catch (error) {
         localStatus.textContent = 'A helyi feldolgozás nem sikerült: ' + (error?.message || error);
