@@ -36,11 +36,11 @@
 <p class="footer">A legutóbbi modulok listája ezen az eszközön tárolódik. A keresés a SeakR modulnevei és leírásai között működik.</p>
 </main>
 <div class="command" id="commandPalette" role="dialog" aria-modal="true" aria-label="SeakR parancsközpont" aria-hidden="true"><div class="command-box"><input id="commandSearch" type="search" placeholder="Mit szeretnél tenni?" autocomplete="off" aria-label="Modul és parancs keresése"><div class="command-list" id="commandList"></div></div></div>
-<script src="../modules/registry.js"></script><script>
+<script src="../modules/registry.js"></script><script src="../modules/runtime.js"></script><script>
 (()=>{'use strict';
 const grid=document.getElementById('moduleGrid'),search=document.getElementById('moduleSearch'),recent=document.getElementById('recentModules'),noResults=document.getElementById('noResults');
 const palette=document.getElementById('commandPalette'),paletteSearch=document.getElementById('commandSearch'),paletteList=document.getElementById('commandList');
-const modules=(window.SEAKR_MODULES||[]).filter(m=>m.id!=='dashboard');
+const modules=window.SeakRModules?.list('dashboard')||(window.SEAKR_MODULES||[]).filter(m=>m.id!=='dashboard');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function href(m){return new URL(m.href,location.href).href}
 function remember(id){try{const ids=JSON.parse(localStorage.getItem('seakr-recent-modules')||'[]').filter(x=>x!==id);localStorage.setItem('seakr-recent-modules',JSON.stringify([id,...ids].slice(0,5)))}catch{}}
