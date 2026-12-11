@@ -73,7 +73,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
           localStatus.textContent = 'A művelet megszakítva.';
         } else {
           localProgress.style.width = '100%';
-          localStatus.textContent = 'Kész: ' + result.modelPath + '\nFormátum: ' + String(result.format || 'glb').toUpperCase() + ' · Részletesség: ' + String(result.quality || 'medium') + '. A modell színei a COLMAP kimenetétől függenek; UV-textúra nem garantált.';
+          localStatus.textContent = 'Kész: ' + result.modelPath + '\nFormátum: ' + String(result.format || 'glb').toUpperCase() + ' · Részletesség: ' + String(result.quality || 'medium') + ' · Korrekció: ' + String(result.correctionMode || 'off') + (result.rawBackupPath ? '\nEredeti, nyers mesh: ' + result.rawBackupPath : '') + '. A modell színei a COLMAP kimenetétől függenek; UV-textúra nem garantált.';
         }
       } catch (error) {
         localStatus.textContent = 'A helyi feldolgozás nem sikerült: ' + (error?.message || error);
@@ -306,7 +306,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       reconstruction: 'not_performed',
       deviceCapabilities: scanCapabilities,
       selectedPipeline: scanCapabilities.selectedPipeline,
-      notes: 'Image dataset only. Reconstruction runs locally on a desktop with COLMAP and Blender; no cloud worker is used. Keep overlap high, avoid motion blur, and capture all sides at multiple heights.'
+      notes: 'Image dataset only. Geometry reconstruction and mesh correction run locally with COLMAP and Blender. Cloud AI mode sends only scan metadata for a correction profile; image frames remain in this ZIP and are not uploaded to the AI endpoint. Keep overlap high, avoid motion blur, and capture all sides at multiple heights.'
     }, null, 2));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
   }
