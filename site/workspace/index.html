@@ -83,6 +83,35 @@ body{min-height:100dvh;overflow-x:hidden}
 @media(max-width:760px){#codeStudio.workspace-editor-fullscreen{padding:8px;gap:6px}#codeStudio.workspace-editor-fullscreen>.code-layout{grid-template-columns:1fr;grid-template-rows:minmax(90px,18dvh) minmax(0,1fr);gap:7px}#codeStudio.workspace-editor-fullscreen>.code-layout>aside{max-height:18dvh}#codeStudio.workspace-editor-fullscreen .code-files{display:flex;overflow:auto}#codeStudio.workspace-editor-fullscreen .code-file{flex:0 0 auto;width:auto;max-width:180px}}
 @media(max-height:650px){#codeStudio.workspace-editor-fullscreen>.workspace-ai:not([open]){display:none}#codeStudio.workspace-editor-fullscreen .code-hints{display:none}}
 
+
+/* Workspace desktop-first rework */
+html,body{min-height:100%;height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 70% -25%,#16385f66,transparent 58%),#020812}
+.wrap{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:10px 14px;display:flex;flex-direction:column;overflow:hidden}
+.hero{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;text-align:left;margin:2px 0 8px;padding:0 4px}
+.hero h1{font-size:clamp(22px,2.4vw,30px);letter-spacing:.015em}
+.hero p{margin:3px 0;font-size:11px}
+.wrap>section.card:first-of-type{flex:0 0 auto;margin:0 0 8px;padding:8px 12px}
+.wrap>.layout{flex:1 1 auto;min-height:0;grid-template-columns:minmax(245px,285px) minmax(0,1fr);gap:10px;align-items:stretch}
+.wrap>.layout>aside.card,.wrap>.layout>section.editor{min-height:0;max-height:100%;margin:0;overflow:auto;padding:12px}
+.wrap>.layout>aside.card{display:flex;flex-direction:column}
+.wrap>.layout>aside.card>#items,.wrap>.layout>aside.card>#sharedWorkspaces{min-height:80px;overflow:auto}
+.wrap>.layout>section.editor{display:flex;flex-direction:column}
+.wrap>.layout>section.editor>#itemForm{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.wrap>.layout>section.editor>#itemForm>.field:has(#content){flex:1 1 auto;min-height:160px}
+.wrap>.layout>section.editor>#itemForm textarea#content{height:100%;min-height:220px;resize:none}
+#jarvisWorkspaceScans{flex:0 0 auto;max-height:36dvh;overflow:auto}
+#jarvisWorkspaceScans .items{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+@media(max-width:850px){
+ html,body{height:auto;min-height:100%;overflow:auto}
+ .wrap{height:auto;min-height:100dvh;overflow:visible;padding:8px}
+ .wrap>.layout{flex:1 1 auto;grid-template-columns:1fr;grid-template-rows:minmax(220px,36dvh) minmax(55dvh,auto)}
+ .wrap>.layout>aside.card{max-height:38dvh}
+ .wrap>.layout>section.editor{max-height:none}
+ .wrap>.layout>section.editor>#itemForm textarea#content{min-height:220px}
+ #jarvisWorkspaceScans{max-height:none}
+}
+@media(max-width:520px){.hero{align-items:flex-start;flex-direction:column}.wrap>.layout{grid-template-rows:minmax(200px,32dvh) auto}}
 </style>
 <link rel="stylesheet" href="../assets/seakr-fx.css">
 <link rel="stylesheet" href="../assets/seakr-design-system.css">
