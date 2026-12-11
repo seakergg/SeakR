@@ -31,6 +31,7 @@ jobs:
           node scripts/check-module-registry.cjs
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/runtime.js
+          node --check site/assets/theme-engine.js
           node --check scripts/prepare-android-icons.mjs
           node --check site/assets/module-transition.js
           node --check site/sw.js
@@ -65,8 +66,10 @@ jobs:
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
+          node --check site/assets/theme-engine.js
           node --check site/assets/module-transition.js
           node --check desktop/main.cjs
+          node --check desktop/preload.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/sw.js
@@ -236,8 +239,10 @@ jobs:
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
+          node --check site/assets/theme-engine.js
           node --check site/assets/module-transition.js
           node --check desktop/main.cjs
+          node --check desktop/preload.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
@@ -296,8 +301,10 @@ jobs:
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/registry.js
           node --check site/modules/runtime.js
+          node --check site/assets/theme-engine.js
           node --check site/assets/module-transition.js
           node --check desktop/main.cjs
+          node --check desktop/preload.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
