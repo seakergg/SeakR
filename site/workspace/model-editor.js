@@ -17,6 +17,13 @@ export async function mountModelEditor(host){
  .seakr-studio .camera-presets{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid #24496b;border-radius:8px;background:#061322}
  .seakr-studio .camera-presets button{padding:5px 8px;font-size:11px}
  .seakr-studio .camera-presets button[aria-pressed=true]{border-color:#75e3ff;background:#174466}
+ .seakr-studio .studio-shortcuts{width:min(560px,calc(100vw - 28px));max-width:none;max-height:min(80vh,680px);margin:auto;padding:20px;border:1px solid #3b6d91;border-radius:14px;background:#081a2c;color:#eaf5ff;box-shadow:0 24px 80px #000b}
+ .seakr-studio .studio-shortcuts::backdrop{background:#020812c9;backdrop-filter:blur(4px)}
+ .seakr-studio .shortcuts-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+ .seakr-studio .shortcuts-head h2{margin:0;color:#8fe5ff;font-size:17px}
+ .seakr-studio .shortcuts-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px 16px;align-items:center}
+ .seakr-studio .shortcuts-grid kbd{padding:4px 8px;border:1px solid #315777;border-radius:6px;background:#102a43;color:#c9f3ff;font:12px ui-monospace,monospace;white-space:nowrap}
+ .seakr-studio .studio-shortcuts p{margin:18px 0 0;color:#9bb6d1;font-size:12px;line-height:1.5}
  .seakr-studio .studio-left{grid-area:left;display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;overflow:auto;background:linear-gradient(180deg,#091a2d,#06111e);border-right:1px solid var(--line);padding:10px}
  .seakr-studio .studio-left .side-section{border:1px solid #1c3b57;border-radius:9px;padding:9px;background:#091a2d}
  .seakr-studio .studio-left .side-section h3{font-size:11px}
@@ -60,8 +67,19 @@ export async function mountModelEditor(host){
    </div>
    <button data-ed-export>GLB export</button>
    <button data-ed-render>Videó render</button><button data-ed-image>PNG kép</button>
-   <span class="spacer"></span><button data-ed-fullscreen>Teljes képernyő</button>
+   <span class="spacer"></span><button data-ed-shortcuts title="Billentyűparancsok (?)">⌨ Súgó</button><button data-ed-fullscreen>Teljes képernyő</button>
   </div>
+  <dialog class="studio-shortcuts" data-ed-shortcuts-dialog aria-labelledby="studio-shortcuts-title">
+   <div class="shortcuts-head"><h2 id="studio-shortcuts-title">Billentyűparancsok</h2><button type="button" data-ed-shortcuts-close aria-label="Súgó bezárása">Bezárás ✕</button></div>
+   <div class="shortcuts-grid">
+    <span>Visszavonás</span><kbd>Ctrl / ⌘ + Z</kbd><span>Újra</span><kbd>Ctrl / ⌘ + Shift + Z</kbd>
+    <span>Másolás</span><kbd>Ctrl / ⌘ + D</kbd><span>Törlés</span><kbd>Delete</kbd>
+    <span>Mozgatás / forgatás / méretezés</span><kbd>W / E / R</kbd><span>Kijelölt objektum fókusza</span><kbd>F</kbd>
+    <span>Elölnézet / jobb / felül / izometrikus</span><kbd>1 / 3 / 7 / 0</kbd>
+    <span>Billentyűparancsok súgója</span><kbd>? / F1</kbd>
+   </div>
+   <p>Az objektummódosító parancsok csak akkor működnek, ha van kijelölt objektum. Szövegmezőben gépelés közben a gyorsbillentyűk nem aktiválódnak.</p>
+  </dialog>
   <aside class="studio-left" aria-label="Sahierő és objektumhierarchia">
    <section class="side-section"><h3>JELENET / ESZKÖZÖK</h3><div class="status">A kijelölt objektumokat és a nézet eszközeit itt kezelheted.</div></section>
    <div data-ed-left-tools></div>
@@ -167,7 +185,7 @@ export async function mountModelEditor(host){
  transform.addEventListener('dragging-changed',e=>{orbit.enabled=!e.value;if(e.value)transformBefore=captureTransforms();else{commitTransform(transformBefore);transformBefore=null}});
  q('undo').addEventListener('click',()=>{const item=undoStack.pop();if(!item)return;if(item.type==='add'){item.parent.remove(item.object);if(selected===item.object){selected=null;keys=[];transform.detach();setSelection(false);setMotionEnabled(false)}rebuildHierarchy();updateTimeline();updateInfo('Objektum hozzáadása visszavonva.')}else if(item.type==='remove'){item.parent.add(item.object);const at=item.parent.children.indexOf(item.object);if(at>=0){item.parent.children.splice(at,1);item.parent.children.splice(Math.min(item.index,item.parent.children.length),0,item.object)}selectObject(item.object);updateInfo('Objektum törlése visszavonva.')}else applyTransforms(item.before);redoStack.push(item);updateHistoryButtons()});
  q('redo').addEventListener('click',()=>{const item=redoStack.pop();if(!item)return;if(item.type==='add'){item.parent.add(item.object);selectObject(item.object);updateInfo('Objektum hozzáadása újra végrehajtva.')}else if(item.type==='remove'){item.parent.remove(item.object);if(selected===item.object){selected=null;keys=[];transform.detach();setSelection(false);setMotionEnabled(false)}rebuildHierarchy();updateTimeline();updateInfo('Objektum törlése újra végrehajtva.')}else applyTransforms(item.after);undoStack.push(item);updateHistoryButtons()});
- host.addEventListener('keydown',e=>{const tag=e.target?.tagName?.toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select'||e.target?.isContentEditable)return;const key=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;if(mod&&key==='z'){e.preventDefault();if(e.shiftKey)q('redo').click();else q('undo').click();return}if(mod&&key==='y'){e.preventDefault();q('redo').click();return}if(mod&&key==='d'){if(selected){e.preventDefault();q('duplicate').click()}return}if(mod||e.altKey)return;if(key==='delete'||key==='backspace'){if(selected){e.preventDefault();q('delete').click()}return}if(key==='w'||key==='e'||key==='r'){if(selected){e.preventDefault();transform.setMode(key==='w'?'translate':key==='e'?'rotate':'scale')}return}if(key==='f'&&selected){e.preventDefault();focusSelection();return}if(!mod&&!e.altKey&&['1','3','7','0'].includes(key)){e.preventDefault();setCameraPreset(({1:'front',3:'right',7:'top',0:'iso'})[key])}});
+ host.addEventListener('keydown',e=>{const tag=e.target?.tagName?.toLowerCase();if(tag==='input'||tag==='textarea'||tag==='select'||e.target?.isContentEditable)return;const key=e.key.toLowerCase(),mod=e.ctrlKey||e.metaKey;if(mod&&key==='z'){e.preventDefault();if(e.shiftKey)q('redo').click();else q('undo').click();return}if(mod&&key==='y'){e.preventDefault();q('redo').click();return}if(mod&&key==='d'){if(selected){e.preventDefault();q('duplicate').click()}return}if(mod||e.altKey)return;if(key==='delete'||key==='backspace'){if(selected){e.preventDefault();q('delete').click()}return}if(key==='w'||key==='e'||key==='r'){if(selected){e.preventDefault();transform.setMode(key==='w'?'translate':key==='e'?'rotate':'scale')}return}if(key==='f'&&selected){e.preventDefault();focusSelection();return}if(key==='f1'||key==='?'){e.preventDefault();q('shortcuts').click();return}if(!mod&&!e.altKey&&['1','3','7','0'].includes(key)){e.preventDefault();setCameraPreset(({1:'front',3:'right',7:'top',0:'iso'})[key])}});
  const grid=new THREE.GridHelper(10,20,0x3676a7,0x19334b);scene.add(grid);
  scene.add(new THREE.HemisphereLight(0xc8eaff,0x182338,1.3));
  const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
@@ -284,6 +302,9 @@ export async function mountModelEditor(host){
  q('reset').addEventListener('click',fit);
  host.querySelectorAll('[data-ed-camera]').forEach(button=>button.addEventListener('click',()=>setCameraPreset(button.dataset.edCamera)));
  q('focus').addEventListener('click',focusSelection);
+ q('shortcuts').addEventListener('click',()=>{const dialog=q('shortcuts-dialog');if(typeof dialog.showModal==='function')dialog.showModal();else dialog.setAttribute('open','')});
+ q('shortcuts-close').addEventListener('click',()=>{const dialog=q('shortcuts-dialog');if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open')});
+ q('shortcuts-dialog').addEventListener('click',e=>{if(e.target===q('shortcuts-dialog'))q('shortcuts-close').click()});
 q('grid').addEventListener('click',()=>{grid.visible=!grid.visible;q('grid').setAttribute('aria-pressed',String(grid.visible))});
  q('wire').addEventListener('click',()=>{wire=!wire;model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.wireframe=wire});q('wire').setAttribute('aria-pressed',String(wire))});
  q('clip').addEventListener('click',()=>{clip=!clip;renderer.localClippingEnabled=clip;const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.clippingPlanes=clip?[plane]:[]});q('clip').setAttribute('aria-pressed',String(clip))});
