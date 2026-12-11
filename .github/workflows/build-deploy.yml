@@ -49,6 +49,7 @@ jobs:
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
           node --check site/workspace/scans.js
+          node --input-type=module --check < site/workspace/model-editor.js
       - name: Install dependencies
         run: npm install
       - name: Create Android project
