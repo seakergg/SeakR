@@ -44,20 +44,20 @@ function safeUrl(value: unknown) {
     return target.href;
   } catch { return fallback; }
 }
-function notificationText(record: Record<string, unknown>) {
+function notificationText(record: Record<string, unknown>, actorLabel = "Valaki") {
   const kind = String(record.kind || "");
   const map: Record<string, string> = {
-    follow: "Valaki követni kezdett.",
-    reaction: "Valaki reagált egy bejegyzésedre.",
-    comment: "Új hozzászólás érkezett.",
-    community_invite: "Új közösségi meghívót kaptál.",
-    community_invite_accepted: "Elfogadták a közösségi meghívásodat.",
-    community_invite_declined: "A közösségi meghívásodat elutasították.",
-    community_role: "Változott a közösségi szerepköröd.",
-    pulse_invite: "Új Pulse-találkozó meghívót kaptál.",
-    pulse_response: "Valaki válaszolt a Pulse-találkozód meghívására.",
+    follow: "követni kezdett.",
+    reaction: "reagált egy bejegyzésedre.",
+    comment: "hozzászólt egy bejegyzésedhez.",
+    community_invite: "meghívott egy közösségbe.",
+    community_invite_accepted: "elfogadta a közösségi meghívásodat.",
+    community_invite_declined: "elutasította a közösségi meghívásodat.",
+    community_role: "módosította a közösségi szerepkörödet.",
+    pulse_invite: "Pulse-találkozóra hívott.",
+    pulse_response: "válaszolt a Pulse-találkozód meghívására.",
   };
-  return map[kind] || "Új SeakR értesítés érkezett.";
+  return map[kind] ? actorLabel + " " + map[kind] : "Új SeakR értesítés érkezett.";
 }
 async function sendToUser(userId: string, payload: Record<string, unknown>) {
   configureWebPush();
@@ -97,9 +97,15 @@ Deno.serve(async (req: Request) => {
       if (!serviceKey || (token !== serviceKey && !tokenHasServiceRole(token))) return json({ error: "Unauthorized webhook" }, 401);
       const record = body.record || {};
       if (typeof record.recipient_id !== "string") return json({ ok: true, skipped: true });
+      let actorLabel = "Valaki";
+      if (typeof record.actor_id === "string") {
+        const { data: actor } = await admin.from("seakr_profiles")
+          .select("display_name,username").eq("id", record.actor_id).maybeSingle();
+        actorLabel = String(actor?.display_name || actor?.username || actorLabel).slice(0, 80);
+      }
       const result = await sendToUser(record.recipient_id, {
-        title: "SeakR",
-        body: notificationText(record),
+        title: "SeakR · " + (String(record.kind || "").startsWith("pulse_") ? "Pulse" : "Új értesítés"),
+        body: notificationText(record, actorLabel),
         url: safeUrl(record.pulse_event_id ? "../pulse/" : "../social/"),
         tag: record.id || "seakr-notification",
       });
