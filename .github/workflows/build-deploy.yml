@@ -32,7 +32,6 @@ jobs:
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/runtime.js
           node --check scripts/prepare-android-icons.mjs
-          node --check scripts/prepare-android-icons.mjs
           node --check site/assets/module-transition.js
           node --check site/sw.js
           node scripts/check-inline-js.mjs
@@ -74,6 +73,7 @@ jobs:
           node --check site/scanner/model-library.js
           node --check site/workspace/scans.js
           node --input-type=module --check < site/workspace/model-editor.js
+          node --check scripts/prepare-android-icons.mjs
       - name: Install dependencies
         run: npm install
       - name: Create Android project
