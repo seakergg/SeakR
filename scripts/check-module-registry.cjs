@@ -31,7 +31,7 @@ for (const module of modules) {
   if (routes.has(route)) errors.push(label + ': duplikált modulútvonal (' + route + ').');
   routes.add(route);
   if (!['live', 'foundation', 'disabled'].includes(module.status)) errors.push(label + ': ismeretlen állapot.');
-  if (!module.iconId || !new RegExp('<symbol\\s+id=["\\']' + String(module.iconId).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '["\\']').test(iconSource)) {
+  if (!module.iconId || !(iconSource.includes('<symbol id="' + module.iconId + '"') || iconSource.includes("<symbol id='" + module.iconId + "'"))) {
     errors.push(label + ': hiányzó SVG ikon (' + String(module.iconId || '') + ').');
   }
   for (const flag of ['showInSwitcher', 'showInDashboard', 'showInJarvis', 'showInDirectory', 'showInDesktop', 'fullscreen']) {
