@@ -17,6 +17,18 @@
     return manifest.filter(module => module && module.status !== 'disabled' && (!flag || module[flag] !== false));
   }
   function get(id) { return byId.get(String(id || '')) || null; }
+  function normalize(value) {
+    return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLocaleLowerCase('hu').trim();
+  }
+  function search(query, surface) {
+    const needle = normalize(query);
+    const source = list(surface);
+    if (!needle) return source;
+    return source.filter(module => normalize([
+      module.id, module.name, module.category, module.description,
+      ...(Array.isArray(module.keywords) ? module.keywords : [])
+    ].join(' ')).includes(needle));
+  }
   function resolve(value) {
     const module = typeof value === 'string' ? get(value) : value;
     if (!module) return null;
@@ -62,5 +74,5 @@
     }
     return { valid: issues.length === 0, count: manifest.length, issues };
   }
-  window.SeakRModules = Object.freeze({ list, get, resolve, href, iconHref, current, validate, siteRoot: siteRoot.href });
+  window.SeakRModules = Object.freeze({ list, get, search, resolve, href, iconHref, current, validate, siteRoot: siteRoot.href });
 })();
