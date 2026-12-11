@@ -25,7 +25,7 @@ function applyFont(id){
 }
 function applyIcon(id){
  const icon=iconStyles.find(x=>x.id===id)||iconStyles[0];
- const href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon.svg);
+ const iconScript=document.querySelector('script[src*="theme-engine.js"]'),brandHref=iconScript?new URL('./seakr-app-icon.svg',iconScript.src).href:new URL('./assets/seakr-app-icon.svg',location.href).href;const href=icon.id==='brand'?brandHref:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon.svg);
  let links=[...document.querySelectorAll('link[rel~="icon"]')];
  if(!links.length){const link=document.createElement('link');link.rel='icon';document.head.append(link);links=[link]}
  for(const link of links)link.href=href;
