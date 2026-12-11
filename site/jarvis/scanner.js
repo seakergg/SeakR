@@ -30,7 +30,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
     <div class="scan-status" id="jarvisScanCapabilities">Eszközfelismerés folyamatban…</div>
     <video id="jarvisScanVideo" playsinline muted></video>
-    <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select></div>
+    <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség"><option value="balanced">Kiegyensúlyozott · gyorsabb</option><option value="high">Részletes · lassabb, több memória</option></select></div>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
       <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
@@ -90,7 +90,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const status = $('jarvisScanStatus');
   let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
   let db = null, user = null, spaces = [];
-  const scanMode = () => $('jarvisScanMode').value;
+  const scanMode = () => $('jarvisScanMode').value;\n  const qualityMode = () => $('jarvisScanQuality').value;\n  const qualitySettings = () => qualityMode() === 'high' ? { maxFrames: 260, maxWidth: 2560, jpegQuality: 0.92, intervalMs: 900 } : { maxFrames: 180, maxWidth: 1920, jpegQuality: 0.86, intervalMs: 750 };
   let scanCapabilities = {
     platform: 'web', manufacturer: '', model: '',
     lidarSupported: false, depthApiSupported: false,
@@ -142,7 +142,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   }
 
   function say(message) { status.textContent = message; }
-  function updateProgress() { $('jarvisScanProgress').style.width = Math.min(100, frames.length / 150 * 100) + '%'; }
+  function updateProgress() { const settings = qualitySettings(); $('jarvisScanProgress').style.width = Math.min(100, frames.length / settings.maxFrames * 100) + '%'; }
   function stopCamera() {
     recording = false;
     if (timer) clearInterval(timer);
@@ -200,7 +200,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanStop').disabled = false;
     $('jarvisScanShare').disabled = true;
     $('jarvisScanDownload').disabled = true;
-    timer = setInterval(captureFrame, 650);
+    timer = setInterval(captureFrame, qualitySettings().intervalMs);
     captureFrame();
     say(scanMode() === 'room' ? 'Szobaszkennelés elindult. Járd körbe lassan a helyiséget, vedd fel a falakat, sarkokat, padlót és mennyezetet, majd ismételd meg másik kameramagasságból.' : 'Tárgyszkennelés elindult. Tartsd a kamerát stabilan, és lassan forgasd körbe a tárgyat; a szomszédos nézetek fedjék át egymást.');
   }
@@ -210,7 +210,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     timer = null;
     $('jarvisScanRecord').disabled = !stream;
     $('jarvisScanStop').disabled = true;
-    say('Rögzítés leállítva · ' + frames.length + ' kép. ZIP készítéséhez nyomd meg a „ZIP megosztása” gombot a Workspace kiválasztása után.');
+    say('Rögzítés leállítva · ' + frames.length + ' kép. ' + (frames.length < 35 ? 'Kevés a kép a részletes modellhez; ha lehet, készíts több, jól átfedő nézetet. ' : '') + 'ZIP készítéséhez nyomd meg a „ZIP megosztása” gombot a Workspace kiválasztása után.');
     $('jarvisScanShare').disabled = !frames.length;
     $('jarvisScanDownload').disabled = !frames.length;
   }
@@ -231,7 +231,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       reconstruction: 'not_performed',
       deviceCapabilities: scanCapabilities,
       selectedPipeline: scanCapabilities.selectedPipeline,
-      notes: 'Image dataset only. Reconstruction runs locally on a desktop with COLMAP and Blender; no cloud worker is used.'
+      notes: 'Image dataset only. Reconstruction runs locally on a desktop with COLMAP and Blender; no cloud worker is used. Keep overlap high, avoid motion blur, and capture all sides at multiple heights.'
     }, null, 2));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
   }
