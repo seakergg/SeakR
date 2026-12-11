@@ -8,7 +8,7 @@ const ASSETS=[
  './dashboard/','./dashboard/index.html','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
  './modules/','./modules/index.html','./modules/registry.js','./modules/runtime.js',
  './appearance/','./appearance/index.html','./focus/','./focus/index.html',
- './workspace/','./workspace/index.html','./workspace/runtime.js','./workspace/remote-runner.js','./workspace/editor-languages.js','./workspace/cloud-storage.js','./workspace/scans.js','./workspace/model-editor.js',
+ './workspace/','./workspace/index.html','./workspace/runtime.js','./workspace/remote-runner.js','./workspace/editor-languages.js','./workspace/github-repos.js','./workspace/scans.js','./workspace/model-editor.js',
  './model3d/','./model3d/index.html',
  './scanner/','./scanner/index.html','./scanner/model-library.js',
  './recipes/','./recipes/index.html','./gaming/','./gaming/index.html',
