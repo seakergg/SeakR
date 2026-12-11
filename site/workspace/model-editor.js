@@ -11,13 +11,18 @@ export async function mountModelEditor(host){
  .seakr-studio{--line:#24496b;--panel:#091a2d;--muted:#9bb6d1;color:#eaf5ff;background:#050d18;border:1px solid var(--line);border-radius:12px;overflow:hidden;font:13px system-ui}
  .seakr-studio *{box-sizing:border-box}.seakr-studio button,.seakr-studio select,.seakr-studio input{font:inherit;color:inherit;background:#102a43;border:1px solid #315777;border-radius:6px;padding:6px 9px;min-width:0}
  .seakr-studio button{cursor:pointer}.seakr-studio button:disabled{opacity:.35;cursor:not-allowed}.seakr-studio button.active,.seakr-studio button[aria-pressed=true]{border-color:#75e3ff;background:#174466}
- .seakr-studio .studio-shell{display:grid;grid-template-columns: minmax(0,1fr) 260px;grid-template-rows:auto minmax(0,1fr) 180px;min-height:0;height:100%;background:#030914}
- .seakr-studio .studio-top{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#08182a;border-bottom:1px solid var(--line)}
- .seakr-studio .brand{font-weight:750;color:#8ce9ff;margin-right:8px}.seakr-studio .spacer{flex:1}
- .seakr-studio .studio-view{position:relative;min-width:0;min-height:0;background:#030914}
+ .seakr-studio .studio-shell{display:grid;grid-template-columns:220px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) 205px;grid-template-areas:"top top top" "left view side" "timeline timeline timeline";min-height:0;height:100%;background:radial-gradient(ellipse at 55% 0%,#102b4666,transparent 58%),#030914}
+ .seakr-studio .studio-top{grid-area:top;display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:9px 12px;background:linear-gradient(180deg,#0b2035,#071626);border-bottom:1px solid var(--line);box-shadow:0 5px 22px #0005;z-index:2}
+ .seakr-studio .brand{font-weight:800;letter-spacing:.07em;color:#8ce9ff;margin-right:12px}.seakr-studio .spacer{flex:1}
+ .seakr-studio .studio-left{grid-area:left;display:flex;flex-direction:column;gap:9px;min-width:0;min-height:0;overflow:auto;background:linear-gradient(180deg,#091a2d,#06111e);border-right:1px solid var(--line);padding:10px}
+ .seakr-studio .studio-left .side-section{border:1px solid #1c3b57;border-radius:9px;padding:9px;background:#091a2d}
+ .seakr-studio .studio-left .side-section h3{font-size:11px}
+ .seakr-studio .studio-view{grid-area:view;position:relative;min-width:0;min-height:0;background:radial-gradient(ellipse at center,#0a1a2a 0%,#030914 70%);overflow:hidden}
  .seakr-studio .studio-view canvas{display:block;width:100%;height:100%;min-height:0;touch-action:none}
- .seakr-studio .view-hud{position:absolute;left:10px;top:10px;pointer-events:none;color:#b8d5ea;background:#071729c9;border:1px solid #244765;border-radius:7px;padding:6px 9px;font-size:11px}
- .seakr-studio .studio-side{overflow:auto;background:#081626;border-left:1px solid var(--line);padding:10px;min-width:0}
+ .seakr-studio .view-hud{position:absolute;left:12px;top:12px;pointer-events:none;color:#c5def2;background:#071729d9;border:1px solid #315777;border-radius:8px;padding:7px 10px;font-size:11px;box-shadow:0 5px 18px #0005}
+ .seakr-studio .studio-side{grid-area:side;overflow:auto;background:#081626;border-left:1px solid var(--line);padding:10px;min-width:0}
+ .seakr-studio .studio-side .side-section{padding:10px 0}
+ .seakr-studio .studio-timeline{grid-area:timeline;min-width:0}
  .seakr-studio .side-section{border-bottom:1px solid #1c3b57;padding:8px 0}.seakr-studio h3{font-size:12px;color:#8fe5ff;margin:0 0 8px;letter-spacing:.04em}
  .seakr-studio .field{display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin:6px 0;color:#b4cbe0;font-size:11px}
  .seakr-studio .field input{width:100%}.seakr-studio .side-actions{display:flex;flex-wrap:wrap;gap:5px}
@@ -36,7 +41,9 @@ export async function mountModelEditor(host){
  .seakr-studio .key-dot{position:absolute;top:24px;width:12px;height:12px;min-width:12px;padding:0;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px;cursor:grab;touch-action:none}.seakr-studio .key-dot:active{cursor:grabbing}.key-dot:hover{background:#fff}.seakr-studio .key-dot[aria-pressed=true]{background:#7de8ff;border-color:#fff;box-shadow:0 0 0 4px #7de8ff33}
  .seakr-studio .track-label{position:absolute;left:8px;top:5px;color:#a8c4dd;font-size:10px}
  .seakr-studio .status{color:#a8c4dd;font-size:11px;white-space:pre-wrap;padding-top:6px}
- @media(max-width:850px){.seakr-studio .studio-shell{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(55vh,1fr) auto 170px}.seakr-studio .studio-side{border-left:0;border-top:1px solid var(--line);max-height:34vh}.seakr-studio .studio-view canvas{height:58vh}.seakr-studio .studio-timeline{grid-column:1}}
+ @media(max-width:1100px){.seakr-studio .studio-shell{grid-template-columns:185px minmax(0,1fr) 260px}.seakr-studio .studio-timeline{padding:7px}.seakr-studio .studio-top{gap:5px}}
+ @media(max-width:850px){.seakr-studio .studio-shell{grid-template-columns:160px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto 175px;grid-template-areas:"top top" "left view" "side side" "timeline timeline";height:100%;min-height:0}.seakr-studio .studio-left{border-right:1px solid var(--line);border-bottom:0;max-height:none}.seakr-studio .studio-side{border-left:0;border-top:1px solid var(--line);max-height:27dvh;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.seakr-studio .studio-view canvas{height:100%;min-height:0}.seakr-studio .studio-timeline{grid-column:auto;max-height:175px}}
+ @media(max-width:600px){.seakr-studio .studio-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(38dvh,1fr) auto minmax(120px,20dvh);grid-template-areas:"top" "view" "left" "timeline" "side";height:100%;min-height:0}.seakr-studio .studio-top{padding:6px;max-height:17dvh;overflow:auto}.seakr-studio .studio-left{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:20dvh;overflow:auto;border-right:0;border-bottom:1px solid var(--line)}.seakr-studio .studio-left .side-section{padding:6px}.seakr-studio .studio-view{min-height:38dvh}.seakr-studio .studio-side{display:block;max-height:25dvh;overflow:auto}.seakr-studio .studio-timeline{max-height:20dvh;overflow:auto}.seakr-studio .studio-top .brand{margin-right:4px;font-size:11px}}
  </style>
  <div class="studio-shell">
   <div class="studio-top">
@@ -47,6 +54,11 @@ export async function mountModelEditor(host){
    <button data-ed-render>Videó render</button><button data-ed-image>PNG kép</button>
    <span class="spacer"></span><button data-ed-fullscreen>Teljes képernyő</button>
   </div>
+  <aside class="studio-left" aria-label="Sahierő és objektumhierarchia">
+   <section class="side-section"><h3>JELENET / ESZKÖZÖK</h3><div class="status">A kijelölt objektumokat és a nézet eszközeit itt kezelheted.</div></section>
+   <div data-ed-left-tools></div>
+   <section class="side-section" data-ed-scene-tree><h3>JELENET HIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
+  </aside>
   <div class="studio-view" data-ed-viewport><div class="view-hud" data-ed-hud>Modell megnyitása · bal egér: forgatás · görgő: zoom</div></div>
   <aside class="studio-side">
    <section class="side-section"><h3>TRANSFORM</h3><div class="side-actions">
@@ -125,6 +137,13 @@ export async function mountModelEditor(host){
   </section>
  </div></div>`;
  const q=n=>host.querySelector('[data-ed-'+n+']'),viewport=q('viewport'),info=q('info');
+ const leftTools=host.querySelector('[data-ed-left-tools]');
+ const transformSection=host.querySelector('[data-ed-mode="translate"]')?.closest('.side-section');
+ if(leftTools&&transformSection)leftTools.append(transformSection);
+ const hierarchy=host.querySelector('[data-ed-hierarchy]');
+ const hierarchyHeading=[...host.querySelectorAll('.studio-side h3')].find(el=>el.textContent.includes('OBJEKTUMHIERARCHIA'));
+ const sceneTree=host.querySelector('[data-ed-scene-tree]');
+ if(sceneTree&&hierarchy){if(hierarchyHeading)sceneTree.prepend(hierarchyHeading);sceneTree.append(hierarchy);}
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x030914);
  const camera=new THREE.PerspectiveCamera(45,1,.01,100000);camera.position.set(3,2.4,4);
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
