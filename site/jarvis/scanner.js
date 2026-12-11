@@ -29,6 +29,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <h3>📱 3D Scanner · telefonos kamera</h3>
     <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
     <div class="scan-status" id="jarvisScanCapabilities">Eszközfelismerés folyamatban…</div>
+    <div class="scan-row" id="jarvisScanNativeActions" hidden><button type="button" id="jarvisScanInstallArCore">ARCore Depth beállítása</button></div>
     <video id="jarvisScanVideo" playsinline muted></video>
     <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség és pontosság"><option value="draft">Gyors · 90 kép · 1280 px</option><option value="balanced" selected>Kiegyensúlyozott · 180 kép · 1920 px</option><option value="high">Részletes · 260 kép · 2560 px</option><option value="ultra">Maximális · 360 kép · 3072 px · erőforrás-igényes</option></select></div><div class="scan-row"><select id="jarvisScanFormat" aria-label="Kimeneti 3D formátum"><option value="glb" selected>GLB · egyetlen megosztható fájl</option><option value="gltf">glTF · különálló fájlok</option><option value="obj">OBJ · széles körű kompatibilitás</option><option value="stl">STL · 3D nyomtatás</option><option value="ply">PLY · pontfelhő / mesh adat</option></select></div>
     <div class="scan-row">
@@ -104,16 +105,28 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
   function renderCapabilities() {
     const device = [scanCapabilities.manufacturer, scanCapabilities.model].filter(Boolean).join(' ');
-    const pipeline = 'Fotogrammetriai képrögzítés';
-    const details = scanCapabilities.lidarSupported
-      ? 'LiDAR-támogatás észlelve, de a jelenlegi rögzítés még képkockákat ment; a natív mélységadatok nincsenek bekötve.'
-      : scanCapabilities.depthApiSupported
-        ? 'Az ARCore Depth API elérhető ezen az eszközön, de a jelenlegi verzió még nem használja a mélységképeket a modellhez.'
-        : 'A készülékhez nem igazolható natív mélységszkennelés; átfedő kameraképeket gyűjtünk.';
+    const platform = scanCapabilities.platform || 'ismeretlen';
+    const lidar = scanCapabilities.lidarSupported ? 'elérhető' : 'nem észlelhető';
+    const depth = scanCapabilities.depthApiSupported
+      ? 'ARCore Depth elérhető'
+      : scanCapabilities.arCoreSupported && !scanCapabilities.arCoreInstalled
+        ? 'ARCore támogatott, telepítés szükséges'
+        : 'ARCore Depth nem érhető el';
+    const nativeReady = scanCapabilities.nativeDepthCaptureActive === true;
+    const availablePipeline = scanCapabilities.lidarSupported ? 'roomplan' : scanCapabilities.depthApiSupported ? 'arcore-depth' : 'photogrammetry';
+    scanCapabilities.availableDepthPipeline = availablePipeline;
+    scanCapabilities.selectedPipeline = nativeReady ? availablePipeline : 'photogrammetry';
     $('jarvisScanCapabilities').textContent =
-      'Eszköz: ' + (device || scanCapabilities.platform || 'ismeretlen') +
-      '\nTényleges rögzítési mód: ' + pipeline +
-      '\n' + details;
+      'Eszköz: ' + (device || platform) +
+      '\nHardveres LiDAR: ' + lidar +
+      '\nMélység API: ' + depth +
+      '\nAktív rögzítés: ' + (nativeReady ? 'natív mélységalapú' : 'kameraképes fotogrammetria') +
+      (nativeReady ? '' : '\nA mélységérzékelő felismerése még nem jelenti a mélységadatok modellbe építését; a jelenlegi felvétel képkockákat ment.');
+    const actions = $('jarvisScanNativeActions');
+    const install = $('jarvisScanInstallArCore');
+    const showInstall = platform === 'android' && scanCapabilities.arCoreSupported && !scanCapabilities.arCoreInstalled;
+    if (actions) actions.hidden = !showInstall;
+    if (install) install.disabled = !showInstall;
   }
 
   async function detectScanCapabilities() {
@@ -134,11 +147,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       scanCapabilities.reason = 'native_detection_failed';
       scanCapabilities.detectionError = error?.message || String(error);
     }
-    scanCapabilities.selectedPipeline = scanCapabilities.lidarSupported
-      ? 'roomplan'
-      : scanCapabilities.depthApiSupported
-        ? 'arcore-depth'
-        : 'photogrammetry';
+    scanCapabilities.nativeDepthCaptureActive = false;
     renderCapabilities();
     return scanCapabilities;
   }
@@ -346,6 +355,31 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     }
   }
 
+  $('jarvisScanInstallArCore')?.addEventListener('click', async () => {
+    const button = $('jarvisScanInstallArCore');
+    const plugin = window.Capacitor?.Plugins?.JarvisScanCapabilities;
+    if (!plugin?.installArCore) {
+      say('Az ARCore telepítési funkció nem érhető el ebben az alkalmazásverzióban.');
+      return;
+    }
+    button.disabled = true;
+    try {
+      say('ARCore Depth ellenőrzése és szükség esetén telepítési kérés…');
+      const result = await plugin.installArCore();
+      if (result?.installRequested) {
+        say('Az ARCore telepítési vagy frissítési kérelme megnyílt. Fejezd be a rendszerablakban, majd indítsd újra a szkennert.');
+      } else if (result?.installed) {
+        say('Az ARCore telepítve van. Az eszköz mélység API-támogatását újra ellenőrizzük.');
+      } else {
+        say('Az ARCore állapota nem igazolható ezen az eszközön.');
+      }
+      await detectScanCapabilities();
+    } catch (error) {
+      say('Az ARCore beállítása nem sikerült: ' + (error?.message || error));
+    } finally {
+      button.disabled = false;
+    }
+  });
   $('jarvisScanQuality').addEventListener('change', () => applySelectedCameraQuality());
   $('jarvisScanStart').addEventListener('click', startCamera);
   $('jarvisScanRecord').addEventListener('click', startRecording);
