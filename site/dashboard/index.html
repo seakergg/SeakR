@@ -13,19 +13,25 @@
 </style>
 <link rel="stylesheet" href="../assets/seakr-fx.css">
 <link rel="stylesheet" href="../assets/seakr-hub.css">
+<link rel="stylesheet" href="dashboard-enhancements.css">
 </head>
 <body><main class="wrap">
 <header class="hero"><div class="hero-copy"><div class="eyebrow">ONE ACCOUNT · ONE ECOSYSTEM</div><h1>SeakR központ</h1><p class="muted">A fontos eszközeid egy helyen. Válassz modult, vagy keress rá arra, amit el szeretnél végezni.</p></div><div class="pulse-clock"><strong id="liveTime">--:--</strong><small id="liveDate">Ma</small></div></header>
 <div class="briefing" aria-label="Napi áttekintés"><article class="brief-card"><small>Mai fókusz</small><strong id="focusTitle">Válassz egy következő lépést</strong><p id="focusText">Az eszközök közt egy gyors parancskereső segít eligazodni.</p></article><article class="brief-card"><small>Aktív modulok</small><strong id="liveModuleCount">—</strong><p>Használatra kész SeakR-eszköz</p></article><article class="brief-card"><small>Legutóbbi tevékenység</small><strong id="activityCount">—</strong><p>Az eszközön tárolva</p></article></div>
+<div class="dash-custom-tools"><div><strong>Saját Dashboard</strong><small>Rendezd át a widgeteket, és rejtsd el, amire nincs szükséged.</small></div><button id="dashboardCustomize" type="button" aria-expanded="false">Widgetek testreszabása</button></div><section id="dashboardSettings" class="dashboard-settings" hidden><div id="dashboardToggles" class="dashboard-toggles"></div></section>
 <label class="search"><input id="moduleSearch" type="search" placeholder="Modul vagy feladat keresése…" autocomplete="off" aria-label="Keresés a SeakR moduljai között"><kbd>Ctrl K</kbd></label>
-<section><div class="section-head"><h2>Gyorsindítás</h2></div><div class="quick">
+<div id="dashboardWidgets" class="dashboard-widgets">
+<section class="dashboard-widget" data-dashboard-widget="quick" draggable="true"><div class="section-head"><h2>Gyorsindítás</h2></div><div class="quick">
 <button data-go="../workspace/index.html">⌘ Új projekt a Workspace-ben<span>Kód, jegyzet, feladat</span></button>
 <button data-go="../chat/index.html">✉ Beszélgetések<span>Kapcsolat a többiekkel</span></button>
 <button data-go="../pulse/index.html">◉ Programok és Pulse<span>Találkozók, események</span></button>
 <button data-go="../social/index.html?view=profile">◎ Saját profil<span>Profil és megosztások</span></button>
 </div></section>
-<section><div class="section-head"><h2>Legutóbb használt modulok</h2><a href="../modules/index.html">Összes modul</a></div><div id="recentModules" class="chips"><span class="empty">A használt moduljaid itt jelennek meg.</span></div></section>
-<section><div class="section-head"><h2>Összes modul</h2><a href="../connect/index.html">Fiók és beállítások</a></div><div id="moduleGrid" class="grid"></div><div id="noResults" class="empty" hidden>Nincs találat. Próbálj másik keresőkifejezést.</div></section>
+<section class="dashboard-widget" data-dashboard-widget="recent" draggable="true"><div class="section-head"><h2>Legutóbb használt modulok</h2><a href="../modules/index.html">Összes modul</a></div><div id="recentModules" class="chips"><span class="empty">A használt moduljaid itt jelennek meg.</span></div></section>
+<section class="dashboard-widget" data-dashboard-widget="favorites" draggable="true"><div class="section-head"><h2>Kedvencek</h2></div><div id="favoriteModules" class="dashboard-favorites"><p class="empty">A modulok melletti csillaggal menthetsz kedvenceket.</p></div></section>
+<section class="dashboard-widget" data-dashboard-widget="activity" draggable="true"><div class="section-head"><h2>Aktivitás</h2></div><div id="dashboardActivity" class="dashboard-activity"><p class="empty">Még nincs rögzített modulaktivitás.</p></div></section>
+<section class="dashboard-widget all-modules-widget" data-dashboard-widget="modules" draggable="true"><div class="section-head"><h2>Összes modul</h2><a href="../connect/index.html">Fiók és beállítások</a></div><div id="moduleGrid" class="grid"></div><div id="noResults" class="empty" hidden>Nincs találat. Próbálj másik keresőkifejezést.</div></section>
+</div>
 <p class="footer">A legutóbbi modulok listája ezen az eszközön tárolódik. A keresés a SeakR modulnevei és leírásai között működik.</p>
 </main>
 <div class="command" id="commandPalette" role="dialog" aria-modal="true" aria-label="SeakR parancsközpont" aria-hidden="true"><div class="command-box"><input id="commandSearch" type="search" placeholder="Mit szeretnél tenni?" autocomplete="off" aria-label="Modul és parancs keresése"><div class="command-list" id="commandList"></div></div></div>
@@ -53,7 +59,7 @@ document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&e
 grid.addEventListener('click',event=>{const link=event.target.closest('[data-module]');if(link)remember(link.dataset.module)});
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>location.href=new URL(b.dataset.go,location.href).href));
 render();renderRecent();updateBriefing();updateClock();setInterval(updateClock,30000);})();
-</script><script src="../assets/module-transition.js"></script>
+</script><script src="dashboard-enhancements.js"></script><script src="../assets/module-transition.js"></script>
 <script src="../assets/seakr-fx.js"></script>
 <script src="../assets/seakr-ambient.js"></script>
 </body></html>
