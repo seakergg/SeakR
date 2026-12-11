@@ -5,13 +5,13 @@ let runtimeManager = null, lspManager = null;
 const path = require('node:path');
 const fs = require('node:fs');
 const { fileURLToPath } = require('node:url');
+const { isTrustedAppSender } = require('./security.cjs');
 const vm = require('node:vm');
 let desktopNative = null;
 try { desktopNative = require('../build/Release/desktop_control.node'); } catch (error) { console.warn('Native desktop control unavailable:', error.message); }
 
 function trustedDesktopSender(event) {
-  const url = event.senderFrame?.url || '';
-  return url.startsWith('file://');
+  return isTrustedAppSender(event, path.join(app.getAppPath(), 'site'));
 }
 function registerDesktopControl() {
   runtimeManager ||= new DesktopRuntimeManager(app.getPath('userData'));
