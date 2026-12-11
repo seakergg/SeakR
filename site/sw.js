@@ -1,4 +1,4 @@
-const CACHE='seakr-shell-v54';
+const CACHE='seakr-shell-v55';
 const ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './seakk/','./seakk/index.html','./seakk/manifest.json',
@@ -9,7 +9,7 @@ const ASSETS=[
  './modules/','./modules/index.html','./modules/registry.js','./modules/runtime.js',
  './appearance/','./appearance/index.html','./focus/','./focus/index.html',
  './workspace/','./workspace/index.html','./workspace/runtime.js','./workspace/remote-runner.js','./workspace/editor-languages.js','./workspace/cloud-storage.js','./workspace/scans.js','./workspace/model-editor.js',
- './model3d/','./model3d/index.html',
+ './model3d/','./model3d/index.html',\n './scanner/','./scanner/index.html','./scanner/model-library.js',
  './recipes/','./recipes/index.html','./gaming/','./gaming/index.html',
  './ai/','./ai/index.html','./jarvis/','./jarvis/index.html','./jarvis/scanner.js',
  './pulse/','./pulse/index.html','./mods/','./mods/index.html','./mods/runtime.js','./mods/examples/hello-mod.json','./mods/examples/hello.js',
