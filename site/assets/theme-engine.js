@@ -11,7 +11,7 @@ const fonts=[
  {id:'mono',label:'Monospace',value:'ui-monospace,SFMono-Regular,Consolas,monospace'}
 ];
 const iconStyles=[
- {id:'brand',label:'SeakR logó',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#071326"/><path d="M64 17 106 91 64 111 22 91Z" fill="none" stroke="#72e5ff" stroke-width="8" stroke-linejoin="round"/><path d="M64 17v94M22 91l42-24 42 24" fill="none" stroke="#eaf7ff" stroke-width="5" stroke-linejoin="round"/></svg>'},
+ {id:'brand',label:'SeakR logó',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fdff"/><stop offset=".48" stop-color="#83cfff"/><stop offset="1" stop-color="#2477c8"/></linearGradient><linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0d3d69"/><stop offset="1" stop-color="#041326"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect x="7" y="7" width="242" height="242" rx="48" fill="#061326" stroke="#1268a8" stroke-width="5"/><rect x="17" y="17" width="222" height="222" rx="40" fill="url(#glass)" stroke="#42cfff" stroke-opacity=".5" stroke-width="2"/><g filter="url(#glow)" stroke="#40d9ff" stroke-width="5" stroke-linejoin="round"><path d="M37 112 128 35l91 77-13 15-78-66-78 66Z" fill="url(#metal)"/><path d="M57 112v91h142v-91l-71-60Z" fill="url(#glass)" stroke="#238ed8" stroke-width="4"/><rect x="80" y="116" width="39" height="35" rx="6" fill="#13a9ed"/><rect x="137" y="116" width="39" height="35" rx="6" fill="#13a9ed"/><rect x="80" y="163" width="39" height="27" rx="6" fill="#087bc9"/><rect x="137" y="163" width="39" height="27" rx="6" fill="#087bc9"/><path d="M110 203v-27a18 18 0 0 1 36 0v27" fill="#061326" stroke="#8beaff"/></g><path d="M38 218h180" stroke="#42dfff" stroke-width="4" stroke-linecap="round" opacity=".8" filter="url(#glow)"/></svg>'},
  {id:'neon',label:'Neon',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#10051b"/><path d="M64 15 112 64 64 113 16 64Z" fill="none" stroke="#ff4fd8" stroke-width="9"/><path d="M64 34 92 64 64 94 36 64Z" fill="#ff4fd8"/></svg>'},
  {id:'minimal',label:'Minimal',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#102a43"/><circle cx="64" cy="64" r="37" fill="none" stroke="#72e5ff" stroke-width="9"/><circle cx="64" cy="64" r="10" fill="#eaf7ff"/></svg>'},
  {id:'matrix',label:'Matrix',svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#020b07"/><path d="M27 29h74v70H27z" fill="none" stroke="#39ff88" stroke-width="7"/><path d="M42 49h44M42 64h44M42 79h27" stroke="#39ff88" stroke-width="7" stroke-linecap="round"/></svg>'}
@@ -26,7 +26,7 @@ function applyFont(id){
 function applyIcon(id){
  const icon=iconStyles.find(x=>x.id===id)||iconStyles[0];
  const href='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon.svg);
- let links=[...document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]')];
+ let links=[...document.querySelectorAll('link[rel~="icon"]')];
  if(!links.length){const link=document.createElement('link');link.rel='icon';document.head.append(link);links=[link]}
  for(const link of links)link.href=href;
  document.documentElement.dataset.seakrIcon=icon.id;
