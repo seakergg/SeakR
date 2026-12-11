@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Menu, ipcMain, dialog, screen } = require('electron');
+const { app, BrowserWindow, shell, Menu, ipcMain, dialog, screen, nativeImage } = require('electron');
 const { DesktopRuntimeManager } = require('./runtime-manager.cjs');
 const { DesktopLspManager } = require('./lsp-manager.cjs');
 let runtimeManager = null, lspManager = null;
@@ -142,6 +142,23 @@ function registerDesktopControl() {
       });
     });
   });
+  ipcMain.handle('seakr-app:set-icon', (event, iconId) => {
+    if (!trustedDesktopSender(event) || typeof iconId !== 'string') throw new Error('Untrusted app icon request.');
+    const icons = {
+      brand: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#071326"/><path d="M64 17 106 91 64 111 22 91Z" fill="none" stroke="#72e5ff" stroke-width="8" stroke-linejoin="round"/><path d="M64 17v94M22 91l42-24 42 24" fill="none" stroke="#eaf7ff" stroke-width="5" stroke-linejoin="round"/></svg>',
+      neon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#10051b"/><path d="M64 15 112 64 64 113 16 64Z" fill="none" stroke="#ff4fd8" stroke-width="9"/><path d="M64 34 92 64 64 94 36 64Z" fill="#ff4fd8"/></svg>',
+      minimal: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#102a43"/><circle cx="64" cy="64" r="37" fill="none" stroke="#72e5ff" stroke-width="9"/><circle cx="64" cy="64" r="10" fill="#eaf7ff"/></svg>',
+      matrix: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" rx="28" fill="#020b07"/><path d="M27 29h74v70H27z" fill="none" stroke="#39ff88" stroke-width="7"/><path d="M42 49h44M42 64h44M42 79h27" stroke="#39ff88" stroke-width="7" stroke-linecap="round"/></svg>'
+    };
+    const svg = icons[iconId];
+    if (!svg) throw new Error('Unsupported app icon.');
+    const image = nativeImage.createFromDataURL('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
+    if (image.isEmpty()) throw new Error('Could not render app icon.');
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && process.platform === 'win32') win.setIcon(image);
+    if (process.platform === 'darwin' && app.dock) app.dock.setIcon(image);
+    return true;
+  });
   ipcMain.handle('seakr-desktop:info', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
     const display = screen.getPrimaryDisplay();
@@ -269,7 +286,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: false,
     backgroundColor: '#050b16',
-    icon: process.platform === 'darwin' ? undefined : path.join(__dirname, '..', 'site', 'seakk', 'icon-512.png'),
+    icon: process.platform === 'darwin' ? undefined : path.join(__dirname, '..', 'site', 'assets', 'seakr-app-icon.png'),
     title: 'SeakR',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     trafficLightPosition: process.platform === 'darwin' ? { x: 14, y: 13 } : undefined,
