@@ -143,17 +143,29 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     await loadRepoFiles();message('A Programozó-projekt biztonsági mentése elkészült a GitHubon.','success');
   }
   async function backupWorkspace(){
-    const snapshot=window.SeakRWorkspaceBridge?.getWorkspaceSnapshot?.();if(!snapshot?.items?.length)throw new Error('A Workspace-ben jelenleg nincs menthető jegyzet, dokumentum vagy feladat.');
-    if(snapshot.items.length>500)throw new Error('Egyszerre legfeljebb 500 Workspace-elem menthető.');
+    const snapshot=await window.SeakRWorkspaceBridge?.getWorkspaceSnapshot?.();
+    const shared=snapshot?.sharedWorkspaces||[];
+    if(!snapshot||(!snapshot.items?.length&&!shared.length))throw new Error('A Workspace-ben jelenleg nincs menthető tartalom.');
+    if((snapshot.items||[]).length>500||shared.length>100)throw new Error('Túl sok Workspace-elem a mentéshez.');
     const stamp=new Date().toISOString().replace(/[:.]/g,'-'),base='SeakR-Backups/Workspace/'+stamp;
-    const manifest={version:1,type:'workspace',createdAt:new Date().toISOString(),items:[]};
-    for(let i=0;i<snapshot.items.length;i++){
+    const manifest={version:1,type:'workspace',createdAt:new Date().toISOString(),items:[],sharedWorkspaces:[]};
+    for(let i=0;i<(snapshot.items||[]).length;i++){
       const item=snapshot.items[i],stored=base+'/items/'+String(i+1).padStart(4,'0')+'-'+slug(item.title)+'.json';
       await writeText(stored,JSON.stringify(item,null,2),'SeakR Workspace backup · '+String(item.title||'elem').slice(0,80));manifest.items.push({stored});
-      message('Workspace mentése… '+(i+1)+' / '+snapshot.items.length);
+      message('Saját Workspace mentése… '+(i+1)+' / '+snapshot.items.length);
+    }
+    for(let w=0;w<shared.length;w++){
+      const workspace=shared[w],entry={name:workspace.name,description:workspace.description||'',items:[]};
+      if((workspace.items||[]).length>500)throw new Error('A(z) '+workspace.name+' közös Workspace túl sok elemet tartalmaz.');
+      for(let i=0;i<(workspace.items||[]).length;i++){
+        const item=workspace.items[i],stored=base+'/shared/'+String(w+1).padStart(3,'0')+'/'+String(i+1).padStart(4,'0')+'-'+slug(item.title)+'.json';
+        await writeText(stored,JSON.stringify(item,null,2),'SeakR shared Workspace backup · '+String(item.title||'elem').slice(0,80));entry.items.push({stored});
+        message('Közös Workspace mentése… '+(w+1)+' / '+shared.length+' · '+(i+1)+' / '+workspace.items.length);
+      }
+      manifest.sharedWorkspaces.push(entry);
     }
     await writeText(base+'/backup.json',JSON.stringify(manifest,null,2),'SeakR Workspace backup manifest');
-    await loadRepoFiles();message('A Workspace biztonsági mentése elkészült a GitHubon.','success');
+    await loadRepoFiles();message('A saját és közös Workspace-ek GitHub-mentése elkészült.','success');
   }
   async function restoreBackup(){
     const path=$('ghBackupSelect').value;if(!path)throw new Error('Válassz ki egy biztonsági mentést.');
@@ -162,8 +174,15 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
       const files=[];for(let i=0;i<(manifest.files||[]).length;i++){const item=manifest.files[i];files.push({path:item.path,content:await readText(item.stored)});message('Programozó visszaállítása… '+(i+1)+' / '+manifest.files.length);}
       const result=await window.SeakRWorkspaceBridge.restoreCodeSnapshot({version:1,project:manifest.project,files});message('Projekt visszaállítva új Workspace-projektként · '+result.files+' fájl.','success');
     }else if(manifest.type==='workspace'){
-      const items=[];for(let i=0;i<(manifest.items||[]).length;i++){items.push(JSON.parse(await readText(manifest.items[i].stored)));message('Workspace visszaállítása… '+(i+1)+' / '+manifest.items.length);}
-      const result=await window.SeakRWorkspaceBridge.restoreWorkspaceSnapshot({version:1,items});message('Workspace-elemek visszaállítva · '+result.items+' elem.','success');
+      const items=[];for(let i=0;i<(manifest.items||[]).length;i++){items.push(JSON.parse(await readText(manifest.items[i].stored)));message('Saját Workspace visszaállítása… '+(i+1)+' / '+manifest.items.length);}
+      const sharedWorkspaces=[];
+      for(let w=0;w<(manifest.sharedWorkspaces||[]).length;w++){
+        const source=manifest.sharedWorkspaces[w],workspace={name:source.name,description:source.description||'',items:[]};
+        for(let i=0;i<(source.items||[]).length;i++){workspace.items.push(JSON.parse(await readText(source.items[i].stored)));message('Közös Workspace visszaállítása… '+(w+1)+' / '+manifest.sharedWorkspaces.length+' · '+(i+1)+' / '+source.items.length);}
+        sharedWorkspaces.push(workspace);
+      }
+      const result=await window.SeakRWorkspaceBridge.restoreWorkspaceSnapshot({version:1,items,sharedWorkspaces});
+      message('Workspace visszaállítva · '+result.items+' saját elem · '+result.sharedWorkspaces+' új közös munkaterület. A régi tagok újra meghívhatók.','success');
     }else throw new Error('Ismeretlen mentéstípus.');
   }
   async function uploadPickedFile(file){
