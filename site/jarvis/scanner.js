@@ -157,6 +157,16 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanStop').disabled = true;
     $('jarvisScanStart').disabled = false;
   }
+  async function applySelectedCameraQuality() {
+    const track = stream?.getVideoTracks?.()[0];
+    if (!track) return;
+    const width = qualitySettings().maxWidth;
+    try {
+      await track.applyConstraints({ width:{ideal:width}, height:{ideal:Math.round(width*9/16)} });
+    } catch {
+      say('A kamera nem támogatja a kiválasztott felbontást; a böngésző által elérhető legjobb felbontással folytatjuk.');
+    }
+  }
   async function startCamera() {
     if (!navigator.mediaDevices?.getUserMedia) return say('Ehhez HTTPS-kapcsolat és kamerát támogató böngésző szükséges.');
     try {
@@ -308,7 +318,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       if (uploadError) throw uploadError;
       const metadata = {
         type: 'jarvis_scan_dataset',
-        scan_mode: scanMode(),
+        scan_mode: capturedScanSettings?.scanMode || scanMode(),
+        capture_quality: capturedScanSettings?.quality || qualityMode(),
+        output_format: capturedScanSettings?.format || outputFormat(),
         file: zipName,
         storage_path: path,
         frame_count: frames.length,
@@ -334,6 +346,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     }
   }
 
+  $('jarvisScanQuality').addEventListener('change', () => applySelectedCameraQuality());
   $('jarvisScanStart').addEventListener('click', startCamera);
   $('jarvisScanRecord').addEventListener('click', startRecording);
   $('jarvisScanStop').addEventListener('click', stopRecording);
