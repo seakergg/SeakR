@@ -45,7 +45,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - name: JavaScript syntax check
-        run: node scripts/check-inline-js.mjs
+        run: |
+          node scripts/check-inline-js.mjs
+          node --check site/jarvis/scanner.js
+          node --check site/workspace/scans.js
       - name: Install dependencies
         run: npm install
       - name: Create Android project
@@ -169,7 +172,10 @@ jobs:
         with:
           node-version: 22
       - name: Check JavaScript syntax
-        run: node scripts/check-inline-js.mjs
+        run: |
+          node scripts/check-inline-js.mjs
+          node --check site/jarvis/scanner.js
+          node --check site/workspace/scans.js
       - name: Install dependencies
         run: npm install
       - name: Add iOS project
@@ -216,7 +222,10 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: Check JavaScript syntax
-        run: node scripts/check-inline-js.mjs
+        run: |
+          node scripts/check-inline-js.mjs
+          node --check site/jarvis/scanner.js
+          node --check site/workspace/scans.js
       - name: Build Windows native desktop controller
         if: matrix.platform == 'windows'
         run: npx node-gyp rebuild --target=$(node -p "require('electron/package.json').version") --arch=x64 --dist-url=https://electronjs.org/headers
