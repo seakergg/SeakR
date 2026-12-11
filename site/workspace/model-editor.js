@@ -85,8 +85,8 @@ export async function mountModelEditor(host){
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
  const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key'].forEach(n=>q(n).disabled=!on);
- function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.rotation.toArray(),scale:obj.scale.toArray()}}
- function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.rotation.set(frame.rotation[0],frame.rotation[1],frame.rotation[2],frame.rotation[3]);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
+ function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
+ function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.quaternion.fromArray(frame.rotation);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
  function interpolate(obj,time){
   if(!selected||!keys.length)return;
   const frames=keys.slice().sort((a,b)=>a.time-b.time);
