@@ -5,6 +5,7 @@ let runtimeManager = null, lspManager = null;
 const path = require('node:path');
 const fs = require('node:fs');
 const { fileURLToPath } = require('node:url');
+const vm = require('node:vm');
 let desktopNative = null;
 try { desktopNative = require('../build/Release/desktop_control.node'); } catch (error) { console.warn('Native desktop control unavailable:', error.message); }
 
@@ -175,28 +176,24 @@ function registerDesktopControl() {
 // Menu targets are relative to the site root, never to the current page.
 const SITE_BASE_URL = require('url').pathToFileURL(path.join(app.getAppPath(), 'site') + path.sep).href;
 
-const modules = [
-  ['Kezdőlap', 'dashboard/index.html', 'CommandOrControl+0'],
-  ['FoodSeak', 'index.html', 'CommandOrControl+1'],
-  ['Seakk', 'seakk/index.html', 'CommandOrControl+2'],
-  ['Fiókközpont', 'connect/index.html', null],
-  ['Chat', 'chat/index.html', 'CommandOrControl+3'],
-  ['Social', 'social/index.html', 'CommandOrControl+4'],
-  ['Communities', 'communities/index.html', 'CommandOrControl+5'],
-  ['Workspace', 'workspace/index.html', 'CommandOrControl+6'],
-  ['Programozó', 'workspace/index.html#programmer', null],
-  ['3D Studio', 'model3d/index.html', null],
-  ['Receptek', 'recipes/index.html', 'CommandOrControl+7'],
-  ['Gaming', 'gaming/index.html', 'CommandOrControl+8'],
-  ['SeakR AI', 'ai/index.html', 'CommandOrControl+9'],
-  ['Jarvis', 'jarvis/index.html', null],
-  ['Pulse', 'pulse/index.html', null],
-  ['SeakR Mods', 'mods/index.html', null],
-  ['Modulközpont', 'modules/index.html', null]
-];
+const registrySandbox = { window: {} };
+const registryPath = path.join(app.getAppPath(), 'site', 'modules', 'registry.js');
+vm.runInNewContext(fs.readFileSync(registryPath, 'utf8'), registrySandbox, { timeout: 1000 });
+const moduleManifest = Array.isArray(registrySandbox.window.SEAKR_MODULES) ? registrySandbox.window.SEAKR_MODULES : [];
+const modules = moduleManifest
+  .filter(module => module && module.showInDesktop !== false)
+  .map(module => ({
+    id: module.id,
+    label: module.name,
+    target: module.route || (module.path + (module.hash || '')),
+    path: module.path,
+    hash: module.hash || '',
+    accelerator: module.accelerator || null,
+    fullscreen: module.fullscreen === true
+  }));
 
 function showQuickSwitcher(win) {
-  const entries = modules.map(([label, target, accelerator]) => ({ label, target }));
+  const entries = modules.map(({ label, target }) => ({ label, target }));
   const payload = JSON.stringify(entries);
   const siteBase = JSON.stringify(SITE_BASE_URL);
   return win.webContents.executeJavaScript(`(() => {
@@ -246,7 +243,7 @@ function createMenu(win) {
       { role: 'quit' }
     ]},
     { label: 'Gyors modulváltó', accelerator: 'CommandOrControl+K', click: () => showQuickSwitcher(win) },
-    { label: 'Modulok', submenu: modules.map(([label, target, accelerator]) => ({
+    { label: 'Modulok', submenu: modules.map(({ label, target, accelerator }) => ({
       label, ...(accelerator ? { accelerator } : {}), click: () => navigate(target)
     }))},
     { label: 'Nézet', submenu: [
@@ -338,10 +335,11 @@ function createWindow() {
 
       event.preventDefault();
       const modulePath = path.relative(siteRoot, targetPath).split(path.sep).join('/').toLowerCase();
-      const immersiveModule =
-        modulePath === 'jarvis/index.html' ||
-        modulePath === 'model3d/index.html' ||
-        (modulePath === 'workspace/index.html' && target.hash.toLowerCase() === '#programmer');
+      const activeModule = modules.find(module =>
+        module.path.toLowerCase() === modulePath &&
+        (module.hash ? module.hash.toLowerCase() === target.hash.toLowerCase() : !target.hash)
+      );
+      const immersiveModule = activeModule?.fullscreen === true;
       if (win.isFullScreen() !== immersiveModule) win.setFullScreen(immersiveModule);
       const query = Object.fromEntries(target.searchParams.entries());
       win.loadFile(targetPath, { query, hash: target.hash.replace(/^#/, '') });
