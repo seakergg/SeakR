@@ -110,8 +110,8 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
         : 'A készülékhez nem igazolható natív mélységszkennelés; átfedő kameraképeket gyűjtünk.';
     $('jarvisScanCapabilities').textContent =
       'Eszköz: ' + (device || scanCapabilities.platform || 'ismeretlen') +
-      '\\nTényleges rögzítési mód: ' + pipeline +
-      '\\n' + details;
+      '\nTényleges rögzítési mód: ' + pipeline +
+      '\n' + details;
   }
 
   async function detectScanCapabilities() {
