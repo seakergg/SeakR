@@ -31,6 +31,7 @@ jobs:
           node --check site/assets/module-transition.js
           node --check site/sw.js
           node scripts/check-inline-js.mjs
+          node scripts/check-notification-routing.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
