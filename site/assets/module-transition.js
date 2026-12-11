@@ -1,18 +1,25 @@
 (()=>{'use strict';
 // Resolve the site root from this script's own URL, not from the current page.
-// This works from nested modules and from Electron's file:// app.asar paths.
 const scriptUrl=document.currentScript?.src||new URL('assets/module-transition.js',location.href).href;
 const baseUrl=new URL('../',scriptUrl);
 const siteBaseHref=baseUrl.href;
+function boot(){
+const registry=window.SeakRModules;
+if(!registry)throw new Error('A SeakR modulregiszter nem töltődött be.');
+const modules=registry.list('switcher').map(module=>[module.id,module.name,module.route,module.iconId,module]);
+const routeBase=new URL(siteBaseHref,location.href);
+const byPath=new Map(modules.filter(module=>!module[2].includes('#')).map(module=>[new URL(module[2],routeBase).pathname,module]));
+function moduleForUrl(url){
+ const exact=modules.find(module=>{const target=new URL(module[2],routeBase);return target.pathname===url.pathname&&target.hash===url.hash});
+ return exact||byPath.get(url.pathname)||null;
+}
+function moduleForLocation(){return moduleForUrl(new URL(location.href))||modules[0];}
 // The browser and Electron shell share one visual stylesheet.
 const sharedStyle=document.createElement('link');
 sharedStyle.rel='stylesheet';
 sharedStyle.href=new URL('assets/desktop-parity.css',baseUrl).href;
 document.head.append(sharedStyle);
-const modules=[
-['dashboard','Kezdőlap','dashboard/index.html','dashboard'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','modules'],['mods','SeakR Mods','mods/index.html','mods']];
-const routeBase=new URL(siteBaseHref,location.href);
-const byPath=new Map(modules.map(m=>[new URL(m[2],routeBase).pathname,m]));
+
 const polish=document.createElement('style');
 polish.id='seakr-module-polish';
 polish.textContent=`
@@ -112,8 +119,8 @@ overlay.innerHTML='<div class="st-core"><span class="st-wave"></span><span class
 document.body.append(overlay);
 
 /* Full-screen radial module switcher */
-const moduleOrder=modules.filter(m=>m[0]!=='modules');
-const currentModule=byPath.get(location.pathname)||modules[0];
+const moduleOrder=modules;
+const currentModule=moduleForLocation();
 /* SeakR Core: device-local activity center */
 const CORE_KEY='seakr-core-activity-v1';
 let coreItems=[];
@@ -302,7 +309,7 @@ document.addEventListener('keydown',event=>{
  if(!direction)return;
  /* Only react to the physical navigation keys when NumLock is off. */
  if(event.getModifierState?.('NumLock'))return;
- const activeIndex=Math.max(0,moduleOrder.findIndex(m=>byPath.get(location.pathname)?.[0]===m[0]));
+ const activeIndex=Math.max(0,moduleOrder.findIndex(m=>moduleForLocation()?.[0]===m[0]));
  const next=moduleOrder[(activeIndex+direction+moduleOrder.length)%moduleOrder.length];
  if(!next)return;
  const link=compass.querySelector('[data-module="'+next[0]+'"]');
@@ -312,12 +319,24 @@ document.addEventListener('keydown',event=>{
  play(next,false);
  setTimeout(()=>{location.href=link.href},900);
 },true);
-const current=byPath.get(location.pathname);
+const current=moduleForLocation();
 if(current){try{const key='seakr-recent-modules';const recent=JSON.parse(localStorage.getItem(key)||'[]').filter(id=>id!==current[0]);localStorage.setItem(key,JSON.stringify([current[0],...recent].slice(0,5)));}catch{}const active=compass.querySelector('[data-module="'+current[0]+'"]');if(active){active.classList.add('active');active.setAttribute('aria-current','page');}}
 
 const symbol=overlay.querySelector('#seakr-transition-symbol');
 function play(m,opening){overlay.dataset.module=m[0];symbol.setAttribute('href',siteBaseHref+'assets/icons.svg#'+m[3]);overlay.querySelector('#seakr-transition-label').textContent=m[1];overlay.classList.toggle('opening',!!opening);overlay.classList.add('active');overlay.setAttribute('aria-hidden','false');}
 const pending=sessionStorage.getItem('seakr-transition-to');
 if(pending){sessionStorage.removeItem('seakr-transition-to');const m=modules.find(x=>x[0]===pending);if(m){play(m,true);setTimeout(()=>{overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')},1150)}}
-document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=byPath.get(url.pathname);if(!m||url.pathname===location.pathname)return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},900)});
+document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=moduleForUrl(url);if(!m||(url.pathname===location.pathname&&url.hash===location.hash))return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},900)});
+
+// Load the manifest once on legacy pages; every launcher now consumes the same source.
+function loadScript(src){
+ return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('Nem tölthető be: '+src));document.head.append(script)});
+}
+(async()=>{
+ try{
+  if(!window.SEAKR_MODULES)await loadScript(new URL('modules/registry.js',baseUrl).href);
+  if(!window.SeakRModules)await loadScript(new URL('modules/runtime.js',baseUrl).href);
+  boot();
+ }catch(error){console.error('[SeakR modules]',error)}
+})();
 })();
