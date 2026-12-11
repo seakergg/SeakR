@@ -7,11 +7,11 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const db = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const MODEL_BUCKET = 'seakr-workspace-models';
   const SCAN_BUCKET = 'seakr-workspace-scans';
-  const MAX_MODEL_BYTES = 100 * 1024 * 1024;
+  const MAX_MODEL_BYTES = 45 * 1024 * 1024;
   const section = document.createElement('section');
   section.className = 'card';
   section.id = 'jarvisWorkspaceScans';
-  section.innerHTML = '<div class="row"><div><h2>📱 Jarvis 3D szkennelések</h2><p class="small">Megosztott képadatkészletek és kész 3D modellek.</p></div><button type="button" class="secondary" id="refreshJarvisScans">Frissítés</button></div><div class="row" style="margin:10px 0"><select id="jarvisModelWorkspace" aria-label="Workspace a 3D modellhez"><option value="">Workspace kiválasztása…</option></select><button type="button" id="uploadJarvisModel">.GLB modell feltöltése</button><input id="jarvisModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" hidden></div><p class="small" id="jarvisModelUploadStatus">A modellek privát tárhelyre kerülnek; csak a Workspace tagjai férnek hozzá. Maximum 100 MB/modell.</p><div id="jarvisScanFiles" class="items"><div class="empty">Szkennelések betöltése…</div></div>';
+  section.innerHTML = '<div class="row"><div><h2>📱 Jarvis 3D szkennelések</h2><p class="small">Megosztott képadatkészletek és kész 3D modellek.</p></div><button type="button" class="secondary" id="refreshJarvisScans">Frissítés</button></div><div class="row" style="margin:10px 0"><select id="jarvisModelWorkspace" aria-label="Workspace a 3D modellhez"><option value="">Workspace kiválasztása…</option></select><button type="button" id="uploadJarvisModel">.GLB modell feltöltése</button><input id="jarvisModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" hidden></div><p class="small" id="jarvisModelUploadStatus">A modellek privát tárhelyre kerülnek; csak a Workspace tagjai férnek hozzá. Maximum 45 MiB/modell.</p><div id="jarvisScanFiles" class="items"><div class="empty">Szkennelések betöltése…</div></div>';
   anchor.parentNode.insertBefore(section, anchor);
   const list = section.querySelector('#jarvisScanFiles');
   const workspaceSelect = section.querySelector('#jarvisModelWorkspace');
@@ -172,15 +172,43 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     const workspaceId = workspaceSelect.value;
     if (!workspaceId || !editorSpaces.includes(workspaceId)) throw new Error('Válassz olyan Workspace-t, ahol szerkesztői jogosultságod van.');
     if (!file || !/\.glb$/i.test(file.name)) throw new Error('Csak .glb fájl tölthető fel.');
-    if (file.size < 1024 || file.size > MAX_MODEL_BYTES) throw new Error('A GLB mérete 1 KB és 100 MB között lehet.');
+    if (file.size < 1024 || file.size > MAX_MODEL_BYTES) throw new Error('A GLB mérete 1 KB és 45 MiB között lehet.');
     const path = workspaceId + '/' + crypto.randomUUID() + '/' + file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     uploadButton.disabled = true;
     uploadStatus.textContent = '3D modell feltöltése a privát Workspace tárhelyre…';
     try {
-      const { error: uploadError } = await db.storage.from(MODEL_BUCKET).upload(path, file, {
-        contentType: 'model/gltf-binary', upsert: false
+      const { data: sessionData, error: sessionError } = await db.auth.getSession();
+      if (sessionError) throw sessionError;
+      const accessToken = sessionData.session?.access_token;
+      if (!accessToken) throw new Error('A bejelentkezési munkamenet lejárt. Jelentkezz be újra.');
+      const tus = await import('https://esm.sh/tus-js-client@4.3.1');
+      const projectId = new URL(cfg.supabaseUrl).hostname.split('.')[0];
+      await new Promise(async (resolve, reject) => {
+        const upload = new tus.Upload(file, {
+          endpoint: 'https://' + projectId + '.storage.supabase.co/storage/v1/upload/resumable',
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: 'Bearer ' + accessToken, apikey: cfg.supabaseAnonKey },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          chunkSize: 6 * 1024 * 1024,
+          metadata: {
+            bucketName: MODEL_BUCKET,
+            objectName: path,
+            contentType: 'model/gltf-binary',
+            cacheControl: '3600'
+          },
+          onError: reject,
+          onProgress: (uploaded, total) => {
+            uploadStatus.textContent = '3D modell feltöltése… ' + Math.floor(uploaded / total * 100) + '%';
+          },
+          onSuccess: resolve
+        });
+        try {
+          const previous = await upload.findPreviousUploads();
+          if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+          upload.start();
+        } catch (error) { reject(error); }
       });
-      if (uploadError) throw uploadError;
       const metadata = {
         type: 'jarvis_scan_model',
         file: file.name,
