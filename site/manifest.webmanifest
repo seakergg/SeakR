@@ -11,7 +11,7 @@
   "theme_color": "#071326",
   "icons": [
     {
-      "src": "./assets/seakr-home.svg",
+      "src": "./assets/seakr-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
