@@ -39,7 +39,7 @@ function safeUrl(value: unknown) {
   const fallback = "https://seakergg.github.io/SeakR/social/";
   if (typeof value !== "string") return fallback;
   try {
-    const target = new URL(value, "https://seakergg.github.io/SeakR/");
+    const target = new URL(value, "https://seakergg.github.io/SeakR/social/");
     if (target.origin !== "https://seakergg.github.io" || !target.pathname.startsWith("/SeakR/")) return fallback;
     return target.href;
   } catch { return fallback; }
