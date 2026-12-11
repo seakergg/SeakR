@@ -79,11 +79,34 @@ def main():
     requested_format = str(manifest.get("outputFormat", "glb")).lower()
     output_format = requested_format if requested_format in FORMATS else "glb"
     correction_mode = str(manifest.get("correctionMode") or "off").lower()
-    if correction_mode not in {"off", "local", "cloud"}:
+    if correction_mode not in {"off", "local", "local_ai", "cloud"}:
         correction_mode = "off"
-    cloud_profile = manifest.get("aiCorrectionProfile") if correction_mode == "cloud" else None
-    if correction_mode == "cloud" and not isinstance(cloud_profile, dict):
+    ai_profile = manifest.get("aiCorrectionProfile") if correction_mode == "cloud" else None
+    if correction_mode == "cloud" and not isinstance(ai_profile, dict):
         fail("A felhős AI-korrekciós profil hiányzik. Készítsd el újra a ZIP-et online AI-korrekcióval, vagy válaszd az offline módot.")
+    if correction_mode == "local_ai":
+        ollama = shutil.which("ollama")
+        if not ollama:
+            fail("A helyi AI-korrekcióhoz Ollama szükséges. Telepítsd az Ollamát, töltsd le a qwen2.5:3b modellt, majd indítsd újra a SeakR-t; vagy válaszd a gyors offline javítást.")
+        prompt = (
+            "Return only JSON with keys smoothStrength and smoothIterations. "
+            "Choose conservative photogrammetry mesh cleanup settings. Never invent geometry, fill holes, "
+            "change scale, or aggressively smooth. smoothStrength must be 0.05-0.35 and smoothIterations 1-3. "
+            "Metadata: " + json.dumps({"scanMode": manifest.get("scanMode"), "imageCount": image_count,
+                "quality": quality, "format": output_format}, ensure_ascii=False)
+        )
+        try:
+            ai_result = subprocess.run([ollama, "run", "qwen2.5:3b", prompt],
+                capture_output=True, text=True, timeout=180, check=True)
+            raw = ai_result.stdout
+            start, end = raw.find("{"), raw.rfind("}")
+            if start < 0 or end <= start:
+                raise ValueError("Az Ollama nem adott vissza JSON korrekciós profilt.")
+            ai_profile = json.loads(raw[start:end + 1])
+        except Exception as exc:
+            fail("A helyi AI-korrekció nem sikerült: " + str(exc))
+    if correction_mode == "cloud" and not isinstance(ai_profile, dict):
+        fail("Érvénytelen felhős AI-korrekciós profil.")
     if (output_format != "ply" or correction_mode != "off") and not blender:
         fail("A kiválasztott formátumhoz vagy korrekcióhoz helyben telepített Blender szükséges.")
     emit(8, f"COLMAP: {image_count} kép elemzése, {quality} részletesség…")
@@ -103,9 +126,9 @@ def main():
         raw_backup = output_root / (archive.stem + "_raw.ply")
         if correction_mode != "off":
             shutil.copy2(model, raw_backup)
-        profile = cloud_profile or {}
-        strength = float(profile.get("smoothStrength", 0.18)) if correction_mode == "cloud" else 0.18
-        iterations = int(profile.get("smoothIterations", 2)) if correction_mode == "cloud" else 2
+        profile = ai_profile or {}
+        strength = float(profile.get("smoothStrength", 0.18)) if correction_mode in {"local_ai", "cloud"} else 0.18
+        iterations = int(profile.get("smoothIterations", 2)) if correction_mode in {"local_ai", "cloud"} else 2
         strength = max(0.05, min(0.35, strength))
         iterations = max(1, min(3, iterations))
         exporter = work / "export_model.py"
