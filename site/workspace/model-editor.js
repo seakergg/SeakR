@@ -167,7 +167,7 @@ export async function mountModelEditor(host){
   if(!selected)return;
   const val=n=>Number(q('curve-'+n).value)||0;
   const base=selected.position.clone(),rot=selected.quaternion.toArray(),scale=selected.scale.toArray(),frames=[];
-  const points=curvePoints.length===3?curvePoints.map(p=>p.clone()):[
+  const points=curvePoints.length===3?curvePoints.map(p=>selected.parent?selected.parent.worldToLocal(p.clone()):p.clone()):[
    base.clone().add(new THREE.Vector3(val('sx'),val('sy'),val('sz'))),
    base.clone().add(new THREE.Vector3(val('cx'),val('cy'),val('cz'))),
    base.clone().add(new THREE.Vector3(val('ex'),val('ey'),val('ez')))
