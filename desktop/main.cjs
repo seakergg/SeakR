@@ -184,6 +184,7 @@ const modules = [
   ['Social', 'social/index.html', 'CommandOrControl+4'],
   ['Communities', 'communities/index.html', 'CommandOrControl+5'],
   ['Workspace', 'workspace/index.html', 'CommandOrControl+6'],
+  ['Programozó', 'workspace/index.html#programmer', null],
   ['3D Studio', 'model3d/index.html', null],
   ['Receptek', 'recipes/index.html', 'CommandOrControl+7'],
   ['Gaming', 'gaming/index.html', 'CommandOrControl+8'],
