@@ -22,6 +22,10 @@
     if (!module) return null;
     return new URL(module.route || (module.path + (module.hash || '')), siteRoot);
   }
+  function href(value) {
+    const target = resolve(value);
+    return target ? target.href : '';
+  }
   function iconHref(value) {
     const module = typeof value === 'string' ? get(value) : value;
     return module ? new URL('assets/icons.svg#' + module.iconId, siteRoot).href : '';
@@ -58,5 +62,5 @@
     }
     return { valid: issues.length === 0, count: manifest.length, issues };
   }
-  window.SeakRModules = Object.freeze({ list, get, resolve, iconHref, current, validate, siteRoot: siteRoot.href });
+  window.SeakRModules = Object.freeze({ list, get, resolve, href, iconHref, current, validate, siteRoot: siteRoot.href });
 })();
