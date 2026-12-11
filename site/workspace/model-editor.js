@@ -34,7 +34,12 @@ export async function mountModelEditor(host) {
         <button type="button" data-ed-grid aria-pressed="true">Rács</button>
         <button type="button" data-ed-wire aria-pressed="false" disabled>Drótváz</button>
         <button type="button" data-ed-clip aria-pressed="false" disabled>Vágósík</button>
-        <button type="button" data-ed-measure aria-pressed="false" disabled>Mérés</button>\n        <button type="button" data-ed-duplicate disabled>Másolás</button>\n        <button type="button" data-ed-hide disabled>Elrejtés</button>\n        <button type="button" data-ed-delete disabled>Elem törlése</button>\n        <label style="display:flex;align-items:center;gap:5px;font-size:12px">Szín <input type="color" data-ed-color value="#79dfff" disabled></label>\n        <button type="button" data-ed-apply-color disabled>Szín alkalmazása</button>
+        <button type="button" data-ed-measure aria-pressed="false" disabled>Mérés</button>
+        <button type="button" data-ed-duplicate disabled>Másolás</button>
+        <button type="button" data-ed-hide disabled>Elrejtés</button>
+        <button type="button" data-ed-delete disabled>Elem törlése</button>
+        <label style="display:flex;align-items:center;gap:5px;font-size:12px">Szín <input type="color" data-ed-color value="#79dfff" disabled></label>
+        <button type="button" data-ed-apply-color disabled>Szín alkalmazása</button>
       </div>
       <div data-ed-viewport></div>
       <div class="ed-info" data-ed-info>Nyiss meg egy GLB modellt, vagy válassz egyet a Workspace listájából. Kijelölés: kattints egy modellrészre. A bal egérgombbal forgathatsz, görgővel nagyíthatsz.</div>
