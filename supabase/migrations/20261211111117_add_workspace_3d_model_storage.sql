@@ -1,5 +1,5 @@
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('seakr-workspace-models', 'seakr-workspace-models', false, 104857600, array['model/gltf-binary','application/octet-stream'])
+values ('seakr-workspace-models', 'seakr-workspace-models', false, 47185920, array['model/gltf-binary','application/octet-stream'])
 on conflict (id) do update
 set public = false,
     file_size_limit = 104857600,
