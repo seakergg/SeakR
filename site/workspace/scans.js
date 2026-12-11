@@ -18,6 +18,31 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const fileInput = section.querySelector('#jarvisModelFile');
   const uploadButton = section.querySelector('#uploadJarvisModel');
   const uploadStatus = section.querySelector('#jarvisModelUploadStatus');
+
+  const editorPanel = document.createElement('section');
+  editorPanel.className = 'card';
+  editorPanel.id = 'jarvis3dEditorPanel';
+  editorPanel.style.margin = '12px 0';
+  editorPanel.innerHTML = '<div class="row"><div><h2>🧊 3D modell szerkesztő</h2><p class="small">Helyi, böngészőben futó szerkesztés; a modell nem kerül külső feldolgozó szerverre.</p></div><button type="button" class="secondary" id="closeJarvis3dEditor">Bezárás</button></div><div id="jarvis3dEditorMount"><p class="small">A szerkesztő betöltése…</p></div>';
+  editorPanel.hidden = true;
+  section.insertBefore(editorPanel, list);
+  let editorInstance = null;
+  let editorPromise = null;
+  async function openEditor(file) {
+    editorPanel.hidden = false;
+    editorPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!editorPromise) editorPromise = import('./model-editor.js').then(async module => {
+      editorInstance = await module.mountModelEditor(editorPanel.querySelector('#jarvis3dEditorMount'));
+      return editorInstance;
+    }).catch(error => {
+      editorPanel.querySelector('#jarvis3dEditorMount').textContent = 'A 3D szerkesztő nem tölthető be: ' + (error?.message || error);
+      editorPromise = null;
+      throw error;
+    });
+    const instance = await editorPromise;
+    if (file) await instance.loadFile(file);
+  }
+  editorPanel.querySelector('#closeJarvis3dEditor').addEventListener('click', () => { editorPanel.hidden = true; });
   const message = text => { const el = document.createElement('div'); el.className = 'empty'; el.textContent = text; list.replaceChildren(el); };
   let currentUser = null;
   let editorSpaces = [];
@@ -98,6 +123,19 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
         download.type = 'button';
         download.className = 'secondary';
         download.textContent = 'GLB letöltése';
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.className = 'secondary';
+        edit.textContent = 'Szerkesztés';
+        edit.addEventListener('click', async () => {
+          edit.disabled = true;
+          try {
+            const { data, error: fileError } = await db.storage.from(MODEL_BUCKET).download(row.asset.storage_path);
+            if (fileError) throw fileError;
+            await openEditor(new File([data], row.asset.file || 'seakr-model.glb', { type: 'model/gltf-binary' }));
+          } catch (e) { status.textContent = 'A szerkesztő nem tudta megnyitni a modellt: ' + (e?.message || e); }
+          finally { edit.disabled = false; }
+        });
         const viewerHost = document.createElement('div');
         viewerHost.hidden = true;
         viewerHost.style.marginTop = '10px';
@@ -140,7 +178,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
           } catch (e) { status.textContent = 'Letöltési hiba: ' + (e?.message || e); }
           finally { download.disabled = false; }
         });
-        actions.append(preview, download);
+        actions.append(preview, edit, download);
         card.append(heading, desc, status, actions, viewerHost);
       } else {
         const download = document.createElement('button');
