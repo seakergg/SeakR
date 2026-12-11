@@ -107,7 +107,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       : mode === 'local'
         ? 'Gyors, internet nélküli hálótisztítás és enyhe simítás, AI-modell nélkül.'
         : mode === 'local_ai'
-          ? 'Helyi Ollama AI-modell (alapértelmezett: qwen2.5:3b) elemzi a szkennelés metaadatait; a korrekció teljesen a gépeden fut. Ollama és a modell külön telepítendő.'
+          ? 'Helyi Ollama AI-modell (qwen2.5:3b) elemzi a metaadatokat; a korrekció a gépeden fut. Telepítés: ollama.com, majd `ollama pull qwen2.5:3b`.'
           : 'Az OpenAI a technikai metaadatokból korrekciós profilt készít; a tényleges hálófeldolgozás helyben fut. A kameraképek nem kerülnek a felhőbe.';
   }
   $('jarvisScanCorrection').addEventListener('change', updateCorrectionHint);
