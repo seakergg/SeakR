@@ -17,9 +17,6 @@ set search_path = ''
 as $$
 declare v_secret text;
 begin
-  if current_setting('request.jwt.claim.role', true) is distinct from 'service_role' then
-    raise exception 'forbidden';
-  end if;
   select decrypted_secret into v_secret
   from vault.decrypted_secrets
   where name = 'seakr_push_webhook_secret'
