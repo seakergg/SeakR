@@ -1,0 +1,17 @@
+/* SeakR Design System — shared visual foundation for every module except Jarvis. */
+:root{--seakr-night:#050b16;--seakr-panel:#0b1728;--seakr-panel-raised:#102039;--seakr-border:#294966;--seakr-cyan:#78ddff;--seakr-ice:#eaf5ff;--seakr-muted:#9bb2cb;--seakr-radius:16px;--seakr-shadow:0 12px 34px #0003}
+html{scrollbar-color:#28547b #06101d;scrollbar-width:thin}
+body{letter-spacing:.005em}
+body :is(button,input,textarea,select){font:inherit}
+body :is(button,a,input,textarea,select){outline-offset:3px;transition:border-color .16s ease,background-color .16s ease,filter .16s ease,box-shadow .16s ease}
+body :is(button,input,textarea,select){border-radius:10px}
+body :is(input,textarea,select){min-width:0}
+body :is(input,textarea,select):focus{border-color:var(--seakr-cyan)!important;box-shadow:0 0 0 3px #78ddff20}
+body :is(button,a):focus-visible{outline:2px solid var(--seakr-cyan);outline-offset:3px}
+body button:hover{filter:brightness(1.1)}
+body :is(.card,.panel,.module,.tool,.widget,.section-card){border-radius:var(--seakr-radius)}
+body :is(.card,.panel,.module,.tool,.widget){box-shadow:var(--seakr-shadow)}
+body :is(.muted,.small,.hint,.subtitle){color:var(--seakr-muted)}
+body img,body video,body canvas{max-width:100%}
+body ::selection{background:#1b78a5;color:#fff}
+@media(prefers-reduced-motion:reduce){body *,body *::before,body *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
