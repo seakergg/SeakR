@@ -24,19 +24,10 @@ public class JarvisScanCapabilitiesPlugin extends Plugin {
     @PluginMethod
     public void getCapabilities(PluginCall call) {
         if (getPermissionState("camera") != PermissionState.GRANTED) {
-            requestPermissionForAlias("camera", call, "cameraPermissionCallback");
+            resolveFallback(call, "camera_permission_required");
             return;
         }
         inspectArCore(call);
-    }
-
-    @PermissionCallback
-    private void cameraPermissionCallback(PluginCall call) {
-        if (getPermissionState("camera") == PermissionState.GRANTED) {
-            inspectArCore(call);
-        } else {
-            resolveFallback(call, "camera_permission_denied");
-        }
     }
 
     private void inspectArCore(PluginCall call) {
