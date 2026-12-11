@@ -174,7 +174,7 @@ export async function mountModelEditor(host){
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],selectedKeyIndex=-1,duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver,easeMode='linear';
- const setSelection=on=>{['duplicate','hide','delete','add-key','save-animation','object-name','rename'].forEach(n=>q(n).disabled=!on);syncMaterialControls()};
+ const setSelection=on=>{['duplicate','hide','delete','add-key','save-animation','object-name','rename','focus'].forEach(n=>q(n).disabled=!on);syncMaterialControls()};
  const setMotionEnabled=on=>['make-curve','jump','bounce','fall','pick-curve','clear-curve'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
  function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.quaternion.fromArray(frame.rotation);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
