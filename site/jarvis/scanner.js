@@ -1,0 +1,212 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+(() => {
+  const cfg = window.SEAK_AUTH_CONFIG || {};
+  const root = document.querySelector('.tools');
+  if (!root || document.getElementById('jarvisScanner')) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #jarvisScanner{border:1px solid #347da5;border-radius:12px;padding:12px;background:linear-gradient(145deg,#0b2239,#061323)}
+    #jarvisScanner h3{margin:0 0 6px;color:#c9f3ff;font-size:15px}
+    #jarvisScanner p{margin:5px 0;color:#a9c5df;font-size:11px;line-height:1.5}
+    #jarvisScanner video{display:block;width:100%;max-height:42vh;min-height:180px;object-fit:contain;background:#020812;border:1px solid #244c70;border-radius:9px}
+    #jarvisScanner .scan-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+    #jarvisScanner button,#jarvisScanner select{font:inherit;color:#eaf6ff;border:1px solid #3676a7;border-radius:8px;padding:8px;background:#0d3154}
+    #jarvisScanner button:disabled{opacity:.45}
+    #jarvisScanner select{min-width:0;flex:1;background:#020b16}
+    #jarvisScanner .scan-status{padding:8px;border:1px solid #25496d;border-radius:8px;background:#091b2f;color:#c5dced;font-size:11px;white-space:pre-wrap}
+    #jarvisScanner .scan-progress{height:7px;border-radius:9px;background:#10263d;overflow:hidden}
+    #jarvisScanner .scan-progress span{display:block;height:100%;width:0;background:#76e6ff;transition:width .2s}
+    @media(max-width:520px){#jarvisScanner{padding:9px}#jarvisScanner .scan-row>*{flex:1}}
+  `;
+  document.head.append(style);
+
+  const section = document.createElement('section');
+  section.className = 'tool';
+  section.id = 'jarvisScanner';
+  section.innerHTML = `
+    <h3>📱 3D Scanner · telefonos kamera</h3>
+    <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
+    <video id="jarvisScanVideo" playsinline muted></video>
+    <div class="scan-row">
+      <button type="button" id="jarvisScanStart">Kamera indítása</button>
+      <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
+      <button type="button" id="jarvisScanStop" disabled>Leállítás</button>
+    </div>
+    <div class="scan-progress"><span id="jarvisScanProgress"></span></div>
+    <div class="scan-status" id="jarvisScanStatus">Készen áll. A legjobb eredményhez használd a telefon hátlapi kameráját, járd körbe lassan a szobát, és készíts több magasságban is felvételeket.</div>
+    <div class="scan-row">
+      <select id="jarvisScanWorkspace" aria-label="Közös Workspace kiválasztása"><option value="">Közös Workspace kiválasztása…</option></select>
+      <button type="button" id="jarvisScanShare" disabled>ZIP megosztása</button>
+    </div>
+    <p>Adatvédelem: a kamera képe a készüléken marad, amíg külön nem kéred a ZIP feltöltését a kiválasztott közös Workspace-be. A helyadatokat nem rögzítjük.</p>
+  `;
+  const workshop = root.querySelector('.tool');
+  root.insertBefore(section, workshop || root.firstChild);
+
+  const $ = id => document.getElementById(id);
+  const video = $('jarvisScanVideo');
+  const status = $('jarvisScanStatus');
+  let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
+  let db = null, user = null, spaces = [];
+
+  function say(message) { status.textContent = message; }
+  function updateProgress() { $('jarvisScanProgress').style.width = Math.min(100, frames.length / 150 * 100) + '%'; }
+  function stopCamera() {
+    recording = false;
+    if (timer) clearInterval(timer);
+    timer = null;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.srcObject = null;
+    $('jarvisScanRecord').disabled = true;
+    $('jarvisScanStop').disabled = true;
+    $('jarvisScanStart').disabled = false;
+  }
+  async function startCamera() {
+    if (!navigator.mediaDevices?.getUserMedia) return say('Ehhez HTTPS-kapcsolat és kamerát támogató böngésző szükséges.');
+    try {
+      $('jarvisScanStart').disabled = true;
+      if (document.getElementById('stop') && !document.getElementById('stop').disabled) document.getElementById('stop').click();
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+      });
+      video.srcObject = stream;
+      await video.play();
+      $('jarvisScanRecord').disabled = false;
+      say('A kamera aktív. A hátlapi kamera használata ajánlott. Indítsd el a szkennelést, majd lassan járd körbe a szobát.');
+    } catch (error) {
+      $('jarvisScanStart').disabled = false;
+      say('A kamera nem indítható: ' + (error?.message || error) + '. Ellenőrizd a böngésző kameraengedélyét.');
+    }
+  }
+  function captureFrame() {
+    if (!recording || video.readyState < 2 || frames.length >= 150) return;
+    const maxWidth = 1600;
+    const scale = Math.min(1, maxWidth / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext('2d', { alpha: false });
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(blob => {
+      if (!blob || !recording) return;
+      frames.push({ blob, width: canvas.width, height: canvas.height, at: new Date().toISOString() });
+      updateProgress();
+      say('Szkennelés folyamatban · ' + frames.length + '/150 kép. Lassan mozogj, a szomszédos képek fedjék át egymást.');
+      if (frames.length >= 150) stopRecording();
+    }, 'image/jpeg', 0.78);
+  }
+  function startRecording() {
+    if (!stream || recording) return;
+    frames = [];
+    zipBlob = null;
+    zipName = '';
+    recording = true;
+    $('jarvisScanRecord').disabled = true;
+    $('jarvisScanStop').disabled = false;
+    $('jarvisScanShare').disabled = true;
+    timer = setInterval(captureFrame, 650);
+    captureFrame();
+    say('Szkennelés elindult. Haladj lassan a szoba teljes kerülete mentén; fordulj vissza egy második, alacsonyabb vagy magasabb kameramagasságú körre is.');
+  }
+  function stopRecording() {
+    recording = false;
+    if (timer) clearInterval(timer);
+    timer = null;
+    $('jarvisScanRecord').disabled = !stream;
+    $('jarvisScanStop').disabled = true;
+    say('Rögzítés leállítva · ' + frames.length + ' kép. ZIP készítéséhez nyomd meg a „ZIP megosztása” gombot a Workspace kiválasztása után.');
+    $('jarvisScanShare').disabled = !frames.length;
+  }
+  async function makeZip() {
+    if (!frames.length) throw new Error('Nincs rögzített képkocka.');
+    const JSZip = (await import('https://esm.sh/jszip@3.10.1')).default;
+    const zip = new JSZip();
+    const images = zip.folder('images');
+    frames.forEach((frame, index) => images.file('frame-' + String(index + 1).padStart(4, '0') + '.jpg', frame.blob));
+    zip.file('scan-manifest.json', JSON.stringify({
+      format: 'SeakR-Jarvis-Photogrammetry-Dataset',
+      version: 1,
+      capturedAt: new Date().toISOString(),
+      frameCount: frames.length,
+      captureIntervalMs: 650,
+      imageDimensions: frames[0] ? { width: frames[0].width, height: frames[0].height } : null,
+      reconstruction: 'not_performed',
+      notes: 'Image dataset only. Use a photogrammetry engine to reconstruct a textured 3D mesh.'
+    }, null, 2));
+    return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
+  }
+  async function loadWorkspaces() {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
+    db = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const { data, error } = await db.auth.getSession();
+    if (error) throw error;
+    user = data.session?.user || null;
+    if (!user) return;
+    const { data: memberships, error: memberError } = await db.from('seakr_shared_workspace_members').select('workspace_id,role').eq('user_id', user.id);
+    if (memberError) throw memberError;
+    const ids = (memberships || []).filter(x => x.role === 'owner' || x.role === 'editor').map(x => x.workspace_id);
+    if (!ids.length) return;
+    const { data: workspaces, error: workspaceError } = await db.from('seakr_shared_workspaces').select('id,name').in('id', ids);
+    if (workspaceError) throw workspaceError;
+    spaces = workspaces || [];
+    spaces.forEach(space => {
+      const option = document.createElement('option');
+      option.value = space.id;
+      option.textContent = space.name;
+      $('jarvisScanWorkspace').append(option);
+    });
+  }
+  async function shareScan() {
+    const workspaceId = $('jarvisScanWorkspace').value;
+    if (!db || !user) return say('A megosztáshoz jelentkezz be a SeakR-fiókoddal.');
+    if (!workspaceId) return say('Válassz egy közös Workspace-t.');
+    if (!frames.length) return say('Előbb készíts egy szkennelést.');
+    const button = $('jarvisScanShare');
+    button.disabled = true;
+    try {
+      say('ZIP-csomag készítése…');
+      zipBlob = await makeZip();
+      if (zipBlob.size > 45 * 1024 * 1024) throw new Error('A ZIP nagyobb 45 MB-nál. Készíts rövidebb szkennelést.');
+      zipName = 'jarvis-room-scan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.zip';
+      const path = workspaceId + '/' + crypto.randomUUID() + '/' + zipName;
+      say('Feltöltés a közös Workspace tárhelyére…');
+      const { error: uploadError } = await db.storage.from('seakr-workspace-scans').upload(path, zipBlob, { contentType: 'application/zip', upsert: false });
+      if (uploadError) throw uploadError;
+      const metadata = {
+        type: 'jarvis_scan_dataset',
+        file: zipName,
+        storage_path: path,
+        frame_count: frames.length,
+        captured_at: new Date().toISOString(),
+        reconstruction: 'not_performed',
+        format: 'photogrammetry-image-dataset'
+      };
+      const { error: itemError } = await db.from('seakr_shared_workspace_items').insert({
+        workspace_id: workspaceId,
+        author_id: user.id,
+        kind: 'document',
+        title: 'Jarvis szobaszkennelés · ' + new Date().toLocaleDateString('hu-HU'),
+        content: JSON.stringify(metadata)
+      });
+      if (itemError) {
+        await db.storage.from('seakr-workspace-scans').remove([path]);
+        throw itemError;
+      }
+      say('A szkennelési csomag feltöltve és megosztva a közös Workspace-ben (' + frames.length + ' kép). A 3D rekonstrukció még külön feldolgozást igényel.');
+    } catch (error) {
+      say('A megosztás nem sikerült: ' + (error?.message || error));
+      button.disabled = false;
+    }
+  }
+
+  $('jarvisScanStart').addEventListener('click', startCamera);
+  $('jarvisScanRecord').addEventListener('click', startRecording);
+  $('jarvisScanStop').addEventListener('click', stopRecording);
+  $('jarvisScanShare').addEventListener('click', shareScan);
+  window.addEventListener('pagehide', stopCamera);
+  loadWorkspaces().catch(error => say('Workspace-kapcsolat nem érhető el: ' + (error?.message || error)));
+})();
