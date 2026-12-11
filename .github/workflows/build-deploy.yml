@@ -124,6 +124,18 @@ jobs:
               s=s.replace('</application>', '    '+marker+chr(10)+'    </application>', 1)
           p.write_text(s)
           PY
+      - name: Keep Android minimum SDK compatible with ARCore
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("android/variables.gradle")
+          s=p.read_text()
+          s2=re.sub(r'(minSdkVersion\s*=\s*)\d+', r'\g<1>24', s, count=1)
+          if s2 == s and not re.search(r'minSdkVersion\s*=\s*24', s):
+              raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
+          p.write_text(s2)
+          PY
       - name: Configure Maven Central mirror fallback
         run: |
           cat > gradle-ci.init.gradle <<'EOF'
