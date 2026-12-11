@@ -328,6 +328,7 @@ const pending=sessionStorage.getItem('seakr-transition-to');
 if(pending){sessionStorage.removeItem('seakr-transition-to');const m=modules.find(x=>x[0]===pending);if(m){play(m,true);setTimeout(()=>{overlay.classList.remove('active');overlay.setAttribute('aria-hidden','true')},1150)}}
 document.addEventListener('click',e=>{if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const a=e.target.closest('a[href]');if(!a||a.target&&a.target!=='_self'||a.hasAttribute('download'))return;const url=new URL(a.href,location.href);if(url.origin!==location.origin)return;const m=moduleForUrl(url);if(!m||(url.pathname===location.pathname&&url.hash===location.hash))return;e.preventDefault();sessionStorage.setItem('seakr-transition-to',m[0]);play(m,false);setTimeout(()=>{location.href=url.href},900)});
 
+}
 // Load the manifest once on legacy pages; every launcher now consumes the same source.
 function loadScript(src){
  return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('Nem tölthető be: '+src));document.head.append(script)});
