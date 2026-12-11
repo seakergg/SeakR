@@ -1,4 +1,4 @@
-const CACHE='seakr-shell-v53';
+const CACHE='seakr-shell-v54';
 const ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './seakk/','./seakk/index.html','./seakk/manifest.json',
@@ -16,14 +16,15 @@ const ASSETS=[
  './assets/icons.svg','./assets/seakr-home.svg','./assets/seakr-hub.css','./assets/module-transition.js','./assets/seakr-fx.css','./assets/seakr-fx.js','./assets/seakr-ambient.js','./assets/desktop-parity.css','./assets/seakr-design-system.css','./assets/seakr-social-chat.css','./assets/theme-engine.js',
  './seakk/icon-192.png','./seakk/icon-512.png'
 ];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(a=>Promise.all(a.filter(x=>x!==CACHE).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(ASSETS.map(async asset=>{try{const response=await fetch(asset,{cache:'reload'});if(response.ok&&response.type!=='opaque')await cache.put(asset,response)}catch{}}));await self.skipWaiting()})()));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(x=>x.startsWith('seakr-shell-')&&x!==CACHE).map(x=>caches.delete(x)));await self.clients.claim()})()));
+self.addEventListener('message',e=>{if(e.data==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('push',e=>{let data={};try{data=e.data?e.data.json():{}}catch(_){data={body:e.data?.text()||''}}const scope=self.registration.scope;const icon=new URL('./seakk/icon-192.png',scope).href;const badge=new URL('./seakk/icon-192.png',scope).href;e.waitUntil(self.registration.showNotification(data.title||'SeakR',{body:data.body||'Új értesítés érkezett.',icon,badge,tag:data.tag||'seakr-notification',renotify:false,data:{url:data.url||'./'}}))});self.addEventListener('notificationclick',e=>{e.notification.close();const scope=new URL(self.registration.scope);let target;try{target=new URL(e.notification.data?.url||'./',scope)}catch(_){target=new URL('./',scope)}if(target.origin!==scope.origin||!target.pathname.startsWith(scope.pathname))target=new URL('./',scope);e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{for(const client of list){if(new URL(client.url).origin===target.origin&&new URL(client.url).pathname.startsWith(scope.pathname)){client.navigate(target.href);return client.focus()}}return clients.openWindow(target.href)}))});self.addEventListener('fetch',e=>{
  const request=e.request,u=new URL(request.url);
  if(request.method!=='GET'||u.origin!==location.origin)return;
  if(request.mode==='navigate'){
   e.respondWith(fetch(request).then(response=>{
-   if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}
+   if(response.ok&&response.type!=='opaque'){const cache=await caches.open(CACHE);await cache.put(request,response.clone())}
    return response;
   }).catch(async()=>{
    return await caches.match(request)||await caches.match('./index.html')||Response.error();
@@ -32,12 +33,10 @@ self.addEventListener('push',e=>{let data={};try{data=e.data?e.data.json():{}}ca
  }
  const cacheable=['script','style','image','font','worker'].includes(request.destination);
  if(!cacheable)return;
- e.respondWith(caches.match(request).then(async cached=>{
-  if(cached)return cached;
-  try{
-   const response=await fetch(request);
-   if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(request,copy))}
-   return response;
-  }catch{return Response.error()}
- }));
+ e.respondWith((async()=>{
+  const cached=await caches.match(request);
+  const refresh=(async()=>{try{const response=await fetch(request);if(response.ok&&response.type!=='opaque'){const cache=await caches.open(CACHE);await cache.put(request,response.clone())}return response}catch{return null}})();
+  if(cached){e.waitUntil(refresh);return cached}
+  const fresh=await refresh;return fresh||Response.error();
+ })());
 });
