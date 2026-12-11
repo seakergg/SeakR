@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('seakrDesktop', Object.freeze({
   getInfo: () => ipcRenderer.invoke('seakr-desktop:info'),
+  setAppIcon: (iconId) => ipcRenderer.invoke('seakr-app:set-icon', String(iconId)),
   reconstructScan: () => ipcRenderer.invoke('seakr-scan:reconstruct'),
   onScanProgress: (callback) => {
     if (typeof callback !== 'function') return () => {};
