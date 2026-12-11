@@ -1,4 +1,4 @@
-const CACHE='seakr-shell-v64';
+const CACHE='seakr-shell-v65';
 const ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './seakk/','./seakk/index.html','./seakk/manifest.json',
