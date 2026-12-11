@@ -18,4 +18,6 @@ assert.equal(safeUrl('../../outside/'), 'https://seakergg.github.io/SeakR/social
 
 assert.match(source, /notificationText\(record, actorLabel\)/);
 assert.match(source, /select\("display_name,username"\)/);
+assert.doesNotMatch(source, /tokenHasServiceRole/);
+assert.match(source, /token !== serviceKey/);
 console.log('Notification routing checks OK (Social, Pulse, Connect and unsafe URL fallbacks).');
