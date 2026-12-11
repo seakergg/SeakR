@@ -303,22 +303,33 @@ export async function mountModelEditor(host){
  q('image').addEventListener('click',()=>{renderer.render(scene,camera);renderer.domElement.toBlob(b=>{if(b)download(b,sourceName+'-render.png')},'image/png')});
  q('fullscreen').addEventListener('click',()=>{const shell=host.querySelector('.studio-shell');if(!document.fullscreenElement)shell.requestFullscreen?.();else document.exitFullscreen?.()});
  async function renderVideo(){
-  if(!model)throw new Error('Nincs modell betöltve.');
+  if(!model)throw new Error('Nincs betöltött modell.');
   let hasTrack=false;model.traverse(o=>{if((o.userData?.seakrAnimationKeys||[]).length>=1)hasTrack=true});if(!hasTrack)throw new Error('A rendereléshez előbb készíts kulcsképkockákat.');
   if(!window.MediaRecorder||!renderer.domElement.captureStream)throw new Error('A böngésző nem támogatja a helyi videórögzítést.');
   stop();const [w,h]=q('resolution').value.split('x').map(Number),fps=Number(q('fps').value),seconds=Math.max(1,Math.min(30,Number(q('duration').value)||5));
   const oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio(),oldAspect=camera.aspect,oldTime=currentTime;
-  renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
-  const stream=renderer.domElement.captureStream(fps);const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-  if(!mime){stream.getTracks().forEach(t=>t.stop());renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();throw new Error('Nem található támogatott WebM kódoló.')}
-  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:w>=1920?12000000:7000000}),chunks=[];
-  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=e=>reject(e.error||new Error('Renderelési hiba'))});
-  recorder.start(250);const start=performance.now();
-  await new Promise(resolve=>{const frame=now=>{const t=Math.min(seconds,(now-start)/1000);setTime(t);renderer.render(scene,camera);if(t>=seconds)resolve();else requestAnimationFrame(frame)};requestAnimationFrame(frame)});
-  recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
-  renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();setTime(oldTime);
-  download(new Blob(chunks,{type:mime}),sourceName+'-animation.webm');updateInfo('Helyi videó render kész · '+w+'×'+h+' · '+fps+' FPS');
+  let stream=null,recorder=null,recordingStarted=false;
+  const renderButton=q('render'),oldButtonText=renderButton.textContent;
+  renderButton.disabled=true;renderButton.textContent='Renderelés…';
+  try{
+   renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+   stream=renderer.domElement.captureStream(fps);
+   const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+   if(!mime)throw new Error('Nem található támogatott WebM kódoló.');
+   recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:w>=1920?12000000:7000000});
+   const chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+   const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=e=>reject(e.error||new Error('Renderelési hiba'))});
+   recorder.start(250);recordingStarted=true;const start=performance.now();
+   await new Promise(resolve=>{const frame=now=>{const t=Math.min(seconds,(now-start)/1000);setTime(t);renderer.render(scene,camera);renderButton.textContent='Renderelés '+Math.round(t/seconds*100)+'%';if(t>=seconds)resolve();else requestAnimationFrame(frame)};requestAnimationFrame(frame)});
+   recorder.stop();await finished;recordingStarted=false;
+   download(new Blob(chunks,{type:mime}),sourceName+'-animation.webm');
+   updateInfo('Helyi videó render kész · '+w+'×'+h+' · '+fps+' FPS');
+  }finally{
+   if(recordingStarted&&recorder?.state!=='inactive'){try{recorder.stop()}catch{}}
+   stream?.getTracks().forEach(t=>t.stop());
+   renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false);camera.aspect=oldAspect;camera.updateProjectionMatrix();setTime(oldTime);
+   renderButton.disabled=false;renderButton.textContent=oldButtonText;
+  }
  }
  q('render').addEventListener('click',()=>renderVideo().catch(e=>updateInfo('Renderelési hiba: '+e.message)));
  const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
