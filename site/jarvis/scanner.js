@@ -127,6 +127,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       });
       video.srcObject = stream;
       await video.play();
+      detectScanCapabilities().catch(() => renderCapabilities());
       $('jarvisScanRecord').disabled = false;
       say('A kamera aktív. A hátlapi kamera használata ajánlott. Indítsd el a szkennelést, majd lassan járd körbe a szobát.');
     } catch (error) {
