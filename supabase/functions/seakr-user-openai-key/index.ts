@@ -45,7 +45,7 @@ Deno.serve(async (req: Request) => {
     const action = body?.action;
 
     if (action === "status") {
-      const { data, error } = await admin.schema("private").rpc("get_user_openai_key", {
+      const { data, error } = await admin.rpc("seakr_get_user_openai_key", {
         p_user_id: auth.user.id,
       });
       if (error) {
@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "delete") {
-      const { error } = await admin.schema("private").rpc("delete_user_openai_key", {
+      const { error } = await admin.rpc("seakr_delete_user_openai_key", {
         p_user_id: auth.user.id,
       });
       if (error) {
@@ -83,7 +83,7 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "key_validation_unavailable" }, 502);
     }
 
-    const { error } = await admin.schema("private").rpc("set_user_openai_key", {
+    const { error } = await admin.rpc("seakr_set_user_openai_key", {
       p_user_id: auth.user.id,
       p_api_key: apiKey,
     });
