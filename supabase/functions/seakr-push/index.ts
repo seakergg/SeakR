@@ -53,6 +53,7 @@ function notificationText(record: Record<string, unknown>, actorLabel = "Valaki"
     community_role: "módosította a közösségi szerepkörödet.",
     pulse_invite: "Pulse-találkozóra hívott.",
     pulse_response: "válaszolt a Pulse-találkozód meghívására.",
+    message: "üzenetet küldött neked.",
   };
   return map[kind] ? actorLabel + " " + map[kind] : "Új SeakR értesítés érkezett.";
 }
@@ -103,7 +104,7 @@ Deno.serve(async (req: Request) => {
       const result = await sendToUser(record.recipient_id, {
         title: "SeakR · " + (String(record.kind || "").startsWith("pulse_") ? "Pulse" : "Új értesítés"),
         body: notificationText(record, actorLabel),
-        url: safeUrl(record.pulse_event_id ? "../pulse/" : "../social/"),
+        url: safeUrl(record.pulse_event_id ? "../pulse/" : record.message_id ? "../chat/" : "../social/"),
         tag: record.id || "seakr-notification",
       });
       return json({ ok: true, ...result });
