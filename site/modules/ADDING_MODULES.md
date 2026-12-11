@@ -33,7 +33,7 @@ A `module-transition.js` régebbi oldalakon is képes betölteni a hiányzó reg
 }
 ```
 
-A `path` mindig a `site/` mappához viszonyított útvonal. Ha egy modul egy másik oldal egy konkrét nézetét nyitja meg, használj külön `hash` mezőt, például `hash: '#programmer'`. Így két modul ugyanazt a HTML-oldalt is használhatja, miközben külön célpontként jelennek meg.
+A `path` mindig a `site/` mappához viszonyított útvonal. A `keywords` mezőben szóközzel elválasztott keresőkifejezéseket adhatsz meg; a közös `SeakRModules.search(query, surface)` ezeket ékezetfüggetlenül keresi a Dashboardon és a modulkatalógusban. Ha egy modul egy másik oldal egy konkrét nézetét nyitja meg, használj külön `hash` mezőt, például `hash: '#programmer'`. Így két modul ugyanazt a HTML-oldalt is használhatja, miközben külön célpontként jelennek meg.
 
 ## 3. Adj hozzá SVG-ikont
 
