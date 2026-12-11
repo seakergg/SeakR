@@ -120,6 +120,66 @@ body{background:radial-gradient(ellipse at 70% -25%,#16385f66,transparent 58%),#
  #jarvisWorkspaceScans{max-height:none}
 }
 @media(max-width:520px){.hero{align-items:flex-start;flex-direction:column}.wrap>.layout{grid-template-rows:minmax(200px,32dvh) auto}}
+
+/* Dedicated Programmer IDE route: the editor becomes the page, not a floating textarea. */
+body.programmer-standalone{height:100dvh;min-height:0;overflow:hidden}
+body.programmer-standalone>.wrap{height:100dvh;min-height:0;padding:0;overflow:hidden}
+body.programmer-standalone>.wrap>*:not(#codeStudio){display:none!important}
+body.programmer-standalone #codeStudio.workspace-editor-fullscreen{position:relative;inset:auto;z-index:1;display:flex;width:100%;height:100dvh;max-height:100dvh;min-height:0;margin:0;padding:12px clamp(12px,1.8vw,28px) max(10px,env(safe-area-inset-bottom));overflow:hidden;border:0;border-radius:0;background:radial-gradient(ellipse at 70% -25%,#16385f66,transparent 58%),#020812}
+body.programmer-standalone #codeStudio>.row:first-child{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:3px 4px 10px;border-bottom:1px solid #1d3c5d}
+body.programmer-standalone #codeStudio>.row:first-child h2{font-size:20px;letter-spacing:.02em}
+body.programmer-standalone #codeStudio>.row:first-child p{margin:4px 0 0;font-size:11px}
+body.programmer-standalone #codeStudio>.row:first-child .editor-actions{align-items:center}
+body.programmer-standalone #codeStudio>.code-toolbar{display:flex;align-items:center;gap:9px}
+body.programmer-standalone #codeStudio>.code-toolbar>#codeProjectSelect{max-width:420px;min-height:38px}
+body.programmer-standalone #codeStudio>.project-search-row{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,.45fr) auto;gap:8px;margin:0}
+body.programmer-standalone #codeStudio>.code-layout{display:grid;grid-template-columns:minmax(205px,245px) minmax(0,1fr);flex:1 1 auto;min-height:0;gap:12px;margin:0;overflow:hidden}
+body.programmer-standalone #codeStudio>.code-layout>aside{display:flex;flex-direction:column;min-height:0;overflow:hidden;border:1px solid #24415f;border-radius:12px;background:linear-gradient(180deg,#091a2e,#06101d);padding:11px}
+body.programmer-standalone #codeStudio .code-files{flex:1 1 auto;min-height:0;overflow:auto;align-content:start;grid-template-columns:minmax(0,1fr)}
+body.programmer-standalone #codeStudio .code-file{overflow-wrap:anywhere;white-space:normal;padding:9px 10px}
+body.programmer-standalone #codeStudio>.code-layout>div{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;overflow:hidden;padding:0 2px 2px 0}
+body.programmer-standalone #codeStudio .code-editor-tabs{flex:0 0 auto}
+body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type{flex:0 0 auto;display:grid;grid-template-columns:auto minmax(120px,1fr) minmax(130px,190px);gap:8px;margin:0 0 8px}
+body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type>.editor-actions{flex-wrap:nowrap}
+body.programmer-standalone #codeStudio #codeFilePath{min-width:0}
+body.programmer-standalone #codeStudio #codeLanguage{width:100%;max-width:none!important}
+body.programmer-standalone #codeStudio .code-layout>div>.field{flex:0 0 auto;margin:0 0 7px}
+body.programmer-standalone #codeStudio .cm-host{display:flex;flex:1 1 auto;min-height:180px;height:auto;overflow:hidden}
+body.programmer-standalone #codeStudio .cm-host .cm-editor{width:100%;height:100%;min-height:180px}
+body.programmer-standalone #codeStudio .cm-host .cm-scroller{height:100%;min-height:180px}
+body.programmer-standalone #codeStudio .code-editor{flex:1 1 auto;width:100%;height:auto;min-height:180px;resize:none}
+body.programmer-standalone #codeStudio .code-hints{flex:0 0 auto;max-height:46px;overflow:auto;position:static;margin:5px 0}
+body.programmer-standalone #codeStudio #codeDiagnostics{flex:0 0 auto;max-height:100px;margin:0 0 6px}
+body.programmer-standalone #codeStudio .code-layout>div>.row[style*="margin-top:8px"]{flex:0 0 auto;margin:0 0 5px!important}
+body.programmer-standalone #codeStudio .code-layout>div>.row[style*="margin:12px 0 6px"]{flex:0 0 auto;margin:5px 0!important}
+body.programmer-standalone #codeStudio .code-output{flex:0 1 17dvh;min-height:65px;max-height:17dvh;margin:0}
+body.programmer-standalone #codeStudio .desktop-terminal{flex:0 0 auto;max-height:24dvh;overflow:auto;margin:5px 0 0}
+body.programmer-standalone #codeStudio .desktop-terminal[open]{min-height:70px}
+body.programmer-standalone #codeStudio .runtime-chip{white-space:nowrap}
+body.programmer-standalone #codeStudio #runtimePrivacyNote{flex:0 0 auto;margin:4px 0 0;font-size:10px}
+body.programmer-standalone #codeStudio .workspace-ai[open]{max-height:34dvh;overflow:auto}
+body.programmer-standalone #codeStudio .workspace-ai:not([open]){flex:0 0 auto}
+@media(max-width:850px){
+ body.programmer-standalone #codeStudio.workspace-editor-fullscreen{padding:8px;gap:7px}
+ body.programmer-standalone #codeStudio>.code-layout{grid-template-columns:minmax(135px,175px) minmax(0,1fr);gap:7px}
+ body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type{grid-template-columns:1fr 1fr}
+ body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type>.editor-actions{grid-column:1/-1}
+ body.programmer-standalone #codeStudio .code-hints span:nth-of-type(n+4){display:none}
+}
+@media(max-width:600px){
+ body.programmer-standalone #codeStudio>.row:first-child{align-items:flex-start}
+ body.programmer-standalone #codeStudio>.row:first-child .runtime-chip{display:none}
+ body.programmer-standalone #codeStudio>.row:first-child .editor-actions{flex-wrap:wrap;justify-content:flex-end}
+ body.programmer-standalone #codeStudio>.code-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,18dvh) minmax(0,1fr)}
+ body.programmer-standalone #codeStudio>.code-layout>aside{max-height:18dvh}
+ body.programmer-standalone #codeStudio .code-files{display:flex;flex-direction:row;overflow:auto}
+ body.programmer-standalone #codeStudio .code-file{flex:0 0 auto;width:auto;max-width:190px}
+ body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ body.programmer-standalone #codeStudio .code-layout>div>.row:first-of-type>.editor-actions{grid-column:1/-1}
+ body.programmer-standalone #codeStudio .code-hints{display:none}
+}
+@media(max-height:650px){body.programmer-standalone #codeStudio>.workspace-ai:not([open]){display:none}body.programmer-standalone #codeStudio #codeDiagnostics{max-height:65px}}
+
 </style>
 <link rel="stylesheet" href="../assets/seakr-fx.css">
 <link rel="stylesheet" href="../assets/seakr-design-system.css">
@@ -729,8 +789,16 @@ document.addEventListener('keydown',event=>{
  else if(key==='p'){if(document.getElementById('workspaceQuickOpen')||document.getElementById('workspaceCommandPalette'))return;event.preventDefault();showWorkspaceQuickOpen()}
  else if(key==='f'&&event.shiftKey){event.preventDefault();const search=$('projectSearch');search?.focus();search?.select()}
 });
-$('codeProjectSelect').addEventListener('change',async e=>{const next=e.target.value||null;if(next===activeCodeProject)return;if(activeCodeFile&&codeFiles.some(x=>x.id===activeCodeFile)){if(!await saveCodeFile()){e.target.value=activeCodeProject||'';return;}}activeCodeProject=next;activeCodeFile=null;openCodeTabs=[];renderCodeTabs();if(activeCodeProject)await loadCodeFiles();else{codeFiles=[];renderCodeFiles();setCodeValue('');$('codeFilePath').value='';setCodeLanguage($('codeLanguage').value)}});$('newCodeProject').addEventListener('click',createCodeProject);$('newCodeFile').addEventListener('click',createCodeFile);$('formatCode').addEventListener('click',formatCodeFile);$('saveCodeFile').addEventListener('click',saveCodeFile);$('runCode').addEventListener('click',runCodeFile);$('buildCode').addEventListener('click',buildCodeFile);$('flutterDoctor').addEventListener('click',runFlutterDoctor);$('stopCode').addEventListener('click',()=>{if(window.seakrDesktop&&desktopRunId){window.seakrDesktop.stopLocalCode(desktopRunId);desktopRunId=null;$('runCode').disabled=false;$('buildCode').disabled=false;$('stopCode').disabled=true;$('runtimeStatus').textContent='A helyi folyamat leállítva.';}else runtime.stop()});$('deleteCodeFile').addEventListener('click',deleteCodeFile);$('deleteCodeProject').addEventListener('click',deleteCodeProject);$('clearCodeOutput').addEventListener('click',()=>{$('codeOutput').textContent='';});$('codeLanguage').addEventListener('change',()=>{const option=$('codeLanguage').selectedOptions[0],extension=option?.dataset.extension||'txt',currentPath=$('codeFilePath').value.trim(),slash=currentPath.lastIndexOf('/'),dot=currentPath.lastIndexOf('.'),stem=currentPath&&dot>slash?currentPath.slice(0,dot):currentPath;const selectedLanguage=$('codeLanguage').value;$('codeFilePath').value=selectedLanguage==='flutter'?'lib/main.dart':selectedLanguage==='cmake'?'CMakeLists.txt':(stem||'main')+'.'+extension;setCodeLanguage(selectedLanguage);if(window.seakrDesktop){$('toolchainLanguage').value=$('codeLanguage').value;$('toolchainVersion').value=option?.dataset.version||'';if(option?.dataset.lsp==='true')connectDesktopLsp();else disconnectDesktopLsp();}});$('toggleEditorFullscreen').addEventListener('click',()=>setEditorFullscreen(!$('codeStudio')?.classList.contains('workspace-editor-fullscreen')));$('openProgrammerFullscreen').addEventListener('click',()=>setEditorFullscreen(true));$('openCommandPalette').addEventListener('click',showWorkspaceCommandPalette);if(location.hash==='#programmer')setEditorFullscreen(true);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('codeStudio')?.classList.contains('workspace-editor-fullscreen')){e.preventDefault();setEditorFullscreen(false)}});
+$('codeProjectSelect').addEventListener('change',async e=>{const next=e.target.value||null;if(next===activeCodeProject)return;if(activeCodeFile&&codeFiles.some(x=>x.id===activeCodeFile)){if(!await saveCodeFile()){e.target.value=activeCodeProject||'';return;}}activeCodeProject=next;activeCodeFile=null;openCodeTabs=[];renderCodeTabs();if(activeCodeProject)await loadCodeFiles();else{codeFiles=[];renderCodeFiles();setCodeValue('');$('codeFilePath').value='';setCodeLanguage($('codeLanguage').value)}});$('newCodeProject').addEventListener('click',createCodeProject);$('newCodeFile').addEventListener('click',createCodeFile);$('formatCode').addEventListener('click',formatCodeFile);$('saveCodeFile').addEventListener('click',saveCodeFile);$('runCode').addEventListener('click',runCodeFile);$('buildCode').addEventListener('click',buildCodeFile);$('flutterDoctor').addEventListener('click',runFlutterDoctor);$('stopCode').addEventListener('click',()=>{if(window.seakrDesktop&&desktopRunId){window.seakrDesktop.stopLocalCode(desktopRunId);desktopRunId=null;$('runCode').disabled=false;$('buildCode').disabled=false;$('stopCode').disabled=true;$('runtimeStatus').textContent='A helyi folyamat leállítva.';}else runtime.stop()});$('deleteCodeFile').addEventListener('click',deleteCodeFile);$('deleteCodeProject').addEventListener('click',deleteCodeProject);$('clearCodeOutput').addEventListener('click',()=>{$('codeOutput').textContent='';});$('codeLanguage').addEventListener('change',()=>{const option=$('codeLanguage').selectedOptions[0],extension=option?.dataset.extension||'txt',currentPath=$('codeFilePath').value.trim(),slash=currentPath.lastIndexOf('/'),dot=currentPath.lastIndexOf('.'),stem=currentPath&&dot>slash?currentPath.slice(0,dot):currentPath;const selectedLanguage=$('codeLanguage').value;$('codeFilePath').value=selectedLanguage==='flutter'?'lib/main.dart':selectedLanguage==='cmake'?'CMakeLists.txt':(stem||'main')+'.'+extension;setCodeLanguage(selectedLanguage);if(window.seakrDesktop){$('toolchainLanguage').value=$('codeLanguage').value;$('toolchainVersion').value=option?.dataset.version||'';if(option?.dataset.lsp==='true')connectDesktopLsp();else disconnectDesktopLsp();}});$('toggleEditorFullscreen').addEventListener('click',()=>setEditorFullscreen(!$('codeStudio')?.classList.contains('workspace-editor-fullscreen')));$('openProgrammerFullscreen').addEventListener('click',()=>setEditorFullscreen(true));$('openCommandPalette').addEventListener('click',showWorkspaceCommandPalette);function leaveProgrammerRoute(){document.body.classList.remove('programmer-standalone');setEditorFullscreen(false);history.replaceState(null,'',location.pathname+location.search);}
+if(location.hash==='#programmer'){
+ document.body.classList.add('programmer-standalone');
+ setEditorFullscreen(true);
+ const title=$('codeStudio')?.querySelector('h2');if(title)title.textContent='SeakR Programozó';
+ const subtitle=$('codeStudio')?.querySelector('.row:first-child .muted');if(subtitle)subtitle.textContent='Teljes képernyős fejlesztői környezet · fájlok · szerkesztő · futtatás · hibakeresés · Git';
+ const actions=$('codeStudio')?.querySelector('.row:first-child .editor-actions');
+ if(actions&&!$('programmerBack')){const back=document.createElement('button');back.type='button';back.id='programmerBack';back.className='secondary';back.textContent='← Workspace';back.addEventListener('click',leaveProgrammerRoute);actions.prepend(back);}
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('codeStudio')?.classList.contains('workspace-editor-fullscreen')){e.preventDefault();if(document.body.classList.contains('programmer-standalone'))leaveProgrammerRoute();else setEditorFullscreen(false)}});
 $('codeEditor').addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.altKey&&e.key.toLowerCase()==='l'){e.preventDefault();formatCodeFile()}else if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='d'){e.preventDefault();duplicateTextareaLine($('codeEditor'))}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();runCodeFile()}});$('sharedItems').addEventListener('click',e=>{const t=e.target.closest('[data-toggle-shared]'),b=e.target.closest('[data-edit-shared]');if(t)toggleSharedTask(t.dataset.toggleShared);else if(b)editSharedItem(b.dataset.editShared)});$('createShared').addEventListener('click',createSharedWorkspace);$('closeShared').addEventListener('click',()=>{$('sharedPanel').classList.add('hidden');activeShared=null;if(sharedSubscription){db.removeChannel(sharedSubscription);sharedSubscription=null}});$('addSharedItem').addEventListener('click',addSharedItem);$('inviteShared').addEventListener('click',inviteSharedMember);$('itemForm').addEventListener('submit',saveItem);$('kind').addEventListener('change',syncKind);$('clear').addEventListener('click',resetEditor);$('newItem').addEventListener('click',()=>{resetEditor();$('title').focus()});$('delete').addEventListener('click',deleteItem);$('shareItem').addEventListener('click',shareItem);$('search').addEventListener('input',renderItems);$('filters').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('active',x===b));renderItems()});
 $('projectSearch').addEventListener('input',e=>searchProjectFiles(e.target.value));$('runWorkspaceTests').addEventListener('click',runWorkspaceTests);$('replaceProjectText').addEventListener('click',replaceProjectText);const runWorkspaceGit=async(action,extra={})=>{if(!activeCodeProject)return;const out=$('gitOutput');out.textContent='Git-művelet folyamatban…';try{await syncDesktopProjectFiles();const result=await window.seakrDesktop.runGitAction({projectId:activeCodeProject,action,...extra});const body=[result.stdout,result.stderr].filter(Boolean).join('\n');if(!result.available){out.textContent=body||'A Git-művelet nem sikerült.';return}if(['stage','unstage','commit','createBranch','switchBranch','init'].includes(action)){const status=await window.seakrDesktop.runGitAction({projectId:activeCodeProject,action:'status'});out.textContent=[body,status.stdout?'\nAktuális állapot:\n'+status.stdout:''].filter(Boolean).join('\n')||'(a művelet sikerült)'}else out.textContent=body||'(nincs kimenet)'}catch(error){out.textContent=error.message}};
 for(const [id,action] of [['gitInit','init'],['gitStatus','status'],['gitDiff','diff'],['gitStagedDiff','stagedDiff'],['gitLog','log'],['gitBranch','branch'],['gitBranches','branches'],['gitStage','stage'],['gitUnstage','unstage']])$(id).addEventListener('click',()=>runWorkspaceGit(action));
