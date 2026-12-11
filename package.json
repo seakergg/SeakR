@@ -74,7 +74,8 @@
       "title": "SeakR ${version}"
     },
     "asarUnpack": [
-      "build/Release/*.node"
+      "build/Release/*.node",
+      "desktop/scan-reconstructor.py"
     ],
     "npmRebuild": false
   },
