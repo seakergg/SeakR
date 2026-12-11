@@ -247,19 +247,19 @@ compassStyle.textContent=`
 #seakr-compass .sc-center-kicker{font-size:9px;letter-spacing:.2em;color:#72dfff}
 #seakr-compass .sc-center strong{font-size:clamp(14px,2.4vw,20px);color:#f0faff}
 #seakr-compass .sc-center small{font-size:10px;color:#9dbbd7}
-#seakr-compass .sc-item{position:absolute;left:50%;top:50%;width:clamp(76px,11vw,104px);min-height:82px;margin-left:var(--x,0px);margin-top:var(--y,0px);translate:-50% -50%;transform:scale(.25) rotate(-22deg);opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 5px;border:1px solid rgba(94,178,236,.26);border-radius:17px;background:linear-gradient(145deg,rgba(13,42,70,.97),rgba(5,18,34,.97));color:#d9efff;text-decoration:none;text-align:center;box-shadow:0 8px 28px #0005;transition:border-color .18s,background .18s,box-shadow .18s}
+#seakr-compass .sc-item{position:absolute;left:50%;top:50%;width:clamp(150px,16vw,180px);min-height:164px;margin-left:var(--x,0px);margin-top:var(--y,0px);translate:-50% -50%;transform:scale(.25) rotate(-22deg);opacity:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 5px;border:1px solid rgba(94,178,236,.26);border-radius:17px;background:linear-gradient(145deg,rgba(13,42,70,.97),rgba(5,18,34,.97));color:#d9efff;text-decoration:none;text-align:center;box-shadow:0 8px 28px #0005;transition:border-color .18s,background .18s,box-shadow .18s}
 #seakr-compass.open .sc-item{animation:sc-orbit-in .48s cubic-bezier(.16,.85,.25,1.15) var(--delay) forwards}
 #seakr-compass .sc-item:hover,#seakr-compass .sc-item:focus-visible{border-color:#72dfff;background:linear-gradient(145deg,#164c72,#0a2038);box-shadow:0 0 25px #24baff35;outline:none}
 /* Keep the tile and its icon anchored: focus/press must never replace the
    orbit animation's translate transform. Give press feedback without movement. */
 #seakr-compass .sc-item{transition:border-color .18s,background .18s,box-shadow .18s}
-#seakr-compass .sc-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:#0d2b48;box-shadow:inset 0 0 0 1px #54cfff25;transition:filter .12s ease,box-shadow .12s ease}
+#seakr-compass .sc-icon{width:128px;height:128px;display:grid;place-items:center;border-radius:15px;background:#0d2b48;box-shadow:inset 0 0 0 1px #54cfff25;transition:filter .12s ease,box-shadow .12s ease}
 /* Lock the actual glyph in place: reset both transform and the independent CSS motion properties. */
 #seakr-compass .sc-item:active,#seakr-compass .sc-item:focus,#seakr-compass .sc-item:focus-visible{transform:none!important;translate:-50% -50%!important}
 #seakr-compass .sc-icon,#seakr-compass .sc-icon svg,#seakr-compass .sc-icon svg *{transform:none!important;translate:0 0!important;rotate:0deg!important;scale:1!important;offset-path:none!important;animation:none!important}
 
 #seakr-compass .sc-item:active .sc-icon{filter:brightness(1.12);box-shadow:inset 0 0 0 1px #72dfff88,0 0 14px #24baff35}
-#seakr-compass .sc-icon svg{width:40px;height:40px;filter:drop-shadow(0 0 8px #36bfff77)}
+#seakr-compass .sc-icon svg{width:116px;height:116px;filter:drop-shadow(0 0 8px #36bfff77)}
 #seakr-compass .sc-name{font:600 11px system-ui,sans-serif;line-height:1.2;overflow-wrap:anywhere}
 @keyframes sc-orbit-in{0%{opacity:0;transform:scale(.25) rotate(-22deg)}75%{opacity:1;transform:scale(1.08) rotate(4deg)}100%{opacity:1;transform:scale(1) rotate(0)}}
 body{padding-top:0!important}
