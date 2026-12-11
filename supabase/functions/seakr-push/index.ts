@@ -172,7 +172,9 @@ Deno.serve(async (req: Request) => {
     }
     return json({ error: "Unknown action" }, 400);
   } catch (error) {
-    console.error("seakr-push error:", error instanceof Error ? error.message : "unknown");
-    return json({ error: error instanceof Error ? error.message : "Internal error" }, 500);
+    const detail = error instanceof Error ? error.message :
+      (error && typeof error === "object" && "message" in error ? String((error as { message: unknown }).message) : "Internal error");
+    console.error("seakr-push error:", detail);
+    return json({ error: detail || "Internal error" }, 500);
   }
 });
