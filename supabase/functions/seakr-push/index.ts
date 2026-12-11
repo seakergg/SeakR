@@ -21,9 +21,6 @@ function bearer(req: Request) {
   const value = req.headers.get("Authorization") || "";
   return value.startsWith("Bearer ") ? value.slice(7) : "";
 }
-function tokenHasServiceRole(token: string) {
-  try { const part = token.split(".")[1]; const normalized = part.replace(/-/g, "+").replace(/_/g, "/"); return JSON.parse(atob(normalized)).role === "service_role"; } catch { return false; }
-}
 async function requireUser(req: Request) {
   const token = bearer(req);
   if (!token || !serviceKey) return null;
@@ -94,7 +91,7 @@ Deno.serve(async (req: Request) => {
     const token = bearer(req);
 
     if (body?.type === "INSERT" && body?.schema === "public" && body?.table === "seakr_notifications") {
-      if (!serviceKey || (token !== serviceKey && !tokenHasServiceRole(token))) return json({ error: "Unauthorized webhook" }, 401);
+      if (!serviceKey || token !== serviceKey) return json({ error: "Unauthorized webhook" }, 401);
       const record = body.record || {};
       if (typeof record.recipient_id !== "string") return json({ ok: true, skipped: true });
       let actorLabel = "Valaki";
