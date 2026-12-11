@@ -51,7 +51,7 @@ CREATE POLICY "Users manage own chess results" ON public.seakr_chess_results FOR
 DROP POLICY IF EXISTS "Users manage own AI threads" ON public.seakr_ai_threads;
 CREATE POLICY "Users manage own AI threads" ON public.seakr_ai_threads FOR ALL TO authenticated USING (user_id=(select auth.uid())) WITH CHECK (user_id=(select auth.uid()));
 DROP POLICY IF EXISTS "Users manage messages in own AI threads" ON public.seakr_ai_messages;
-CREATE POLICY "Users manage messages in own AI threads" ON public.seakr_ai_messages FOR ALL TO authenticated USING (EXISTS(SELECT 1 FROM public.seakr_ai_threads t WHERE t.id=thread_id AND t.user_id=(select auth.uid()))) WITH CHECK (EXISTS(SELECT 1 FROM public.seakr_ai_threads t WHERE t.id=thread_id AND t.user_id=(select auth.uid()))));
+CREATE POLICY "Users manage messages in own AI threads" ON public.seakr_ai_messages FOR ALL TO authenticated USING (EXISTS(SELECT 1 FROM public.seakr_ai_threads t WHERE t.id=thread_id AND t.user_id=(select auth.uid()))) WITH CHECK (EXISTS(SELECT 1 FROM public.seakr_ai_threads t WHERE t.id=thread_id AND t.user_id=(select auth.uid())));
 
 DROP FUNCTION IF EXISTS public.seakr_is_community_member(uuid);
 DROP FUNCTION IF EXISTS public.seakr_has_community_role(uuid,text[]);
