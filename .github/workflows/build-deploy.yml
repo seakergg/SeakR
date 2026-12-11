@@ -77,6 +77,7 @@ jobs:
           node --check desktop/preload.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
+          python3 -c "import ast,pathlib; ast.parse(pathlib.Path('desktop/scan-reconstructor.py').read_text(encoding='utf-8'))"
           node --check site/sw.js
           node --check site/scanner/model-library.js
           node --check site/workspace/scans.js
