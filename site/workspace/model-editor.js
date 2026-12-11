@@ -24,6 +24,10 @@ export async function mountModelEditor(host){
  .seakr-studio .studio-timeline{grid-column:1/-1;background:#081626;border-top:1px solid var(--line);padding:8px 10px;overflow:auto}
  .seakr-studio .timeline-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
  .seakr-studio .timeline-track{height:72px;min-width:420px;position:relative;background:repeating-linear-gradient(90deg,#10253a 0,#10253a 1px,transparent 1px,transparent 10%);border:1px solid #244765;border-radius:7px}
+ .seakr-studio .animation-tracks{display:flex;gap:5px;align-items:center;overflow-x:auto;padding:0 0 7px;min-height:30px}
+ .seakr-studio .animation-tracks button{font-size:10px;padding:4px 8px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+ .seakr-studio .animation-tracks button[aria-pressed=true]{background:#14506b;border-color:#75e3ff;color:#eafaff}
+ .seakr-studio .animation-tracks .track-count{opacity:.7;margin-left:4px}
  .seakr-studio .playhead{position:absolute;top:0;bottom:0;width:2px;background:#7de8ff;pointer-events:none}
  .seakr-studio .key-dot{position:absolute;top:24px;width:12px;height:12px;min-width:12px;padding:0;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px;cursor:pointer}.key-dot:hover{background:#fff}
  .seakr-studio .track-label{position:absolute;left:8px;top:5px;color:#a8c4dd;font-size:10px}
@@ -99,6 +103,7 @@ export async function mountModelEditor(host){
     <label>Hossz <input data-ed-timeline-duration type="number" min="1" max="30" value="5" style="width:65px"></label>
     <span class="spacer"></span><span class="status" data-ed-timeline-info>0 kulcsképkocka</span>
    </div>
+   <div class="animation-tracks" data-ed-tracks aria-label="Animációs sávok"><span class="status">Még nincs animációs sáv.</span></div>
    <div class="timeline-track" data-ed-track><span class="track-label">Kijelölt objektum · transzformáció</span><div class="playhead" data-ed-playhead></div></div>
   </section>
  </div></div>`;
@@ -140,11 +145,17 @@ export async function mountModelEditor(host){
   obj.scale.fromArray(a.scale).lerp(new THREE.Vector3(...b.scale),t);
   const qa=new THREE.Quaternion(...a.rotation),qb=new THREE.Quaternion(...b.rotation);obj.quaternion.copy(qa.slerp(qb,t));obj.updateMatrixWorld(true);
  }
+ let trackListSignature='';
  function updateTimeline(){
   const track=q('track');track.querySelectorAll('.key-dot').forEach(n=>n.remove());
   keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka törlése: '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);track.append(dot)});
-  q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);q('timeline-info').textContent=keys.length+' kulcsképkocka · '+duration+' mp';
+  q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);
+  const tracks=[];if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(Array.isArray(frames)&&frames.length)tracks.push({object:o,count:frames.length})});
+  const signature=tracks.map(t=>t.object.uuid+':'+t.count+':'+(t.object.name||t.object.type)).join('|')+'#'+(selected?.uuid||'');
+  if(signature!==trackListSignature){trackListSignature=signature;const list=q('tracks');list.replaceChildren();if(!tracks.length){const empty=document.createElement('span');empty.className='status';empty.textContent='Még nincs animációs sáv.';list.append(empty)}else tracks.forEach(({object,count})=>{const b=document.createElement('button');b.type='button';b.dataset.trackObject=object.uuid;b.setAttribute('aria-pressed',String(object===selected));b.title=(object.name||object.type)+' · '+count+' kulcsképkocka';b.textContent=(object.name||object.type)+' · '+count+' kulcs';list.append(b)})}
+  q('timeline-info').textContent=tracks.length+' sáv · '+keys.length+' kulcs a kijelölt objektumon · '+duration+' mp';
  }
+ q('tracks').addEventListener('click',e=>{const button=e.target.closest('[data-track-object]');if(!button||!model)return;let object=null;model.traverse(o=>{if(o.uuid===button.dataset.trackObject)object=o});if(object)selectObject(object)});
  function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(frames?.length)interpolate(o,currentTime,frames)});if(selected)keys=selected.userData.seakrAnimationKeys||[];updateTimeline();updateInfo()}
  q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;keys.splice(index,1);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.');});
  function rebuildHierarchy(){const root=q('hierarchy');root.innerHTML='';if(!model){root.textContent='Nincs betöltött modell.';return}const items=[];model.traverse(o=>{if(o!==model&&(o.isMesh||o.isGroup||o.isBone))items.push(o)});if(!items.length){root.textContent='Nincs külön választható objektum.';return}items.forEach(o=>{let depth=0,p=o.parent;while(p&&p!==model){depth++;p=p.parent}const row=document.createElement('div');row.style.cssText='display:flex;gap:3px;align-items:center;margin:3px 0;padding-left:'+Math.min(depth,8)*9+'px';const b=document.createElement('button');b.type='button';b.textContent=(o.isMesh?'◈ ':o.isBone?'♢ ':'▸ ')+(o.name||o.type);b.title=o.name||o.type;b.style.cssText='flex:1;min-width:0;text-align:left;padding:5px 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.dataset.objectUuid=o.uuid;b.setAttribute('aria-pressed',String(o===selected));const eye=document.createElement('button');eye.type='button';eye.textContent=o.visible?'◉':'○';eye.title=o.visible?'Objektum elrejtése':'Objektum megjelenítése';eye.setAttribute('aria-label',eye.title);eye.dataset.objectVisibility=o.uuid;eye.style.cssText='padding:4px 6px;font-size:11px';row.append(b,eye);root.append(row)})}
