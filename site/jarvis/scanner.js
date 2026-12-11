@@ -28,6 +28,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   section.innerHTML = `
     <h3>📱 3D Scanner · telefonos kamera</h3>
     <p>A telefon hátlapi kamerájával járd körbe a szobát. A Jarvis átfedő képkockákat ment, majd fotogrammetriai feldolgozásra alkalmas ZIP-csomagot készít. A rögzítés önmagában még nem rekonstruál 3D modellt.</p>
+    <div class="scan-status" id="jarvisScanCapabilities">Eszközfelismerés folyamatban…</div>
     <video id="jarvisScanVideo" playsinline muted></video>
     <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select></div>
     <div class="scan-row">
@@ -52,6 +53,55 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '';
   let db = null, user = null, spaces = [];
   const scanMode = () => $('jarvisScanMode').value;
+  let scanCapabilities = {
+    platform: 'web', manufacturer: '', model: '',
+    lidarSupported: false, depthApiSupported: false,
+    arCoreSupported: false, arCoreInstalled: false,
+    selectedPipeline: 'photogrammetry', reason: 'native_capability_bridge_unavailable'
+  };
+
+  function renderCapabilities() {
+    const device = [scanCapabilities.manufacturer, scanCapabilities.model].filter(Boolean).join(' ');
+    const pipeline = scanCapabilities.selectedPipeline === 'roomplan'
+      ? 'Apple RoomPlan / LiDAR'
+      : scanCapabilities.selectedPipeline === 'arcore-depth'
+        ? 'ARCore Depth'
+        : 'Fotogrammetriai képrögzítés';
+    const details = scanCapabilities.selectedPipeline === 'photogrammetry'
+      ? 'A készülékhez nem igazolható natív mélységszkennelés; átfedő képeket gyűjtünk.'
+      : 'A natív mélységfunkció elérhetőségét a készülék API-ja jelezte.';
+    $('jarvisScanCapabilities').textContent =
+      'Eszköz: ' + (device || scanCapabilities.platform || 'ismeretlen') +
+      '\\nAutomatikusan kiválasztott mód: ' + pipeline +
+      '\\n' + details;
+  }
+
+  async function detectScanCapabilities() {
+    const cap = window.Capacitor;
+    const platform = cap?.getPlatform?.() || (/Android/i.test(navigator.userAgent) ? 'android' : /iPhone|iPad/i.test(navigator.userAgent) ? 'ios' : 'web');
+    scanCapabilities.platform = platform;
+    try {
+      if (platform === 'android' && cap?.Plugins?.JarvisScanCapabilities?.getCapabilities) {
+        const native = await cap.Plugins.JarvisScanCapabilities.getCapabilities();
+        scanCapabilities = { ...scanCapabilities, ...native };
+      } else if (platform === 'ios' && cap?.Plugins?.JarvisRoomPlan?.getCapabilities) {
+        const native = await cap.Plugins.JarvisRoomPlan.getCapabilities();
+        scanCapabilities = { ...scanCapabilities, ...native };
+      } else if (platform === 'ios') {
+        scanCapabilities.reason = 'roomplan_native_bridge_unavailable';
+      }
+    } catch (error) {
+      scanCapabilities.reason = 'native_detection_failed';
+      scanCapabilities.detectionError = error?.message || String(error);
+    }
+    scanCapabilities.selectedPipeline = scanCapabilities.lidarSupported
+      ? 'roomplan'
+      : scanCapabilities.depthApiSupported
+        ? 'arcore-depth'
+        : 'photogrammetry';
+    renderCapabilities();
+    return scanCapabilities;
+  }
 
   function say(message) { status.textContent = message; }
   function updateProgress() { $('jarvisScanProgress').style.width = Math.min(100, frames.length / 150 * 100) + '%'; }
@@ -140,7 +190,9 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       captureIntervalMs: 650,
       imageDimensions: frames[0] ? { width: frames[0].width, height: frames[0].height } : null,
       reconstruction: 'not_performed',
-      notes: 'Image dataset only. Use a photogrammetry engine to reconstruct a textured 3D mesh.'
+      deviceCapabilities: scanCapabilities,
+      selectedPipeline: scanCapabilities.selectedPipeline,
+      notes: 'Image dataset only. This capture flow does not itself reconstruct a textured 3D mesh.'
     }, null, 2));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
   }
@@ -232,5 +284,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   $('jarvisScanShare').addEventListener('click', shareScan);
   $('jarvisScanDownload').addEventListener('click', downloadZip);
   window.addEventListener('pagehide', stopCamera);
+  detectScanCapabilities().catch(() => renderCapabilities());
   loadWorkspaces().catch(error => say('Workspace-kapcsolat nem érhető el: ' + (error?.message || error)));
 })();
