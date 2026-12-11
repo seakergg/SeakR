@@ -57,8 +57,9 @@ jobs:
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
           permissions='''<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />'''
-          if 'ACCESS_FINE_LOCATION' not in s:
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-permission android:name="android.permission.CAMERA" />'''
+          if 'ACCESS_FINE_LOCATION' not in s or 'android.permission.CAMERA' not in s:
               s=s.replace('<application', permissions+'\n    <application', 1)
           queries='''<queries>
               <package android:name="com.whatsapp" />
@@ -179,6 +180,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'A Jarvis kamerája kézvezérléshez és az általad indított 3D szkenneléshez használható.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSCameraUsageDescription 'A Jarvis kamerája kézvezérléshez és az általad indított 3D szkenneléshez használható.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes array" "$PLIST" 2>/dev/null || true
           for SCHEME in whatsapp youtube spotify discord tg googlegmail googlemaps googlechrome; do
             /usr/libexec/PlistBuddy -c "Add :LSApplicationQueriesSchemes: string $SCHEME" "$PLIST" 2>/dev/null || true
