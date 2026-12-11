@@ -259,6 +259,11 @@ jobs:
       - name: Configure Jarvis speech and app URL permissions
         run: |
           PLIST=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes array" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string hu.seak.seakr.oauth" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName hu.seak.seakr.oauth" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string hu.seakk.app" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST"
