@@ -8,7 +8,7 @@ const { isTrustedAppSender } = require('../desktop/security.cjs');
 const siteRoot = path.resolve(process.cwd(), 'site');
 const mainFrame = { url: pathToFileURL(path.join(siteRoot, 'index.html')).href };
 const sender = { mainFrame };
-const event = (frame = mainFrame) => ({ sender, senderFrame: frame });
+const event = (frame = mainFrame, topFrame = frame) => ({ sender: { mainFrame: topFrame }, senderFrame: frame });
 
 const cases = [
   ['main app document', event(), true],
@@ -17,7 +17,7 @@ const cases = [
   ['file outside app site', event({ url: pathToFileURL(path.resolve(siteRoot, '..', 'private.html')).href }), false],
   ['lookalike sibling directory', event({ url: pathToFileURL(siteRoot + '-untrusted/index.html').href }), false],
   ['remote HTTPS document', event({ url: 'https://example.com/attack.html' }), false],
-  ['non-main iframe', event({ url: mainFrame.url }), false],
+  ['non-main iframe', event({ url: mainFrame.url }, mainFrame), false],
   ['malformed URL', event({ url: 'not a URL' }), false]
 ];
 
