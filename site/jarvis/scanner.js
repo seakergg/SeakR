@@ -18,6 +18,12 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     #jarvisScanner .scan-status{padding:8px;border:1px solid #25496d;border-radius:8px;background:#091b2f;color:#c5dced;font-size:11px;white-space:pre-wrap}
     #jarvisScanner .scan-progress{height:7px;border-radius:9px;background:#10263d;overflow:hidden}
     #jarvisScanner .scan-progress span{display:block;height:100%;width:0;background:#76e6ff;transition:width .2s}
+    #jarvisScanner .scan-key-overlay[hidden]{display:none!important}
+    #jarvisScanner .scan-key-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px;background:#020812dd;backdrop-filter:blur(8px)}
+    #jarvisScanner .scan-key-card{width:min(460px,100%);padding:18px;border:1px solid #3676a7;border-radius:14px;background:#081b30;box-shadow:0 20px 70px #000b}
+    #jarvisScanner .scan-key-card input{box-sizing:border-box;width:100%;margin:8px 0;padding:11px;border:1px solid #3676a7;border-radius:8px;background:#020b16;color:#eaf6ff}
+    #jarvisScanner .scan-key-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    #jarvisScanner .scan-key-actions button{flex:1}
     @media(max-width:520px){#jarvisScanner{padding:9px}#jarvisScanner .scan-row>*{flex:1}}
   `;
   document.head.append(style);
@@ -34,6 +40,21 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség és pontosság"><option value="draft">Gyors · 90 kép · 1280 px</option><option value="balanced" selected>Kiegyensúlyozott · 180 kép · 1920 px</option><option value="high">Részletes · 260 kép · 2560 px</option><option value="ultra">Maximális · 360 kép · 3072 px · erőforrás-igényes</option></select></div><div class="scan-row"><select id="jarvisScanFormat" aria-label="Kimeneti 3D formátum"><option value="glb" selected>GLB · egyetlen megosztható fájl</option><option value="gltf">glTF · különálló fájlok</option><option value="obj">OBJ · széles körű kompatibilitás</option><option value="stl">STL · 3D nyomtatás</option><option value="ply">PLY · pontfelhő / mesh adat</option></select></div>
     <div class="scan-row"><select id="jarvisScanCorrection" aria-label="AI és geometriai korrekció"><option value="off">Korrekció kikapcsolva · nyers rekonstrukció</option><option value="local" selected>Gyors offline geometriai javítás</option><option value="local_ai">Helyi AI · Ollama modell + offline javítás</option><option value="cloud">OpenAI felhős AI + helyi javítás</option></select></div>
     <p id="jarvisScanCorrectionHint">Az offline mód végez kíméletes hálótisztítást és enyhe simítást. Az eredeti nyers mesh külön megmarad.</p>
+    <div class="scan-row"><button type="button" id="jarvisOpenAIKeySettings">Saját OpenAI-kulcs beállítása</button><span id="jarvisOpenAIKeyStatus" class="scan-status">OpenAI-kulcs állapotának ellenőrzése…</span></div>
+    <div class="scan-key-overlay" id="jarvisOpenAIKeyDialog" hidden role="dialog" aria-modal="true" aria-labelledby="jarvisOpenAIKeyTitle">
+      <div class="scan-key-card">
+        <h3 id="jarvisOpenAIKeyTitle">Saját OpenAI API-kulcs</h3>
+        <p>Minden SeakR-felhasználó a saját OpenAI-kulcsát használja. Így a felhős szkennelési AI nem a SeakR fejlesztőjének vagy más felhasználónak a keretét fogyasztja. A kulcsot titkosítva, a saját fiókodhoz kötve tároljuk a Supabase Vaultban; más felhasználó nem férhet hozzá.</p>
+        <p>Az OpenAI-használat díját közvetlenül az OpenAI a te fiókodhoz számolja. A kulcsot ne oszd meg senkivel.</p>
+        <input id="jarvisOpenAIKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-… saját API-kulcs" aria-label="Saját OpenAI API-kulcs">
+        <p id="jarvisOpenAIKeyMessage" class="scan-status">A kulcsot mentés előtt ellenőrizzük.</p>
+        <div class="scan-key-actions">
+          <button type="button" id="jarvisOpenAIKeySave">Kulcs ellenőrzése és mentése</button>
+          <button type="button" id="jarvisOpenAIKeyRemove">Saját kulcs törlése</button>
+          <button type="button" id="jarvisOpenAIKeyCancel">Mégse</button>
+        </div>
+      </div>
+    </div>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
       <button type="button" id="jarvisScanRecord" disabled>Szkennelés indítása</button>
@@ -92,7 +113,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   const video = $('jarvisScanVideo');
   const status = $('jarvisScanStatus');
   let stream = null, recording = false, timer = null, frames = [], zipBlob = null, zipName = '', capturedScanSettings = null;
-  let db = null, user = null, spaces = [];
+  let db = null, user = null, spaces = [], openAIKeyConfigured = false;
   const scanMode = () => $('jarvisScanMode').value;
   const qualityMode = () => $('jarvisScanQuality').value;
   const QUALITY_PRESETS = { draft:{label:'Gyors előnézet',maxFrames:90,maxWidth:1280,jpegQuality:0.78,intervalMs:650,colmap:'low'},balanced:{label:'Kiegyensúlyozott',maxFrames:180,maxWidth:1920,jpegQuality:0.86,intervalMs:750,colmap:'medium'},high:{label:'Részletes',maxFrames:260,maxWidth:2560,jpegQuality:0.92,intervalMs:900,colmap:'high'},ultra:{label:'Maximális részletesség',maxFrames:360,maxWidth:3072,jpegQuality:0.95,intervalMs:1100,colmap:'extreme'} };
@@ -264,7 +285,17 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
   async function makeZip() {
     if (!frames.length) throw new Error('Nincs rögzített képkocka.');
     if ((capturedScanSettings?.correction || 'off') === 'cloud' && !cloudCorrectionProfile) {
-      if (!db || !user) throw new Error('A felhős AI-korrekcióhoz bejelentkezés szükséges. Válaszd az offline módot, vagy jelentkezz be.');
+      if (!db || !user) {
+        openKeyDialog('A felhős AI-korrekcióhoz előbb jelentkezz be a saját SeakR-fiókodba.');
+        throw new Error('A felhős AI-korrekcióhoz saját SeakR-fiók szükséges.');
+      }
+      if (!openAIKeyConfigured) {
+        await refreshOpenAIKeyStatus();
+        if (!openAIKeyConfigured) {
+          openKeyDialog('Az első felhős használat előtt add meg a saját OpenAI API-kulcsodat.');
+          throw new Error('Nincs saját OpenAI-kulcs beállítva. Add meg a kulcsodat a megnyíló ablakban, majd készítsd el újra a ZIP-et.');
+        }
+      }
       const { data: sessionData } = await db.auth.getSession();
       if (!sessionData?.session?.access_token) throw new Error('A felhős AI-korrekcióhoz érvényes bejelentkezés szükséges.');
       say('OpenAI elemzi a szkennelés metaadatait; a képek nem kerülnek feltöltésre…');
@@ -327,13 +358,102 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     } catch (error) { say('A ZIP készítése nem sikerült: ' + (error?.message || error)); }
     finally { button.disabled = false; }
   }
+  const keyDialog = $('jarvisOpenAIKeyDialog');
+  const keyStatus = $('jarvisOpenAIKeyStatus');
+  const keyMessage = $('jarvisOpenAIKeyMessage');
+  function openKeyDialog(message) {
+    keyMessage.textContent = message || 'A kulcsot mentés előtt ellenőrizzük.';
+    keyDialog.hidden = false;
+    $('jarvisOpenAIKeyInput').focus();
+  }
+  function closeKeyDialog() {
+    keyDialog.hidden = true;
+    $('jarvisOpenAIKeyInput').value = '';
+  }
+  async function refreshOpenAIKeyStatus() {
+    if (!db || !user) {
+      openAIKeyConfigured = false;
+      keyStatus.textContent = 'Jelentkezz be a saját SeakR-fiókoddal az OpenAI-kulcs használatához.';
+      return false;
+    }
+    const { data, error } = await db.functions.invoke('seakr-user-openai-key', { body: { action: 'status' } });
+    if (error || !data) {
+      keyStatus.textContent = 'A kulcs állapota most nem ellenőrizhető.';
+      return false;
+    }
+    openAIKeyConfigured = data.configured === true;
+    keyStatus.textContent = openAIKeyConfigured ? 'Saját OpenAI-kulcs beállítva · elkülönített keret' : 'Még nincs saját OpenAI-kulcs beállítva.';
+    return openAIKeyConfigured;
+  }
+  $('jarvisOpenAIKeySettings').addEventListener('click', async () => {
+    await refreshOpenAIKeyStatus();
+    openKeyDialog(openAIKeyConfigured ? 'Már van saját kulcsod. Új kulcs megadásával lecserélheted.' : 'Add meg a saját OpenAI API-kulcsodat az első felhős használat előtt.');
+  });
+  $('jarvisOpenAIKeyCancel').addEventListener('click', closeKeyDialog);
+  $('jarvisOpenAIKeySave').addEventListener('click', async () => {
+    if (!db || !user) {
+      keyMessage.textContent = 'Előbb jelentkezz be a saját SeakR-fiókodba.';
+      return;
+    }
+    const apiKey = $('jarvisOpenAIKeyInput').value.trim();
+    if (!apiKey) {
+      keyMessage.textContent = 'Add meg az OpenAI API-kulcsodat.';
+      return;
+    }
+    const button = $('jarvisOpenAIKeySave');
+    button.disabled = true;
+    keyMessage.textContent = 'A kulcs érvényességének ellenőrzése az OpenAI-nál…';
+    try {
+      const { data, error } = await db.functions.invoke('seakr-user-openai-key', { body: { action: 'save', apiKey } });
+      if (error || !data?.configured) {
+        const code = data?.error;
+        throw new Error(code === 'invalid_api_key' || code === 'invalid_api_key_format'
+          ? 'A kulcs formátuma hibás vagy az OpenAI elutasította.'
+          : 'A kulcs mentése nem sikerült: ' + (code || error?.message || 'ismeretlen hiba'));
+      }
+      openAIKeyConfigured = true;
+      keyStatus.textContent = 'Saját OpenAI-kulcs beállítva · elkülönített keret';
+      keyMessage.textContent = 'A saját kulcsod érvényes és biztonságosan elmentettük.';
+      $('jarvisOpenAIKeyInput').value = '';
+      setTimeout(closeKeyDialog, 900);
+    } catch (error) {
+      keyMessage.textContent = error?.message || String(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $('jarvisOpenAIKeyRemove').addEventListener('click', async () => {
+    if (!db || !user || !openAIKeyConfigured) {
+      keyMessage.textContent = 'Nincs törölhető saját kulcs.';
+      return;
+    }
+    const button = $('jarvisOpenAIKeyRemove');
+    button.disabled = true;
+    try {
+      const { data, error } = await db.functions.invoke('seakr-user-openai-key', { body: { action: 'delete' } });
+      if (error || data?.configured !== false) throw new Error('A kulcs törlése nem sikerült.');
+      openAIKeyConfigured = false;
+      keyStatus.textContent = 'Még nincs saját OpenAI-kulcs beállítva.';
+      keyMessage.textContent = 'A saját OpenAI-kulcsodat töröltük.';
+      $('jarvisOpenAIKeyInput').value = '';
+    } catch (error) {
+      keyMessage.textContent = error?.message || String(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   async function loadWorkspaces() {
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) return;
     db = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     const { data, error } = await db.auth.getSession();
     if (error) throw error;
     user = data.session?.user || null;
-    if (!user) return;
+    if (!user) {
+      await refreshOpenAIKeyStatus();
+      return;
+    }
+    await refreshOpenAIKeyStatus();
     const { data: memberships, error: memberError } = await db.from('seakr_shared_workspace_members').select('workspace_id,role').eq('user_id', user.id);
     if (memberError) throw memberError;
     const ids = (memberships || []).filter(x => x.role === 'owner' || x.role === 'editor').map(x => x.workspace_id);
