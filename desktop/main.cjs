@@ -337,6 +337,12 @@ function createWindow() {
       }
 
       event.preventDefault();
+      const modulePath = path.relative(siteRoot, targetPath).split(path.sep).join('/').toLowerCase();
+      const immersiveModule =
+        modulePath === 'jarvis/index.html' ||
+        modulePath === 'model3d/index.html' ||
+        (modulePath === 'workspace/index.html' && target.hash.toLowerCase() === '#programmer');
+      if (win.isFullScreen() !== immersiveModule) win.setFullScreen(immersiveModule);
       const query = Object.fromEntries(target.searchParams.entries());
       win.loadFile(targetPath, { query, hash: target.hash.replace(/^#/, '') });
       return;
