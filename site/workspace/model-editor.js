@@ -1,184 +1,166 @@
-const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
-const ADDON = 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/';
-
-export async function mountModelEditor(host) {
-  const THREE = await import(THREE_URL);
-  const [{ OrbitControls }, { TransformControls }, { GLTFLoader }, { GLTFExporter }] = await Promise.all([
-    import(ADDON + 'controls/OrbitControls.js'),
-    import(ADDON + 'controls/TransformControls.js'),
-    import(ADDON + 'loaders/GLTFLoader.js'),
-    import(ADDON + 'exporters/GLTFExporter.js')
-  ]);
-  host.innerHTML = `
-    <div class="seakr-3d-editor">
-      <style>
-        .seakr-3d-editor{color:#e8f4ff;background:#061426;border:1px solid #28547b;border-radius:12px;padding:12px}
-        .seakr-3d-editor .ed-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-        .seakr-3d-editor button,.seakr-3d-editor select{background:#102e4c;color:#e8f4ff;border:1px solid #3676a7;border-radius:7px;padding:7px 10px;font:inherit}
-        .seakr-3d-editor button[aria-pressed=true]{background:#17628a;border-color:#76dfff}
-        .seakr-3d-editor button:disabled{opacity:.45}
-        .seakr-3d-editor canvas{display:block;width:100%;height:clamp(300px,55vh,620px);border:1px solid #244c70;border-radius:9px;background:#030b16;touch-action:none}
-        .seakr-3d-editor .ed-info{font-size:12px;color:#a9c5df;white-space:pre-wrap;margin-top:8px}
-        .seakr-3d-editor .ed-group{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
-        .seakr-3d-editor input[type=file]{max-width:210px;color:#b9d5ea}
-      </style>
-      <div class="ed-toolbar ed-group">
-        <input type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" data-ed-file>
-        <button type="button" data-ed-reset disabled>Nézet visszaállítása</button>
-        <button type="button" data-ed-export disabled>GLB exportálása</button>
-      </div>
-      <div class="ed-toolbar ed-group">
-        <button type="button" data-ed-mode="translate" disabled>Mozgatás</button>
-        <button type="button" data-ed-mode="rotate" disabled>Forgatás</button>
-        <button type="button" data-ed-mode="scale" disabled>Méretezés</button>
-        <button type="button" data-ed-grid aria-pressed="true">Rács</button>
-        <button type="button" data-ed-wire aria-pressed="false" disabled>Drótváz</button>
-        <button type="button" data-ed-clip aria-pressed="false" disabled>Vágósík</button>
-        <button type="button" data-ed-measure aria-pressed="false" disabled>Mérés</button>
-        <button type="button" data-ed-duplicate disabled>Másolás</button>
-        <button type="button" data-ed-hide disabled>Elrejtés</button>
-        <button type="button" data-ed-delete disabled>Elem törlése</button>
-        <label style="display:flex;align-items:center;gap:5px;font-size:12px">Szín <input type="color" data-ed-color value="#79dfff" disabled></label>
-        <button type="button" data-ed-apply-color disabled>Szín alkalmazása</button>
-      </div>
-      <div data-ed-viewport></div>
-      <div class="ed-info" data-ed-info>Nyiss meg egy GLB modellt, vagy válassz egyet a Workspace listájából. Kijelölés: kattints egy modellrészre. A bal egérgombbal forgathatsz, görgővel nagyíthatsz.</div>
-    </div>`;
-  const q = s => host.querySelector('[data-ed-' + s + ']');
-  const viewport = q('viewport');
-  const info = q('info');
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x030b16);
-  const camera = new THREE.PerspectiveCamera(45, 1, 0.01, 100000);
-  camera.position.set(3, 2.4, 4);
-  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false, preserveDrawingBuffer:true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
-  viewport.append(renderer.domElement);
-  const orbit = new OrbitControls(camera, renderer.domElement);
-  orbit.enableDamping = true;
-  orbit.dampingFactor = .07;
-  const transform = new TransformControls(camera, renderer.domElement);
-  scene.add(transform.getHelper());
-  transform.addEventListener('dragging-changed', e => { orbit.enabled = !e.value; });
-  const grid = new THREE.GridHelper(10, 20, 0x3676a7, 0x19334b);
-  scene.add(grid);
-  scene.add(new THREE.HemisphereLight(0xc8eaff, 0x182338, 2));
-  const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4,8,5); scene.add(key);
-  const fill = new THREE.DirectionalLight(0x78bfff, .8); fill.position.set(-5,2,-4); scene.add(fill);
-  const loader = new GLTFLoader();
-  const exporter = new GLTFExporter();
-  const raycaster = new THREE.Raycaster();
-  const pointer = new THREE.Vector2();
-  let model = null, selected = null, sourceName = 'seakr-model', wire = false, clip = false, measure = false, measurePoints = [];
-  let resizeObserver;
-  const setEnabled = enabled => ['reset','export','wire','clip','measure'].forEach(k => q(k).disabled = !enabled);
-  const setSelectionEnabled = enabled => ['duplicate','hide','delete','color','apply-color'].forEach(k => q(k).disabled = !enabled);
-  function setInfo(extra='') {
-    if (!model) return;
-    const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
-    const meshes=[]; model.traverse(o=>{if(o.isMesh)meshes.push(o)});
-    const name=selected?.name || selected?.material?.name || 'Nincs kijelölt rész';
-    info.textContent = 'Modell: '+sourceName+'\nObjektumok: '+meshes.length+' · Kijelölt: '+name+
-      '\nMéret: '+size.x.toFixed(3)+' × '+size.y.toFixed(3)+' × '+size.z.toFixed(3)+' egység'+
-      (extra?'\n'+extra:'');
-  }
-  function fit() {
-    if(!model)return;
-    const box=new THREE.Box3().setFromObject(model), sphere=box.getBoundingSphere(new THREE.Sphere());
-    const radius=Math.max(sphere.radius,.01);
-    orbit.target.copy(sphere.center);
-    camera.near=Math.max(radius/1000,.001); camera.far=Math.max(radius*100,100); camera.updateProjectionMatrix();
-    camera.position.copy(sphere.center).add(new THREE.Vector3(radius*2.2,radius*1.5,radius*2.2));
-    orbit.update(); setInfo();
-  }
-  function clearMeasurements() {
-    for(const p of measurePoints){scene.remove(p);p.geometry?.dispose();p.material?.dispose()}
-    measurePoints=[];
-  }
-  function loadScene(object, name) {
-    if(model){scene.remove(model);model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m?.dispose())}})}
-    transform.detach(); clearMeasurements();
-    model=object; selected=null; setSelectionEnabled(false); sourceName=name || 'seakr-model';
-    model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
-    scene.add(model); setEnabled(true);
-    ['translate','rotate','scale'].forEach(k=>q('mode='+k)?.setAttribute('disabled',''));
-    host.querySelectorAll('[data-ed-mode]').forEach(b=>b.disabled=false);
-    fit();
-  }
-  async function loadFile(file) {
-    if(!file) return;
-    info.textContent='Modell betöltése…';
-    const url=URL.createObjectURL(file);
-    try {
-      const gltf=await loader.loadAsync(url);
-      loadScene(gltf.scene,file.name.replace(/\.(glb|gltf)$/i,''));
-    } catch(e) { info.textContent='A modell betöltése nem sikerült: '+(e?.message||e); throw e; }
-    finally { URL.revokeObjectURL(url); }
-  }
-  function onPointer(event) {
-    if(!model || transform.dragging)return;
-    const rect=renderer.domElement.getBoundingClientRect();
-    pointer.set(((event.clientX-rect.left)/rect.width)*2-1,-((event.clientY-rect.top)/rect.height)*2+1);
-    raycaster.setFromCamera(pointer,camera);
-    const hits=raycaster.intersectObject(model,true);
-    if(measure && hits[0]) {
-      const marker=new THREE.Mesh(new THREE.SphereGeometry(.018,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));
-      marker.position.copy(hits[0].point); scene.add(marker); measurePoints.push(marker);
-      if(measurePoints.length===2) {
-        const distance=measurePoints[0].position.distanceTo(measurePoints[1].position);
-        setInfo('Mért távolság: '+distance.toFixed(4)+' modell-egység');
-        measure=false; q('measure').setAttribute('aria-pressed','false');
-      } else setInfo('Első mérési pont rögzítve. Válassz egy második pontot.');
-      return;
-    }
-    if(hits[0]) {
-      selected=hits[0].object; transform.attach(selected);
-      setInfo();
-    } else {selected=null;transform.detach();setSelectionEnabled(false);setInfo()}
-  }
-  renderer.domElement.addEventListener('pointerdown',onPointer);
-  host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(!selected)return;transform.setMode(b.dataset.edMode);host.querySelectorAll('[data-ed-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
-  q('file').addEventListener('change',e=>loadFile(e.target.files?.[0]).catch(()=>{}));
-  q('reset').addEventListener('click',fit);
-  q('grid').addEventListener('click',()=>{grid.visible=!grid.visible;q('grid').setAttribute('aria-pressed',String(grid.visible))});
-  q('wire').addEventListener('click',()=>{if(!model)return;wire=!wire;model.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)m.wireframe=wire}});q('wire').setAttribute('aria-pressed',String(wire))});
-  q('clip').addEventListener('click',()=>{clip=!clip;renderer.localClippingEnabled=clip;const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);if(model)model.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)m.clippingPlanes=clip?[plane]:[]});q('clip').setAttribute('aria-pressed',String(clip));setInfo(clip?'Vágósík aktív (X=0).':'Vágósík kikapcsolva.')});
-  q('measure').addEventListener('click',()=>{measure=!measure;clearMeasurements();q('measure').setAttribute('aria-pressed',String(measure));setInfo(measure?'Válassz két pontot a méréshez.':'Mérés kikapcsolva.')});
-  q('duplicate').addEventListener('click',()=>{
-    if(!selected || !selected.parent)return;
-    const copy=selected.clone(true);
-    copy.position.x += Math.max(new THREE.Box3().setFromObject(selected).getSize(new THREE.Vector3()).x*.12,.02);
-    selected.parent.add(copy); selected=copy; transform.attach(selected); setSelectionEnabled(true); setInfo('A kijelölt elem másolata létrejött.');
-  });
-  q('hide').addEventListener('click',()=>{
-    if(!selected)return;
-    selected.visible=!selected.visible;
-    q('hide').textContent=selected.visible?'Elrejtés':'Megjelenítés';
-    setInfo(selected.visible?'Az elem látható.':'Az elem elrejtve.');
-  });
-  q('delete').addEventListener('click',()=>{
-    if(!selected || !selected.parent)return;
-    const target=selected; transform.detach(); selected=null; setSelectionEnabled(false);
-    target.parent.remove(target); setInfo('A kijelölt elem törölve a szerkesztett modellből.');
-  });
-  q('apply-color').addEventListener('click',()=>{
-    if(!selected?.isMesh)return;
-    const color=q('color').value;
-    const materials=Array.isArray(selected.material)?selected.material:[selected.material];
-    const updated=materials.map(material=>{const clone=material.clone();if(clone.color)clone.color.set(color);clone.needsUpdate=true;return clone});
-    selected.material=Array.isArray(selected.material)?updated:updated[0];
-    setInfo('A kijelölt elem anyagszíne módosult.');
-  });
-
-  q('export').addEventListener('click',async()=>{if(!model)return;q('export').disabled=true;try{transform.detach();const glb=await exporter.parseAsync(model,{binary:true,onlyVisible:true});const blob=new Blob([glb],{type:'model/gltf-binary'});if(blob.size>45*1024*1024)throw new Error('Az export nagyobb 45 MiB-nál; csökkentsd a modell részletességét.');const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=(sourceName||'seakr-model')+'-edited.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);info.textContent='Szerkesztett GLB exportálva ('+(blob.size/1048576).toFixed(1)+' MiB).';}catch(e){info.textContent='Exporthiba: '+(e?.message||e)}finally{q('export').disabled=false}});
-  const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight||420);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
-  resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewport);resize();
-  renderer.setAnimationLoop(()=>{orbit.update();renderer.render(scene,camera)});
-  return {
-    loadFile,
-    dispose(){renderer.setAnimationLoop(null);resizeObserver?.disconnect();renderer.dispose();orbit.dispose();transform.dispose();clearMeasurements();if(model){scene.remove(model)}}
-  };
+const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+const ADDON='https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/';
+export async function mountModelEditor(host){
+ const THREE=await import(THREE_URL);
+ const [{OrbitControls},{TransformControls},{GLTFLoader},{GLTFExporter}]=await Promise.all([
+  import(ADDON+'controls/OrbitControls.js'),import(ADDON+'controls/TransformControls.js'),
+  import(ADDON+'loaders/GLTFLoader.js'),import(ADDON+'exporters/GLTFExporter.js')]);
+ host.innerHTML=`
+ <div class="seakr-studio">
+ <style>
+ .seakr-studio{--line:#24496b;--panel:#091a2d;--muted:#9bb6d1;color:#eaf5ff;background:#050d18;border:1px solid var(--line);border-radius:12px;overflow:hidden;font:13px system-ui}
+ .seakr-studio *{box-sizing:border-box}.seakr-studio button,.seakr-studio select,.seakr-studio input{font:inherit;color:inherit;background:#102a43;border:1px solid #315777;border-radius:6px;padding:6px 9px;min-width:0}
+ .seakr-studio button{cursor:pointer}.seakr-studio button:disabled{opacity:.35;cursor:not-allowed}.seakr-studio button.active,.seakr-studio button[aria-pressed=true]{border-color:#75e3ff;background:#174466}
+ .seakr-studio .studio-shell{display:grid;grid-template-columns: minmax(0,1fr) 260px;grid-template-rows:auto minmax(360px,1fr) 180px;min-height:calc(100vh - 16px);height:calc(100vh - 16px);background:#030914}
+ .seakr-studio .studio-top{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;background:#08182a;border-bottom:1px solid var(--line)}
+ .seakr-studio .brand{font-weight:750;color:#8ce9ff;margin-right:8px}.seakr-studio .spacer{flex:1}
+ .seakr-studio .studio-view{position:relative;min-width:0;min-height:0;background:#030914}
+ .seakr-studio .studio-view canvas{display:block;width:100%;height:100%;min-height:360px;touch-action:none}
+ .seakr-studio .view-hud{position:absolute;left:10px;top:10px;pointer-events:none;color:#b8d5ea;background:#071729c9;border:1px solid #244765;border-radius:7px;padding:6px 9px;font-size:11px}
+ .seakr-studio .studio-side{overflow:auto;background:#081626;border-left:1px solid var(--line);padding:10px;min-width:0}
+ .seakr-studio .side-section{border-bottom:1px solid #1c3b57;padding:8px 0}.seakr-studio h3{font-size:12px;color:#8fe5ff;margin:0 0 8px;letter-spacing:.04em}
+ .seakr-studio .field{display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;margin:6px 0;color:#b4cbe0;font-size:11px}
+ .seakr-studio .field input{width:100%}.seakr-studio .side-actions{display:flex;flex-wrap:wrap;gap:5px}
+ .seakr-studio .studio-timeline{grid-column:1/-1;background:#081626;border-top:1px solid var(--line);padding:8px 10px;overflow:auto}
+ .seakr-studio .timeline-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+ .seakr-studio .timeline-track{height:72px;min-width:420px;position:relative;background:repeating-linear-gradient(90deg,#10253a 0,#10253a 1px,transparent 1px,transparent 10%);border:1px solid #244765;border-radius:7px}
+ .seakr-studio .playhead{position:absolute;top:0;bottom:0;width:2px;background:#7de8ff;pointer-events:none}
+ .seakr-studio .key-dot{position:absolute;top:24px;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px}
+ .seakr-studio .track-label{position:absolute;left:8px;top:5px;color:#a8c4dd;font-size:10px}
+ .seakr-studio .status{color:#a8c4dd;font-size:11px;white-space:pre-wrap;padding-top:6px}
+ @media(max-width:850px){.seakr-studio .studio-shell{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(55vh,1fr) auto 170px}.seakr-studio .studio-side{border-left:0;border-top:1px solid var(--line);max-height:34vh}.seakr-studio .studio-view canvas{height:58vh}.seakr-studio .studio-timeline{grid-column:1}}
+ </style>
+ <div class="studio-shell">
+  <div class="studio-top">
+   <span class="brand">SEAKR / 3D STUDIO</span>
+   <input type="file" accept=".glb,.gltf" data-ed-file aria-label="Modell megnyitása">
+   <button data-ed-reset>Nézet</button><button data-ed-export>GLB export</button>
+   <button data-ed-render>Videó render</button><button data-ed-image>PNG kép</button>
+   <span class="spacer"></span><button data-ed-fullscreen>Teljes képernyő</button>
+  </div>
+  <div class="studio-view" data-ed-viewport><div class="view-hud" data-ed-hud>Modell megnyitása · bal egér: forgatás · görgő: zoom</div></div>
+  <aside class="studio-side">
+   <section class="side-section"><h3>TRANSFORM</h3><div class="side-actions">
+    <button data-ed-mode="translate">Mozgatás</button><button data-ed-mode="rotate">Forgatás</button><button data-ed-mode="scale">Méretezés</button>
+    <button data-ed-grid aria-pressed="true">Rács</button><button data-ed-wire aria-pressed="false">Drótváz</button>
+   </div></section>
+   <section class="side-section"><h3>OBJEKTUM</h3><div class="side-actions">
+    <button data-ed-duplicate disabled>Másolás</button><button data-ed-hide disabled>Elrejtés</button><button data-ed-delete disabled>Törlés</button>
+    <button data-ed-clip aria-pressed="false">Vágósík</button><button data-ed-measure aria-pressed="false">Mérés</button>
+   </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button></section>
+   <section class="side-section"><h3>KAMERA ÉS FÉNY</h3>
+    <label class="field">Expozíció<input data-ed-exposure type="range" min=".3" max="2.5" step=".1" value="1"></label>
+    <label class="field">Fényerő<input data-ed-light type="range" min=".2" max="4" step=".1" value="2.2"></label>
+    <label class="field">Háttér<input data-ed-background type="color" value="#030914"></label>
+   </section>
+   <section class="side-section"><h3>MODELL ADATOK</h3><div class="status" data-ed-info>Várakozás modellre…</div></section>
+   <section class="side-section"><h3>RENDER BEÁLLÍTÁSOK</h3>
+    <label class="field">Felbontás<select data-ed-resolution><option value="1280x720">HD 1280×720</option><option value="1920x1080" selected>Full HD 1920×1080</option><option value="2560x1440">QHD 2560×1440</option></select></label>
+    <label class="field">FPS<select data-ed-fps><option>24</option><option selected>30</option><option>60</option></select></label>
+    <label class="field">Hossz (mp)<input data-ed-duration type="number" min="1" max="30" value="5"></label>
+   </section>
+  </aside>
+  <section class="studio-timeline">
+   <div class="timeline-head"><strong>ANIMÁCIÓ / IDŐVONAL</strong>
+    <button data-ed-add-key disabled>Kulcsképkocka +</button><button data-ed-play disabled>Lejátszás</button><button data-ed-stop disabled>Stop</button>
+    <label>Idő <input data-ed-time type="number" min="0" max="30" step=".1" value="0" style="width:72px"></label>
+    <label>Hossz <input data-ed-timeline-duration type="number" min="1" max="30" value="5" style="width:65px"></label>
+    <span class="spacer"></span><span class="status" data-ed-timeline-info>0 kulcsképkocka</span>
+   </div>
+   <div class="timeline-track" data-ed-track><span class="track-label">Kijelölt objektum · transzformáció</span><div class="playhead" data-ed-playhead></div></div>
+  </section>
+ </div></div>`;
+ const q=n=>host.querySelector('[data-ed-'+n+']'),viewport=q('viewport'),info=q('info');
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x030914);
+ const camera=new THREE.PerspectiveCamera(45,1,.01,100000);camera.position.set(3,2.4,4);
+ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+ viewport.append(renderer.domElement);
+ const orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;
+ const transform=new TransformControls(camera,renderer.domElement);scene.add(transform.getHelper());transform.addEventListener('dragging-changed',e=>orbit.enabled=!e.value);
+ const grid=new THREE.GridHelper(10,20,0x3676a7,0x19334b);scene.add(grid);
+ scene.add(new THREE.HemisphereLight(0xc8eaff,0x182338,1.3));
+ const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
+ const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
+ const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+ let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
+ const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key'].forEach(n=>q(n).disabled=!on);
+ function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.rotation.toArray(),scale:obj.scale.toArray()}}
+ function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.rotation.set(frame.rotation[0],frame.rotation[1],frame.rotation[2],frame.rotation[3]);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
+ function interpolate(obj,time){
+  if(!selected||!keys.length)return;
+  const frames=keys.slice().sort((a,b)=>a.time-b.time);
+  if(time<=frames[0].time){applyFrame(obj,frames[0]);return}
+  if(time>=frames.at(-1).time){applyFrame(obj,frames.at(-1));return}
+  let right=frames.findIndex(k=>k.time>=time),a=frames[right-1],b=frames[right],t=(time-a.time)/(b.time-a.time);
+  obj.position.fromArray(a.position).lerp(new THREE.Vector3(...b.position),t);
+  obj.scale.fromArray(a.scale).lerp(new THREE.Vector3(...b.scale),t);
+  const qa=new THREE.Quaternion(...a.rotation),qb=new THREE.Quaternion(...b.rotation);obj.quaternion.copy(qa.slerp(qb,t));obj.updateMatrixWorld(true);
+ }
+ function updateTimeline(){
+  const track=q('track');track.querySelectorAll('.key-dot').forEach(n=>n.remove());
+  keys.forEach(k=>{const dot=document.createElement('i');dot.className='key-dot';dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka: '+k.time.toFixed(2)+' mp';track.append(dot)});
+  q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);q('timeline-info').textContent=keys.length+' kulcsképkocka · '+duration+' mp';
+ }
+ function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(selected)interpolate(selected,currentTime);updateTimeline();updateInfo()}
+ function updateInfo(extra=''){
+  if(!model){info.textContent='Nincs modell betöltve.';return}
+  const b=new THREE.Box3().setFromObject(model),z=b.getSize(new THREE.Vector3()),meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  info.textContent='Objektumok: '+meshes.length+'\nKijelölt: '+(selected?.name||'—')+'\nMéret: '+z.x.toFixed(3)+' × '+z.y.toFixed(3)+' × '+z.z.toFixed(3)+'\nAnimációs kulcsok: '+keys.length+(extra?'\n'+extra:'');
+ }
+ function fit(){if(!model)return;const sphere=new THREE.Box3().setFromObject(model).getBoundingSphere(new THREE.Sphere()),r=Math.max(sphere.radius,.01);orbit.target.copy(sphere.center);camera.near=Math.max(r/1000,.001);camera.far=Math.max(r*100,100);camera.updateProjectionMatrix();camera.position.copy(sphere.center).add(new THREE.Vector3(r*2.2,r*1.5,r*2.2));orbit.update();updateInfo()}
+ function clearMeasures(){for(const p of measurePoints){scene.remove(p);p.geometry.dispose();p.material.dispose()}measurePoints=[]}
+ function loadScene(object,name){if(model)scene.remove(model);transform.detach();clearMeasures();model=object;selected=null;keys=[];sourceName=name||'seakr-model';model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model);setSelection(false);['reset','export','render','image','wire','clip','measure','play','stop'].forEach(n=>q(n).disabled=false);['translate','rotate','scale'].forEach(n=>host.querySelector('[data-ed-mode="'+n+'"]').disabled=false);q('add-key').disabled=true;fit();updateTimeline()}
+ async function loadFile(file){if(!file)return;const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);loadScene(gltf.scene,file.name.replace(/\.(glb|gltf)$/i,''))}finally{URL.revokeObjectURL(url)}}
+ function pointerDown(e){if(!model||transform.dragging)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(model,true);if(measure&&hits[0]){const m=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));m.position.copy(hits[0].point);scene.add(m);measurePoints.push(m);if(measurePoints.length===2){updateInfo('Távolság: '+measurePoints[0].position.distanceTo(measurePoints[1].position).toFixed(4));measure=false;q('measure').setAttribute('aria-pressed','false')}return}if(hits[0]){selected=hits[0].object;transform.attach(selected);setSelection(true);q('add-key').disabled=false;updateInfo()}else{selected=null;transform.detach();setSelection(false);q('add-key').disabled=true;updateInfo()}}
+ renderer.domElement.addEventListener('pointerdown',pointerDown);
+ host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(selected)transform.setMode(b.dataset.edMode)}));
+ q('file').addEventListener('change',e=>loadFile(e.target.files?.[0]).catch(err=>updateInfo('Betöltési hiba: '+err.message)));
+ q('reset').addEventListener('click',fit);q('grid').addEventListener('click',()=>{grid.visible=!grid.visible;q('grid').setAttribute('aria-pressed',String(grid.visible))});
+ q('wire').addEventListener('click',()=>{wire=!wire;model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.wireframe=wire});q('wire').setAttribute('aria-pressed',String(wire))});
+ q('clip').addEventListener('click',()=>{clip=!clip;renderer.localClippingEnabled=clip;const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);model?.traverse(o=>{if(o.isMesh)for(const m of(Array.isArray(o.material)?o.material:[o.material]))m.clippingPlanes=clip?[plane]:[]});q('clip').setAttribute('aria-pressed',String(clip))});
+ q('measure').addEventListener('click',()=>{measure=!measure;clearMeasures();q('measure').setAttribute('aria-pressed',String(measure))});
+ q('duplicate').addEventListener('click',()=>{if(!selected?.parent)return;const c=selected.clone(true);c.position.x+=.1;selected.parent.add(c);selected=c;transform.attach(c);updateInfo()});
+ q('hide').addEventListener('click',()=>{if(selected){selected.visible=!selected.visible;q('hide').textContent=selected.visible?'Elrejtés':'Megjelenítés'}});
+ q('delete').addEventListener('click',()=>{if(selected?.parent){selected.parent.remove(selected);selected=null;transform.detach();setSelection(false);q('add-key').disabled=true;updateInfo()}});
+ q('apply-color').addEventListener('click',()=>{if(!selected?.isMesh)return;const mats=(Array.isArray(selected.material)?selected.material:[selected.material]).map(m=>{const c=m.clone();c.color?.set(q('color').value);return c});selected.material=Array.isArray(selected.material)?mats:mats[0]});
+ q('exposure').addEventListener('input',e=>renderer.toneMappingExposure=Number(e.target.value));
+ q('light').addEventListener('input',e=>keyLight.intensity=Number(e.target.value));
+ q('background').addEventListener('input',e=>scene.background.set(e.target.value));
+ q('add-key').addEventListener('click',()=>{if(!selected)return;keys=keys.filter(k=>Math.abs(k.time-currentTime)>.001);keys.push(snapshot(selected,currentTime));keys.sort((a,b)=>a.time-b.time);updateTimeline();updateInfo('Kulcsképkocka mentve.')});
+ q('time').addEventListener('change',e=>setTime(Number(e.target.value)||0));
+ q('timeline-duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('duration').value=duration;keys=keys.filter(k=>k.time<=duration);setTime(currentTime);updateTimeline()});
+ q('duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('timeline-duration').value=duration;keys=keys.filter(k=>k.time<=duration);updateTimeline()});
+ function stop(){playing=false;cancelAnimationFrame(raf);q('play').textContent='Lejátszás'}
+ function play(){if(!selected||keys.length<2){updateInfo('Legalább két kulcsképkocka szükséges.');return}stop();playing=true;playOrigin=currentTime;playStart=performance.now();q('play').textContent='Szünet';const tick=now=>{if(!playing)return;let t=playOrigin+(now-playStart)/1000;if(t>duration)t=0;setTime(t);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+ q('play').addEventListener('click',()=>playing?stop():play());q('stop').addEventListener('click',()=>{stop();setTime(0)});
+ async function exportGlb(){if(!model)throw new Error('Nincs betöltött modell.');stop();const data=await exporter.parseAsync(model,{binary:true,onlyVisible:true});const blob=new Blob([data],{type:'model/gltf-binary'});download(blob,sourceName+'-edited.glb')}
+ function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
+ q('export').addEventListener('click',()=>exportGlb().catch(e=>updateInfo('GLB export hiba: '+e.message)));
+ q('image').addEventListener('click',()=>{renderer.render(scene,camera);renderer.domElement.toBlob(b=>{if(b)download(b,sourceName+'-render.png')},'image/png')});
+ q('fullscreen').addEventListener('click',()=>{const shell=host.querySelector('.studio-shell');if(!document.fullscreenElement)shell.requestFullscreen?.();else document.exitFullscreen?.()});
+ async function renderVideo(){
+  if(!model)throw new Error('Nincs modell betöltve.');
+  if(!keys.length)throw new Error('A rendereléshez előbb készíts kulcsképkockákat.');
+  if(!window.MediaRecorder||!renderer.domElement.captureStream)throw new Error('A böngésző nem támogatja a helyi videórögzítést.');
+  stop();const [w,h]=q('resolution').value.split('x').map(Number),fps=Number(q('fps').value),seconds=Math.max(1,Math.min(30,Number(q('duration').value)||5));
+  const oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio(),oldAspect=camera.aspect,oldTime=currentTime;
+  renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  const stream=renderer.domElement.captureStream(fps);const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+  if(!mime){stream.getTracks().forEach(t=>t.stop());renderer.setSize(oldSize.x,oldSize.y,false);renderer.setPixelRatio(oldRatio);camera.aspect=oldAspect;camera.updateProjectionMatrix();throw new Error('Nem található támogatott WebM kódoló.')}
+  const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:w>=1920?12000000:7000000}),chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  const finished=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve();recorder.onerror=e=>reject(e.error||new Error('Renderelési hiba'))});
+  recorder.start(250);const start=performance.now();
+  await new Promise(resolve=>{const frame=now=>{const t=Math.min(seconds,(now-start)/1000);setTime(t);renderer.render(scene,camera);if(t>=seconds)resolve();else requestAnimationFrame(frame)};requestAnimationFrame(frame)});
+  recorder.stop();await finished;stream.getTracks().forEach(t=>t.stop());
+  renderer.setSize(oldSize.x,oldSize.y,false);renderer.setPixelRatio(oldRatio);camera.aspect=oldAspect;camera.updateProjectionMatrix();setTime(oldTime);
+  download(new Blob(chunks,{type:mime}),sourceName+'-animation.webm');updateInfo('Helyi videó render kész · '+w+'×'+h+' · '+fps+' FPS');
+ }
+ q('render').addEventListener('click',()=>renderVideo().catch(e=>updateInfo('Renderelési hiba: '+e.message)));
+ const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
+ resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewport);resize();
+ renderer.setAnimationLoop(()=>{orbit.update();renderer.render(scene,camera)});
+ updateTimeline();
+ return {loadFile,dispose(){stop();renderer.setAnimationLoop(null);resizeObserver.disconnect();renderer.dispose();orbit.dispose();transform.dispose();clearMeasures()}};
 }
