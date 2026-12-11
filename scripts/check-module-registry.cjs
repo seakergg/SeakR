@@ -81,7 +81,10 @@ if (fs.readFileSync(path.join(root, 'site/assets/module-transition.js'), 'utf8')
 if (fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8').includes('const modules = [')) {
   errors.push('A desktop menüben maradt egy külön, kézzel karbantartott moduljegyzék.');
 }
-if (modules.some(module => module.id === 'modules')) errors.push('A megszüntetett Modulközpont még szerepel a modulregiszterben.');\nconst retiredModuleCenter = fs.readFileSync(path.join(siteRoot, 'modules', 'index.html'), 'utf8');\nif (!retiredModuleCenter.includes('../dashboard/index.html')) errors.push('A régi Modulközpont útvonala nem irányít át a Dashboardra.');\nfor (const id of ['jarvis', 'model3d', 'scanner', 'programmer']) {
+if (modules.some(module => module.id === 'modules')) errors.push('A megszüntetett Modulközpont még szerepel a modulregiszterben.');
+const retiredModuleCenter = fs.readFileSync(path.join(siteRoot, 'modules', 'index.html'), 'utf8');
+if (!retiredModuleCenter.includes('../dashboard/index.html')) errors.push('A régi Modulközpont útvonala nem irányít át a Dashboardra.');
+for (const id of ['jarvis', 'model3d', 'scanner', 'programmer']) {
   const module = modules.find(item => item.id === id);
   if (!module) errors.push('Kötelező modul hiányzik: ' + id);
   else if (module.showInSwitcher !== true || module.showInDesktop === false) errors.push(id + ': nincs minden fő modulindítóban engedélyezve.');
