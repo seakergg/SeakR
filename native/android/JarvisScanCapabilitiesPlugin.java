@@ -15,7 +15,6 @@ import com.getcapacitor.annotation.PermissionCallback;
 import com.google.ar.core.ArCoreApk;
 import com.google.ar.core.Config;
 import com.google.ar.core.Session;
-import com.google.ar.core.ArCoreApk;
 
 @CapacitorPlugin(
     name = "JarvisScanCapabilities",
