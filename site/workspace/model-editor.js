@@ -91,7 +91,9 @@ export async function mountModelEditor(host){
   </aside>
   <section class="studio-timeline">
    <div class="timeline-head"><strong>ANIMÁCIÓ / IDŐVONAL</strong>
-    <button data-ed-add-key disabled>Kulcsképkocka +</button><button data-ed-save-animation disabled>Animáció mentése</button><button data-ed-load-animation>Animáció betöltése</button><input data-ed-animation-file type="file" accept=".json,application/json" hidden><button data-ed-play disabled>Lejátszás</button><button data-ed-stop disabled>Stop</button>
+    <button data-ed-add-key disabled>Kulcsképkocka +</button><button data-ed-save-animation disabled>Animáció mentése</button><button data-ed-load-animation>Animáció betöltése</button><input data-ed-animation-file type="file" accept=".json,application/json" hidden>
+    <label>Görbe <select data-ed-easing><option value="linear">Lineáris</option><option value="ease-in">Lassú indulás</option><option value="ease-out">Lassú megállás</option><option value="ease-in-out">Lassú indulás és megállás</option><option value="smooth">Sima (sima lépcső)</option></select></label>
+    <button data-ed-play disabled>Lejátszás</button><button data-ed-stop disabled>Stop</button>
     <label>Idő <input data-ed-time type="number" min="0" max="30" step=".1" value="0" style="width:72px"></label>
     <label>Hossz <input data-ed-timeline-duration type="number" min="1" max="30" value="5" style="width:65px"></label>
     <span class="spacer"></span><span class="status" data-ed-timeline-info>0 kulcsképkocka</span>
@@ -112,7 +114,7 @@ export async function mountModelEditor(host){
  const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
- let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
+ let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver,easeMode='linear';
  const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation','object-name','rename','metalness','roughness','opacity','emissive','emissive-color','texture','clear-texture'].forEach(n=>q(n).disabled=!on);
  const setMotionEnabled=on=>['make-curve','jump','bounce','fall','pick-curve','clear-curve'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
@@ -123,6 +125,7 @@ export async function mountModelEditor(host){
   if(time<=frames[0].time){applyFrame(obj,frames[0]);return}
   if(time>=frames.at(-1).time){applyFrame(obj,frames.at(-1));return}
   let right=frames.findIndex(k=>k.time>=time),a=frames[right-1],b=frames[right],t=(time-a.time)/(b.time-a.time);
+  if(easeMode==='ease-in')t=t*t;else if(easeMode==='ease-out')t=1-(1-t)*(1-t);else if(easeMode==='ease-in-out')t=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;else if(easeMode==='smooth')t=t*t*(3-2*t);
   obj.position.fromArray(a.position).lerp(new THREE.Vector3(...b.position),t);
   obj.scale.fromArray(a.scale).lerp(new THREE.Vector3(...b.scale),t);
   const qa=new THREE.Quaternion(...a.rotation),qb=new THREE.Quaternion(...b.rotation);obj.quaternion.copy(qa.slerp(qb,t));obj.updateMatrixWorld(true);
@@ -252,6 +255,7 @@ export async function mountModelEditor(host){
  q('save-animation').addEventListener('click',()=>{if(!selected||!keys.length){updateInfo('Nincs menthető animáció.');return}const payload={format:'seakr-animation',version:1,objectName:selected.name||'Object',duration,frames:keys};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),(sourceName||'model')+'-animation.json')});
  q('load-animation').addEventListener('click',()=>{if(!selected){updateInfo('Előbb jelölj ki egy objektumot.');return}q('animation-file').click()});
  q('animation-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file||!selected)return;try{const payload=JSON.parse(await file.text());if(payload.format!=='seakr-animation'||!Array.isArray(payload.frames))throw new Error('Ez nem SeakR animációs fájl.');const valid=payload.frames.filter(k=>Number.isFinite(k.time)&&Array.isArray(k.position)&&k.position.length===3&&k.position.every(v=>Number.isFinite(Number(v)))&&Array.isArray(k.rotation)&&k.rotation.length===4&&k.rotation.every(v=>Number.isFinite(Number(v)))&&Array.isArray(k.scale)&&k.scale.length===3&&k.scale.every(v=>Number.isFinite(Number(v)))).map(k=>({time:Math.max(0,Math.min(30,k.time)),position:k.position.map(Number),rotation:k.rotation.map(Number),scale:k.scale.map(Number)}));if(!valid.length)throw new Error('Nem található érvényes kulcsképkocka.');keys=valid.sort((a,b)=>a.time-b.time);selected.userData.seakrAnimationKeys=keys;duration=Math.max(1,Math.min(30,Number(payload.duration)||5));q('timeline-duration').value=duration;q('duration').value=duration;setTime(0);updateInfo('Animáció betöltve: '+keys.length+' kulcsképkocka.')}catch(err){updateInfo('Animáció betöltési hiba: '+err.message)}finally{e.target.value=''}});
+ q('easing').addEventListener('change',e=>{easeMode=e.target.value;setTime(currentTime)});
  q('time').addEventListener('change',e=>setTime(Number(e.target.value)||0));
  q('timeline-duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('duration').value=duration;keys=keys.filter(k=>k.time<=duration);setTime(currentTime);updateTimeline()});
  q('duration').addEventListener('change',e=>{duration=Math.max(1,Math.min(30,Number(e.target.value)||5));q('timeline-duration').value=duration;keys=keys.filter(k=>k.time<=duration);updateTimeline()});
