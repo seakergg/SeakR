@@ -40,7 +40,7 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const { data: apiKey, error: keyError } = await admin.schema("private").rpc("get_user_openai_key", {
+    const { data: apiKey, error: keyError } = await admin.rpc("seakr_get_user_openai_key", {
       p_user_id: auth.user.id,
     });
     if (keyError) {
