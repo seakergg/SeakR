@@ -66,7 +66,8 @@ const integrationChecks = [
   ['site/modules/index.html', "list('directory')", 'A modulkatalógus nem a közös regisztert használja.'],
   ['site/modules/index.html', "registry.search(search.value,'directory')", 'A modulkatalógus nem a közös keresőmotort használja.'],
   ['site/dashboard/index.html', "SeakRModules?.search(q,'dashboard')", 'A Dashboard nem a közös keresőmotort használja.'],
-  ['site/modules/index.html', 'SeakRModules?.href(m)', 'A modulkatalógus nem a root-aware modulútvonalat használja.'],
+  ['site/modules/index.html', 'registry.href(module)', 'A modulkatalógus nem a root-aware modulútvonalat használja.'],
+  ['site/modules/index.html', 'registry.iconHref(module)', 'A modulkatalógus nem a root-aware ikonútvonalat használja.'],
   ['site/model3d/index.html', 'module-transition.js', 'A 3D Studio nincs bekötve a közös navigációba.'],
   ['desktop/main.cjs', 'registrySandbox.window.SEAKR_MODULES', 'A desktop menü nem a közös modulregisztert használja.']
 ];
