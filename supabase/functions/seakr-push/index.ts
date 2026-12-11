@@ -3,8 +3,8 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "https://seakergg.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-seakr-hook-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
@@ -12,9 +12,10 @@ const json = (body: unknown, status = 200) =>
 const url = Deno.env.get("SUPABASE_URL")!;
 const secretKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); } catch { return {}; } })();
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secretKeys.default || "";
-const publicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "";
-const privateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "";
-const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:security@seakergg.github.io";
+const envPublicKey = Deno.env.get("VAPID_PUBLIC_KEY") || "";
+const envPrivateKey = Deno.env.get("VAPID_PRIVATE_KEY") || "";
+const envSubject = Deno.env.get("VAPID_SUBJECT") || "mailto:security@seakergg.github.io";
+let vapidConfigCache: { publicKey: string; privateKey: string; subject: string } | null = null;
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
 function bearer(req: Request) {
@@ -27,10 +28,20 @@ async function requireUser(req: Request) {
   const { data, error } = await admin.auth.getUser(token);
   return error ? null : data.user;
 }
-function readyForSending() { return Boolean(publicKey && privateKey && serviceKey); }
-function configureWebPush() {
-  if (!readyForSending()) throw new Error("A VAPID kulcsok nincsenek beállítva a Supabase Edge Function Secrets részén.");
-  webpush.setVapidDetails(subject, publicKey, privateKey);
+async function getVapidConfig() {
+  if (envPublicKey && envPrivateKey) return { publicKey: envPublicKey, privateKey: envPrivateKey, subject: envSubject };
+  if (vapidConfigCache) return vapidConfigCache;
+  const { data, error } = await admin.rpc("seakr_get_vapid_config");
+  if (error) throw new Error("A VAPID-kulcsok Vault-lekérése nem sikerült.");
+  const value = data as { publicKey?: string; privateKey?: string; subject?: string } | null;
+  if (!value?.publicKey || !value?.privateKey) throw new Error("A VAPID-kulcsok nincsenek beállítva.");
+  vapidConfigCache = { publicKey: value.publicKey, privateKey: value.privateKey, subject: value.subject || envSubject };
+  return vapidConfigCache;
+}
+async function configureWebPush() {
+  const config = await getVapidConfig();
+  webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
+  return config;
 }
 function safeUrl(value: unknown) {
   const fallback = "https://seakergg.github.io/SeakR/social/";
@@ -58,7 +69,7 @@ function notificationText(record: Record<string, unknown>, actorLabel = "Valaki"
   return map[kind] ? actorLabel + " " + map[kind] : "Új SeakR értesítés érkezett.";
 }
 async function sendToUser(userId: string, payload: Record<string, unknown>) {
-  configureWebPush();
+  await configureWebPush();
   const { data, error } = await admin.from("seakr_push_subscriptions")
     .select("id,endpoint,p256dh,auth").eq("user_id", userId);
   if (error) throw error;
@@ -92,7 +103,9 @@ Deno.serve(async (req: Request) => {
     const token = bearer(req);
 
     if (body?.type === "INSERT" && body?.schema === "public" && body?.table === "seakr_notifications") {
-      if (!serviceKey || token !== serviceKey) return json({ error: "Unauthorized webhook" }, 401);
+      const { data: expectedSecret, error: secretError } = await admin.rpc("seakr_get_push_webhook_secret");
+      const suppliedSecret = req.headers.get("x-seakr-hook-secret") || "";
+      if (secretError || !expectedSecret || suppliedSecret !== expectedSecret) return json({ error: "Unauthorized webhook" }, 401);
       const record = body.record || {};
       if (typeof record.recipient_id !== "string") return json({ ok: true, skipped: true });
       let actorLabel = "Valaki";
@@ -115,7 +128,8 @@ Deno.serve(async (req: Request) => {
     const action = body?.action;
 
     if (action === "config") {
-      return json({ configured: readyForSending(), publicKey: readyForSending() ? publicKey : null });
+      const config = await getVapidConfig();
+      return json({ configured: Boolean(config?.publicKey && config?.privateKey && serviceKey), publicKey: config.publicKey });
     }
     if (action === "subscribe") {
       const sub = body?.subscription;
