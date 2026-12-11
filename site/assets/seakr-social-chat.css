@@ -53,8 +53,6 @@ body.seakr-social .hero{margin-bottom:20px}
 body.seakr-social .grid{grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
 body.seakr-social .grid>main{min-width:0}
 body.seakr-social .grid>aside{position:sticky;top:16px}
-body.seakr-social .community-welcome{padding:18px 20px;background:radial-gradient(ellipse at 100% 0%,#174b7a44,transparent 55%),linear-gradient(145deg,#102640,#091526)}
-body.seakr-social .welcome-steps>div{border-radius:13px;background:#0b1b2e;border-color:#294966}
 body.seakr-social .compose{gap:12px}
 body.seakr-social #postText{min-height:112px}
 body.seakr-social .feed{gap:13px}
