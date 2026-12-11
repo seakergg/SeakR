@@ -44,6 +44,44 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     </div>
     <p>Adatvédelem: a kamera képe a készüléken marad, amíg külön nem kéred a ZIP feltöltését a kiválasztott közös Workspace-be. A helyadatokat nem rögzítjük.</p>
   `;
+
+  if (window.seakrDesktop?.reconstructScan) {
+    const local = document.createElement('section');
+    local.className = 'tool';
+    local.id = 'jarvisLocalReconstruction';
+    local.innerHTML = '<h3>🖥️ Helyi 3D modellkészítés</h3><p>Ingyenes, a saját számítógépeden futó rekonstrukció. Válassz egy korábban letöltött Jarvis ZIP-et. A feldolgozáshoz helyben telepített COLMAP és Blender szükséges; semmi nem kerül külső feldolgozó szerverre.</p><div class="scan-row"><button type="button" id="jarvisLocalReconstruct">3D modell készítése ZIP-ből</button></div><div class="scan-status" id="jarvisLocalStatus">A helyi feldolgozó készen áll a programok ellenőrzésére.</div><div class="scan-progress"><span id="jarvisLocalProgress"></span></div>';
+    root.insertBefore(local, root.firstChild);
+    const localButton = local.querySelector('#jarvisLocalReconstruct');
+    const localStatus = local.querySelector('#jarvisLocalStatus');
+    const localProgress = local.querySelector('#jarvisLocalProgress');
+    let removeProgress = null;
+    localButton.addEventListener('click', async () => {
+      localButton.disabled = true;
+      localProgress.style.width = '0%';
+      localStatus.textContent = 'Válaszd ki a szkennelési ZIP-et és a mentési mappát…';
+      removeProgress?.();
+      removeProgress = window.seakrDesktop.onScanProgress?.(event => {
+        localProgress.style.width = Math.max(0, Math.min(100, event.percent || 0)) + '%';
+        localStatus.textContent = (event.percent || 0) + '% · ' + (event.message || 'Feldolgozás…');
+      });
+      try {
+        const result = await window.seakrDesktop.reconstructScan();
+        if (result?.canceled) {
+          localStatus.textContent = 'A művelet megszakítva.';
+        } else {
+          localProgress.style.width = '100%';
+          localStatus.textContent = 'Kész: ' + result.modelPath + '\nA GLB helyben mentve. A modell színei a COLMAP kimenetétől függenek; UV-textúra nem garantált.';
+        }
+      } catch (error) {
+        localStatus.textContent = 'A helyi feldolgozás nem sikerült: ' + (error?.message || error);
+      } finally {
+        removeProgress?.();
+        removeProgress = null;
+        localButton.disabled = false;
+      }
+    });
+  }
+
   const workshop = root.querySelector('.tool');
   root.insertBefore(section, workshop || root.firstChild);
 
@@ -193,7 +231,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       reconstruction: 'not_performed',
       deviceCapabilities: scanCapabilities,
       selectedPipeline: scanCapabilities.selectedPipeline,
-      notes: 'Image dataset only. This capture flow does not itself reconstruct a textured 3D mesh.'
+      notes: 'Image dataset only. Reconstruction runs locally on a desktop with COLMAP and Blender; no cloud worker is used.'
     }, null, 2));
     return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 4 } });
   }
