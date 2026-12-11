@@ -61,6 +61,7 @@ jobs:
           node --check desktop/main.cjs
           node scripts/check-inline-js.mjs
           node --check site/jarvis/scanner.js
+          node --check site/scanner/model-library.js
           node --check site/workspace/scans.js
           node --input-type=module --check < site/workspace/model-editor.js
       - name: Install dependencies
