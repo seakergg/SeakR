@@ -833,7 +833,36 @@ $('gitCommit').addEventListener('click',()=>{const message=$('gitCommitMessage')
 $('gitCreateBranch').addEventListener('click',()=>{const branchName=$('gitBranchName').value.trim();runWorkspaceGit('createBranch',{branchName})});
 $('gitSwitchBranch').addEventListener('click',()=>{const branchName=$('gitBranchName').value.trim();runWorkspaceGit('switchBranch',{branchName})});
 $('gitBranchName').addEventListener('keydown',e=>{if(e.key==='Enter')$('gitCreateBranch').click()});
-$('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('gitCommit').click()});$('runTerminalCommand').addEventListener('click',async()=>{const command=$('terminalCommand').value.trim();if(!command||!activeCodeProject)return;const btn=$('runTerminalCommand');btn.disabled=true;$('terminalOutput').textContent='Parancs fut…';try{await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('terminalOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(nincs kimenet)'}catch(error){$('terminalOutput').textContent=error.message}finally{btn.disabled=false}});$('terminalCommand').addEventListener('keydown',e=>{if(e.key==='Enter')$('runTerminalCommand').click()});$('installProjectDependencies').addEventListener('click',installWorkspaceDependencies);initCodeEditor();initDesktopRuntimePanel();start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
+$('gitCommitMessage').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))$('gitCommit').click()});$('runTerminalCommand').addEventListener('click',async()=>{const command=$('terminalCommand').value.trim();if(!command||!activeCodeProject)return;const btn=$('runTerminalCommand');btn.disabled=true;$('terminalOutput').textContent='Parancs fut…';try{await syncDesktopProjectFiles();const result=await window.seakrDesktop.runTerminalCommand({projectId:activeCodeProject,command});$('terminalOutput').textContent=[result.stdout,result.stderr].filter(Boolean).join('\n')||'(nincs kimenet)'}catch(error){$('terminalOutput').textContent=error.message}finally{btn.disabled=false}});$('terminalCommand').addEventListener('keydown',e=>{if(e.key==='Enter')$('runTerminalCommand').click()});$('installProjectDependencies').addEventListener('click',installWorkspaceDependencies);window.SeakRWorkspaceBridge=Object.freeze({
+ getCodeSnapshot(){
+  const project=codeProjects.find(x=>x.id===activeCodeProject);if(!project)return null;
+  return {version:1,type:'programmer',project:{name:project.name,description:project.description||'',language:project.language||'javascript'},files:codeFiles.map(file=>({path:file.path,content:file.id===activeCodeFile?getCodeValue():String(file.content||'')}))};
+ },
+ getWorkspaceSnapshot(){
+  return {version:1,type:'workspace',items:items.map(item=>({kind:item.kind,title:item.title,content:item.content,is_completed:!!item.is_completed,due_at:item.due_at||null}))};
+ },
+ async restoreCodeSnapshot(snapshot){
+  if(!user||!db)throw new Error('Jelentkezz be a Workspace használatához.');
+  const project=snapshot?.project,files=Array.isArray(snapshot?.files)?snapshot.files:[];
+  if(!project||!files.length||files.length>300)throw new Error('A GitHub projektmentés üres vagy túl sok fájlt tartalmaz.');
+  const cleanFiles=files.map(file=>({path:String(file.path||'').replace(/^\/+|\.\./g,''),content:String(file.content??'')})).filter(file=>file.path&&file.path.length<=180);
+  const total=cleanFiles.reduce((sum,file)=>sum+file.content.length,0);if(!cleanFiles.length||total>12000000)throw new Error('A visszaállítandó projekt mérete meghaladja a 12 MB-os korlátot.');
+  const {data:created,error:createError}=await db.from('seakr_workspace_projects').insert({owner_id:user.id,name:(String(project.name||'GitHub projekt').slice(0,100)+' · GitHub import').slice(0,120),description:String(project.description||'GitHub repositoryból visszaállított projekt').slice(0,1000),language:String(project.language||'javascript').slice(0,40)}).select('id').single();
+  if(createError)throw new Error('A projekt nem hozható létre: '+createError.message);
+  const rows=cleanFiles.map(file=>({...file,project_id:created.id,owner_id:user.id}));
+  const {error:fileError}=await db.from('seakr_workspace_project_files').insert(rows);
+  if(fileError){await db.from('seakr_workspace_project_files').delete().eq('project_id',created.id).eq('owner_id',user.id);await db.from('seakr_workspace_projects').delete().eq('id',created.id).eq('owner_id',user.id);throw new Error('A projektfájlok visszaállítása nem sikerült: '+fileError.message);}
+  activeCodeProject=created.id;activeCodeFile=null;openCodeTabs=[];await loadCodeProjects();await loadCodeFiles();return {projectId:created.id,files:cleanFiles.length};
+ },
+ async restoreWorkspaceSnapshot(snapshot){
+  if(!user||!db)throw new Error('Jelentkezz be a Workspace használatához.');
+  const source=Array.isArray(snapshot?.items)?snapshot.items:[];if(!source.length||source.length>500)throw new Error('A Workspace-mentés üres vagy túl sok elemet tartalmaz.');
+  const rows=source.map(item=>({owner_id:user.id,kind:['note','document','task'].includes(item.kind)?item.kind:'document',title:String(item.title||'Visszaállított elem').slice(0,180),content:String(item.content||'').slice(0,30000),is_completed:!!item.is_completed,due_at:item.due_at||null}));
+  for(let i=0;i<rows.length;i+=50){const {error}=await db.from('seakr_workspace_items').insert(rows.slice(i,i+50));if(error)throw new Error('A Workspace-elemek visszaállítása nem sikerült: '+error.message);}
+  await syncAuth();return {items:rows.length};
+ }
+});
+initCodeEditor();initDesktopRuntimePanel();start();if(db)db.auth.onAuthStateChange((_event,session)=>{const next=session?.user||null;if(next?.id!==user?.id){user=next;syncAuth()}});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('../sw.js').catch(()=>{}));
 </script>
 <script src="../assets/module-transition.js"></script>
