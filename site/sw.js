@@ -14,7 +14,7 @@ const ASSETS=[
  './recipes/','./recipes/index.html','./gaming/','./gaming/index.html',
  './ai/','./ai/index.html','./jarvis/','./jarvis/index.html','./jarvis/scanner.js',
  './pulse/','./pulse/index.html','./mods/','./mods/index.html','./mods/runtime.js','./mods/examples/hello-mod.json','./mods/examples/hello.js',
- './assets/icons.svg','./assets/seakr-home.svg','./assets/seakr-hub.css','./assets/module-transition.js','./assets/seakr-fx.css','./assets/seakr-fx.js','./assets/seakr-ambient.js','./assets/desktop-parity.css','./assets/seakr-design-system.css','./assets/seakr-social-chat.css','./assets/theme-engine.js',
+ './assets/icons.svg','./assets/seakr-home.svg','./assets/seakr-app-icon.png','./assets/seakr-hub.css','./assets/module-transition.js','./assets/seakr-fx.css','./assets/seakr-fx.js','./assets/seakr-ambient.js','./assets/desktop-parity.css','./assets/seakr-design-system.css','./assets/seakr-social-chat.css','./assets/theme-engine.js',
  './seakk/icon-192.png','./seakk/icon-512.png'
 ];
 self.addEventListener('install',e=>e.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(ASSETS.map(async asset=>{try{const response=await fetch(asset,{cache:'reload'});if(response.ok&&response.type!=='opaque')await cache.put(asset,response)}catch{}}));await self.skipWaiting()})()));
