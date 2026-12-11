@@ -23,6 +23,8 @@ export async function mountModelEditor(host){
  .seakr-studio .field input{width:100%}.seakr-studio .side-actions{display:flex;flex-wrap:wrap;gap:5px}
  .seakr-studio .studio-timeline{grid-column:1/-1;background:#081626;border-top:1px solid var(--line);padding:8px 10px;overflow:auto}
  .seakr-studio .timeline-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+ .seakr-studio .timeline-ruler{display:flex;justify-content:space-between;align-items:flex-end;min-width:420px;height:20px;padding:0 2px;color:#8daec8;font-size:9px;font-variant-numeric:tabular-nums;user-select:none}
+ .seakr-studio .timeline-ruler span{position:relative;white-space:nowrap}
  .seakr-studio .timeline-track{height:72px;min-width:420px;position:relative;background:repeating-linear-gradient(90deg,#10253a 0,#10253a 1px,transparent 1px,transparent 10%);border:1px solid #244765;border-radius:7px}
  .seakr-studio .animation-tracks{display:flex;gap:5px;align-items:center;overflow-x:auto;padding:0 0 7px;min-height:30px}
  .seakr-studio .animation-tracks button{font-size:10px;padding:4px 8px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
@@ -108,6 +110,7 @@ export async function mountModelEditor(host){
     <span class="spacer"></span><span class="status" data-ed-timeline-info>0 kulcsképkocka</span>
    </div>
    <div class="animation-tracks" data-ed-tracks aria-label="Animációs sávok"><span class="status">Még nincs animációs sáv.</span></div>
+   <div class="timeline-ruler" data-ed-ruler aria-label="Idővonal időskálája"></div>
    <div class="timeline-track" data-ed-track><span class="track-label">Kijelölt objektum · transzformáció</span><div class="playhead" data-ed-playhead></div></div>
    <div class="timeline-head" style="padding-top:7px"><strong>KULCSKÉPKOCKA SZERKESZTÉSE</strong>
     <label>Idő (mp) <input data-ed-key-time type="number" min="0" max="30" step=".01" value="0" disabled style="width:82px"></label>
@@ -160,6 +163,7 @@ export async function mountModelEditor(host){
  let trackListSignature='';
  function updateTimeline(){
   if(selectedKeyIndex<0||selectedKeyIndex>=keys.length)selectedKeyIndex=-1;
+  const ruler=q('ruler');ruler.replaceChildren();const step=duration<=6?.5:duration<=15?1:2;for(let t=0;t<=duration+.0001;t+=step){const tick=document.createElement('span');tick.textContent=(Math.round(t*100)/100)+'s';ruler.append(tick)}
   const track=q('track');track.querySelectorAll('.key-dot').forEach(n=>n.remove());
   keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka · '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);dot.setAttribute('aria-pressed',String(index===selectedKeyIndex));track.append(dot)});
   const hasKey=!!keys[selectedKeyIndex];q('key-time').disabled=!hasKey;q('key-go').disabled=!hasKey;q('key-update').disabled=!hasKey;q('key-duplicate').disabled=!hasKey;q('key-delete').disabled=!hasKey;
