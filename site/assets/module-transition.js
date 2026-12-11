@@ -296,7 +296,10 @@ body{padding-top:0!important}
 @media(max-width:380px){#seakr-compass .sc-orbit{width:94vw}#seakr-compass .sc-item{width:64px;min-height:66px}#seakr-compass .sc-icon{width:40px;height:40px}#seakr-compass .sc-icon svg{width:30px;height:30px}}
 @media(prefers-reduced-motion:reduce){#seakr-compass,#seakr-compass .sc-item{transition:none!important;animation:none!important}#seakr-compass.open .sc-item{opacity:1;transform:scale(1);translate:-50% -50%}}
 `;
-document.head.append(compassStyle);\nconst mobileSwitcherStyle=document.createElement('style');\nmobileSwitcherStyle.textContent='@media (pointer:coarse) and (max-width:760px){#seakr-current-module{display:none!important}}';\ndocument.head.append(mobileSwitcherStyle);
+document.head.append(compassStyle);
+const mobileSwitcherStyle=document.createElement('style');
+mobileSwitcherStyle.textContent='@media (pointer:coarse) and (max-width:760px){#seakr-current-module{display:none!important}}';
+document.head.append(mobileSwitcherStyle);
 function positionWheel(){
  const radius=Math.max(108,Math.min(window.innerWidth*.39,window.innerHeight*.39,330));
  const items=[...compass.querySelectorAll('.sc-item')];
