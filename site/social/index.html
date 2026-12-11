@@ -166,7 +166,7 @@ async function openProfile(id,options={}){
  document.body.classList.add('profile-focus');
  $('profilePanel').classList.remove('hidden');$('profileContent').innerHTML='<div class="empty">Profil betöltése…</div>';
  const result=await db.from('seakr_profiles').select('id,username,display_name,bio,location,website,avatar_url,profile_color,created_at').eq('id',id).maybeSingle();
- const p=result.data;if(result.error||!p){$('profileContent').innerHTML='<div class="empty">A profil nem érhető el.</div>';return}profiles.set(p.id,p);$('profilePanel').style.setProperty('--profile-accent',/^#[0-9a-f]{6}$/i.test(p.profile_color||'')?p.profile_color:'#72e5ff');
+ const p=result.data;if(result.error||!p){$('profileContent').innerHTML='<div class="empty">A profil nem érhető el.</div>';return}profiles.set(p.id,p);const profileAccent=/^#[0-9a-f]{6}$/i.test(p.profile_color||'')?p.profile_color:'#72e5ff';document.body.style.setProperty('--profile-accent',profileAccent);$('profilePanel').style.setProperty('--profile-accent',profileAccent);
  const results=await Promise.all([
   db.from('seakr_follows').select('follower_id').eq('followed_id',id).order('created_at',{ascending:false}).limit(100),
   db.from('seakr_follows').select('followed_id').eq('follower_id',id).order('created_at',{ascending:false}).limit(100),
@@ -237,8 +237,8 @@ $('followingTab').onclick=()=>{mode='following';$('followingTab').className='act
 $('peopleSearch').oninput=()=>renderPeople();
 $('people').addEventListener('click',e=>{const b=e.target.closest('[data-follow]'),p=e.target.closest('[data-profile]');if(b)toggleFollow(b.dataset.follow);else if(p)openProfile(p.dataset.profile)});
 $('profileContent').addEventListener('click',e=>{const f=e.target.closest('[data-profile-follow]'),p=e.target.closest('[data-profile]');if(f)toggleProfileFollow(f.dataset.profileFollow);else if(p)openProfile(p.dataset.profile)});
-$('closeProfile').onclick=()=>{const clean=new URL(location.href);clean.searchParams.delete('profile');clean.searchParams.delete('view');history.replaceState(null,'',clean);$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus')};
-window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('profile');if(id)openProfile(id,{noHistory:true});else{$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus')}});
+$('closeProfile').onclick=()=>{const clean=new URL(location.href);clean.searchParams.delete('profile');clean.searchParams.delete('view');history.replaceState(null,'',clean);$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus');document.body.style.removeProperty('--profile-accent')};
+window.addEventListener('popstate',()=>{const id=new URLSearchParams(location.search).get('profile');if(id)openProfile(id,{noHistory:true});else{$('profilePanel').classList.add('hidden');document.body.classList.remove('profile-focus');document.body.style.removeProperty('--profile-accent')}});
 $('feed').addEventListener('click',e=>{const p=e.target.closest('[data-profile]');if(p)openProfile(p.dataset.profile)});
 $('feed').addEventListener('click',e=>{const r=e.target.closest('[data-react]'),d=e.target.closest('[data-delete-post]'),c=e.target.closest('[data-delete-comment]');if(r)toggleReaction(r.dataset.react);if(d)deletePost(d.dataset.deletePost);if(c)deleteComment(c.dataset.deleteComment)});
 $('feed').addEventListener('submit',e=>{const f=e.target.closest('[data-comment]');if(!f)return;e.preventDefault();addComment(f.dataset.comment,f.querySelector('input'))});
