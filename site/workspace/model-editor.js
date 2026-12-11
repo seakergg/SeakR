@@ -49,7 +49,9 @@ export async function mountModelEditor(host){
     <button data-ed-clip aria-pressed="false">Vágósík</button><button data-ed-measure aria-pressed="false">Mérés</button>
    </div><label class="field">Anyagszín<input type="color" data-ed-color value="#79dfff" disabled></label><button data-ed-apply-color disabled>Szín alkalmazása</button><label class="field">Objektumnév<input data-ed-object-name type="text" placeholder="Objektum neve" disabled></label><button data-ed-rename disabled>Átnevezés</button><h3 style="margin-top:12px">OBJEKTUMHIERARCHIA</h3><div class="status" data-ed-hierarchy>A modell betöltése után itt jelennek meg az objektumok.</div></section>
    <section class="side-section"><h3>MOZGÁSGENERÁTOR / FIZIKA</h3>
-    <div class="status">A három pont a kijelölt objektum helyzetéhez képest értendő (kezdőpont · irányító pont · végpont). Egyszerű gravitációs mozgás.</div>
+    <div class="status">Jelöld ki a kezdőpontot, az ív magasságát adó irányító pontot és a végpontot közvetlenül a 3D nézetben. A számmezők kézi finomhangolásra is használhatók.</div>
+    <div class="side-actions"><button data-ed-pick-curve disabled>3 pont kijelölése a nézetben</button><button data-ed-clear-curve disabled>Pontok törlése</button></div>
+    <div class="status" data-ed-curve-status>0 / 3 pont kijelölve</div>
     <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:7px 0">
      <label style="font-size:10px;color:#a8c4dd">Kezdés X<input data-ed-curve-sx type="number" step=".1" value="0"></label>
      <label style="font-size:10px;color:#a8c4dd">Y<input data-ed-curve-sy type="number" step=".1" value="0"></label>
@@ -102,9 +104,9 @@ export async function mountModelEditor(host){
  const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
- let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
+ let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver;
  const setSelection=on=>['duplicate','hide','delete','color','apply-color','add-key','save-animation','object-name','rename'].forEach(n=>q(n).disabled=!on);
- const setMotionEnabled=on=>['make-curve','jump','bounce','fall'].forEach(n=>q(n).disabled=!on);
+ const setMotionEnabled=on=>['make-curve','jump','bounce','fall','pick-curve','clear-curve'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
  function applyFrame(obj,frame){obj.position.fromArray(frame.position);obj.quaternion.fromArray(frame.rotation);obj.scale.fromArray(frame.scale);obj.updateMatrixWorld(true)}
  function interpolate(obj,time,sourceFrames=obj.userData.seakrAnimationKeys||[]){
@@ -125,7 +127,7 @@ export async function mountModelEditor(host){
  function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(frames?.length)interpolate(o,currentTime,frames)});if(selected)keys=selected.userData.seakrAnimationKeys||[];updateTimeline();updateInfo()}
  q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;keys.splice(index,1);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.');});
  function rebuildHierarchy(){const root=q('hierarchy');root.innerHTML='';if(!model){root.textContent='Nincs betöltött modell.';return}const items=[];model.traverse(o=>{if(o!==model&&(o.isMesh||o.isGroup||o.isBone))items.push(o)});if(!items.length){root.textContent='Nincs külön választható objektum.';return}items.forEach(o=>{const b=document.createElement('button');b.type='button';b.textContent=(o.isMesh?'◈ ':o.isBone?'♢ ':'▸ ')+(o.name||o.type);b.title=o.name||o.type;b.style.cssText='display:block;width:100%;text-align:left;margin:3px 0;padding:5px 7px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.dataset.objectUuid=o.uuid;b.setAttribute('aria-pressed',String(o===selected));root.append(b)})}
- function selectObject(object){if(!object)return;selected=object;setMotionEnabled(true);keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;q('object-name').value=selected.name||'';rebuildHierarchy();updateTimeline();updateInfo()}
+ function selectObject(object){if(!object)return;selected=object;curvePicking=false;curvePoints=[];clearCurveVisuals();q('pick-curve').textContent='3 pont kijelölése a nézetben';q('curve-status').textContent='0 / 3 pont kijelölve';setMotionEnabled(true);keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;q('object-name').value=selected.name||'';rebuildHierarchy();updateTimeline();updateInfo()}
  q('rename').addEventListener('click',()=>{if(!selected)return;selected.name=q('object-name').value.trim()||selected.name;rebuildHierarchy();updateInfo('Objektum átnevezve.')});
  q('hierarchy').addEventListener('click',e=>{const b=e.target.closest('[data-object-uuid]');if(!b||!model)return;let found=null;model.traverse(o=>{if(o.uuid===b.dataset.objectUuid)found=o});if(found)selectObject(found)});
  function updateInfo(extra=''){
@@ -137,7 +139,9 @@ export async function mountModelEditor(host){
  function clearMeasures(){for(const p of measurePoints){scene.remove(p);p.geometry.dispose();p.material.dispose()}measurePoints=[]}
  function loadScene(object,name){if(model)scene.remove(model);transform.detach();clearMeasures();model=object;selected=null;keys=[];setMotionEnabled(false);sourceName=name||'seakr-model';model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(model);setSelection(false);rebuildHierarchy();['reset','export','render','image','wire','clip','measure','play','stop'].forEach(n=>q(n).disabled=false);['translate','rotate','scale'].forEach(n=>host.querySelector('[data-ed-mode="'+n+'"]').disabled=false);q('add-key').disabled=true;fit();updateTimeline()}
  async function loadFile(file){if(!file)return;const url=URL.createObjectURL(file);try{const gltf=await loader.loadAsync(url);loadScene(gltf.scene,file.name.replace(/\.(glb|gltf)$/i,''))}finally{URL.revokeObjectURL(url)}}
- function pointerDown(e){if(!model||transform.dragging)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(model,true);if(measure&&hits[0]){const m=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));m.position.copy(hits[0].point);scene.add(m);measurePoints.push(m);if(measurePoints.length===2){updateInfo('Távolság: '+measurePoints[0].position.distanceTo(measurePoints[1].position).toFixed(4));measure=false;q('measure').setAttribute('aria-pressed','false')}return}if(hits[0]){selectObject(hits[0].object)}else{selected=null;keys=[];transform.detach();setSelection(false);setMotionEnabled(false);q('add-key').disabled=true;q('save-animation').disabled=true;q('object-name').value='';rebuildHierarchy();updateTimeline();updateInfo()}}
+ function clearCurveVisuals(){for(const v of curveVisuals){scene.remove(v);v.geometry?.dispose();if(Array.isArray(v.material))v.material.forEach(m=>m.dispose());else v.material?.dispose()}curveVisuals=[]}
+ function updateCurveVisuals(){clearCurveVisuals();curvePoints.forEach((p,i)=>{const marker=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),new THREE.MeshBasicMaterial({color:[0x66e0ff,0xffd166,0x8cff9b][i]}));marker.position.copy(p);scene.add(marker);curveVisuals.push(marker)});if(curvePoints.length===3){const curve=new THREE.QuadraticBezierCurve3(...curvePoints);const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(80)),new THREE.LineBasicMaterial({color:0x79e8ff}));scene.add(line);curveVisuals.push(line)}q('curve-status').textContent=curvePoints.length+' / 3 pont kijelölve'+(curvePoints.length===3?' · ív készen áll':'')}
+ function pointerDown(e){if(!model||transform.dragging)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(model,true);if(curvePicking){let point=hits[0]?.point?.clone();if(!point){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-selected.position.y);point=new THREE.Vector3();if(!raycaster.ray.intersectPlane(plane,point))return}curvePoints.push(point);updateCurveVisuals();if(curvePoints.length===3){curvePicking=false;q('pick-curve').textContent='Pontok újrakijelölése';makeCurve()}return}if(measure&&hits[0]){const m=new THREE.Mesh(new THREE.SphereGeometry(.02,12,8),new THREE.MeshBasicMaterial({color:0x79e8ff}));m.position.copy(hits[0].point);scene.add(m);measurePoints.push(m);if(measurePoints.length===2){updateInfo('Távolság: '+measurePoints[0].position.distanceTo(measurePoints[1].position).toFixed(4));measure=false;q('measure').setAttribute('aria-pressed','false')}return}if(hits[0]){selectObject(hits[0].object)}else{selected=null;keys=[];transform.detach();setSelection(false);setMotionEnabled(false);q('add-key').disabled=true;q('save-animation').disabled=true;q('object-name').value='';rebuildHierarchy();updateTimeline();updateInfo()}}
  renderer.domElement.addEventListener('pointerdown',pointerDown);
  host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(selected)transform.setMode(b.dataset.edMode)}));
  q('file').addEventListener('change',e=>loadFile(e.target.files?.[0]).catch(err=>updateInfo('Betöltési hiba: '+err.message)));
@@ -147,7 +151,7 @@ export async function mountModelEditor(host){
  q('measure').addEventListener('click',()=>{measure=!measure;clearMeasures();q('measure').setAttribute('aria-pressed',String(measure))});
  q('duplicate').addEventListener('click',()=>{if(!selected?.parent)return;const c=selected.clone(true);c.position.x+=.1;selected.parent.add(c);selectObject(c)});
  q('hide').addEventListener('click',()=>{if(selected){selected.visible=!selected.visible;q('hide').textContent=selected.visible?'Elrejtés':'Megjelenítés'}});
- q('delete').addEventListener('click',()=>{if(selected?.parent){selected.parent.remove(selected);selected=null;keys=[];transform.detach();setSelection(false);q('add-key').disabled=true;q('save-animation').disabled=true;rebuildHierarchy();updateTimeline();updateInfo()}});
+ q('delete').addEventListener('click',()=>{if(selected?.parent){selected.parent.remove(selected);selected=null;keys=[];curvePicking=false;curvePoints=[];clearCurveVisuals();transform.detach();setSelection(false);setMotionEnabled(false);q('add-key').disabled=true;q('save-animation').disabled=true;rebuildHierarchy();updateTimeline();updateInfo()}});
  q('apply-color').addEventListener('click',()=>{if(!selected?.isMesh)return;const mats=(Array.isArray(selected.material)?selected.material:[selected.material]).map(m=>{const c=m.clone();c.color?.set(q('color').value);return c});selected.material=Array.isArray(selected.material)?mats:mats[0]});
  q('exposure').addEventListener('input',e=>renderer.toneMappingExposure=Number(e.target.value));
  q('light').addEventListener('input',e=>keyLight.intensity=Number(e.target.value));
@@ -162,12 +166,14 @@ export async function mountModelEditor(host){
  function makeCurve(){
   if(!selected)return;
   const val=n=>Number(q('curve-'+n).value)||0;
-  const start=new THREE.Vector3(val('sx'),val('sy'),val('sz'));
-  const control=new THREE.Vector3(val('cx'),val('cy'),val('cz'));
-  const end=new THREE.Vector3(val('ex'),val('ey'),val('ez'));
   const base=selected.position.clone(),rot=selected.quaternion.toArray(),scale=selected.scale.toArray(),frames=[];
-  const total=duration;
-  for(let i=0;i<=60;i++){const t=i/60,u=1-t;const p=start.clone().multiplyScalar(u*u).addScaledVector(control,2*u*t).addScaledVector(end,t*t).add(base);frames.push({time:t*total,position:p.toArray(),rotation:rot,scale})}
+  const points=curvePoints.length===3?curvePoints.map(p=>p.clone()):[
+   base.clone().add(new THREE.Vector3(val('sx'),val('sy'),val('sz'))),
+   base.clone().add(new THREE.Vector3(val('cx'),val('cy'),val('cz'))),
+   base.clone().add(new THREE.Vector3(val('ex'),val('ey'),val('ez')))
+  ];
+  const curve=new THREE.QuadraticBezierCurve3(...points),total=duration;
+  for(let i=0;i<=90;i++){const t=i/90,p=curve.getPoint(t);frames.push({time:t*total,position:p.toArray(),rotation:rot,scale})}
   writeGeneratedFrames(frames,'Hárompontos Bézier-ív elkészült');
  }
  function makePhysics(kind){
@@ -185,6 +191,8 @@ export async function mountModelEditor(host){
   }
   writeGeneratedFrames(frames,kind==='jump'?'Gravitációs ugrás':kind==='bounce'?'Rugalmas pattogás':'Szabad esés');
  }
+ q('pick-curve').addEventListener('click',()=>{if(!selected)return;curvePoints=[];curvePicking=true;q('pick-curve').textContent='Kattints 3 pontra…';updateCurveVisuals()});
+ q('clear-curve').addEventListener('click',()=>{curvePicking=false;curvePoints=[];clearCurveVisuals();q('pick-curve').textContent='3 pont kijelölése a nézetben';q('curve-status').textContent='0 / 3 pont kijelölve'});
  q('make-curve').addEventListener('click',makeCurve);
  q('jump').addEventListener('click',()=>makePhysics('jump'));
  q('bounce').addEventListener('click',()=>makePhysics('bounce'));
@@ -206,8 +214,17 @@ export async function mountModelEditor(host){
    if(p.y<.08){p.y=.08;p.vy=Math.abs(p.vy)*.38;p.vx*=.985;p.vz*=.985}
    if(Math.abs(p.x)>limit){p.x=Math.sign(p.x)*limit;p.vx*=-.45}
    if(Math.abs(p.z)>limit){p.z=Math.sign(p.z)*limit;p.vz*=-.45}
-   // Enyhe lokális részecske-kölcsönhatás: közeli szemcsék sebessége közelít egymáshoz.
-   for(let j=i+1;j<Math.min(i+7,fluidParticles.length);j++){const o=fluidParticles[j],dx=o.x-p.x,dy=o.y-p.y,dz=o.z-p.z,d2=dx*dx+dy*dy+dz*dz;if(d2>.0001&&d2<.018){const d=Math.sqrt(d2),push=(.135-d)*.5/d;p.x-=dx*push;p.y-=dy*push;p.z-=dz*push;o.x+=dx*push;o.y+=dy*push;o.z+=dz*push}}
+   // Egyszerű SPH-szerű kölcsönhatás: térfogatot tartó nyomás és viszkozitás.
+   for(let j=i+1;j<fluidParticles.length;j++){
+    const o=fluidParticles[j],dx=o.x-p.x,dy=o.y-p.y,dz=o.z-p.z,d2=dx*dx+dy*dy+dz*dz;
+    if(d2>.00001&&d2<.0225){
+     const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d,overlap=.15-d;
+     if(overlap>0){const push=overlap*.22;p.x-=nx*push;p.y-=ny*push;p.z-=nz*push;o.x+=nx*push;o.y+=ny*push;o.z+=nz*push;
+      const rel=(o.vx-p.vx)*nx+(o.vy-p.vy)*ny+(o.vz-p.vz)*nz,visc=rel*.035;
+      p.vx+=nx*visc;p.vy+=ny*visc;p.vz+=nz*visc;o.vx-=nx*visc;o.vy-=ny*visc;o.vz-=nz*visc;
+     }
+    }
+   }
    dummy.position.set(p.x,p.y,p.z);dummy.updateMatrix();fluid.setMatrixAt(i,dummy.matrix);
   }
   fluid.instanceMatrix.needsUpdate=true;
@@ -252,5 +269,5 @@ export async function mountModelEditor(host){
  resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewport);resize();
  let lastRender=performance.now();renderer.setAnimationLoop(now=>{const dt=Math.min(.033,Math.max(0,(now-lastRender)/1000));lastRender=now;updateFluid(dt);orbit.update();renderer.render(scene,camera)});
  updateTimeline();
- return {loadFile,dispose(){stop();renderer.setAnimationLoop(null);if(fluid){scene.remove(fluid);fluid.geometry.dispose();fluid.material.dispose();fluid=null}resizeObserver.disconnect();renderer.dispose();orbit.dispose();transform.dispose();clearMeasures()}};
+ return {loadFile,dispose(){stop();renderer.setAnimationLoop(null);if(fluid){scene.remove(fluid);fluid.geometry.dispose();fluid.material.dispose();fluid=null}clearCurveVisuals();resizeObserver.disconnect();renderer.dispose();orbit.dispose();transform.dispose();clearMeasures()}};
 }
