@@ -20,7 +20,9 @@ assert.equal(safeUrl('../../outside/'), 'https://seakergg.github.io/SeakR/social
 assert.match(source, /notificationText\(record, actorLabel\)/);
 assert.match(source, /select\("display_name,username"\)/);
 assert.doesNotMatch(source, /tokenHasServiceRole/);
-assert.match(source, /token !== serviceKey/);
+assert.match(source, /seakr_get_push_webhook_secret/);
+assert.match(source, /x-seakr-hook-secret/);
+assert.doesNotMatch(source, /token !== serviceKey/);
 assert.match(source, /message: "üzenetet küldött neked\."/);
 assert.match(source, /record\.message_id \? "\.\.\/chat\//);
 const migration = fs.readFileSync('supabase/migrations/20261211200000_add_private_message_notifications.sql', 'utf8');
