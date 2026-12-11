@@ -21,7 +21,7 @@ for (const file of files) {
   }
 }
 
-for (const file of ['site/mods/runtime.js','site/workspace/cloud-storage.js','site/dashboard/dashboard-enhancements.js']) {
+for (const file of ['site/mods/runtime.js','site/workspace/github-repos.js','site/dashboard/dashboard-enhancements.js']) {
   const source = fs.readFileSync(file, 'utf8');
   const result = spawnSync(process.execPath, ['--check', '--input-type=module'], { input: source, encoding: 'utf8' });
   if (result.status !== 0) {
