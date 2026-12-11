@@ -39,6 +39,7 @@ A `site/connect/` oldal Supabase Auth-ot használ PKCE folyamattal. Jelenleg a k
 1. A Supabase projekt URL-je és publikus kulcsa már be van állítva a `site/connect/config.js` fájlban. Nyisd meg az Authentication beállításokat.
 2. A `site/connect/config.js` fájlban már szerepel a SeakR Supabase projekt URL-je és a publikus publishable kulcs. A `redirectUrl` üresen hagyható; ilyenkor az aktuális SeakR fiókközpont URL-je lesz használva.
 3. Az Authentication → URL Configuration résznél állítsd be a Site URL-t, és add hozzá az engedélyezett Redirect URLs listához a SeakR fiókközpont teljes URL-jét, például `https://SAJAT-OLDALAD/connect/`.
+   A natív Android/iOS alkalmazás visszatérési címét is engedélyezd: `hu.seakk.app://oauth/`. Az alkalmazás ezt használja a szolgáltatói belépés után; a weboldal továbbra is a HTTPS címet használja.
 4. A kívánt szolgáltatókhoz hozz létre OAuth alkalmazást a szolgáltató fejlesztői felületén. A szolgáltató által kért callback/redirect URI a Supabase projekt callback címe: `https://<project-ref>.supabase.co/auth/v1/callback` (a pontos értéket a Supabase Dashboard mutatja).
 5. A szolgáltatói Client ID és Client Secret értékeket a Supabase Dashboard megfelelő provider beállításába másold, ne a weboldal kódjába.
 6. Fiók-összekapcsoláshoz engedélyezd a Supabase Authentication identity linking funkcióját. A kézi összekapcsolás a Supabase dokumentációja szerint béta funkció lehet.
