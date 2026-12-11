@@ -237,8 +237,6 @@ function createMenu(win) {
   );
   const template = [
     { label: 'SeakR', submenu: [
-      { label: 'Modulközpont', click: () => navigate('modules/index.html') },
-      { type: 'separator' },
       { role: 'about' },
       { role: 'quit' }
     ]},
