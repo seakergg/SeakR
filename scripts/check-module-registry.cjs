@@ -38,6 +38,24 @@ for (const module of modules) {
     if (module[flag] !== undefined && typeof module[flag] !== 'boolean') errors.push(label + ': a ' + flag + ' értékének logikai típusúnak kell lennie.');
   }
 }
+const integrationChecks = [
+  ['site/assets/module-transition.js', "registry.list('switcher')", 'A körmenü nem a közös regisztert használja.'],
+  ['site/dashboard/index.html', "SeakRModules?.list('dashboard')", 'A Dashboard nem a közös modul-runtime-ot használja.'],
+  ['site/jarvis/index.html', "SeakRModules?.list('jarvis')", 'A Jarvis nem a közös modul-runtime-ot használja.'],
+  ['site/modules/index.html', "list('directory')", 'A modulkatalógus nem a közös regisztert használja.'],
+  ['site/model3d/index.html', 'module-transition.js', 'A 3D Studio nincs bekötve a közös navigációba.'],
+  ['desktop/main.cjs', 'registrySandbox.window.SEAKR_MODULES', 'A desktop menü nem a közös modulregisztert használja.']
+];
+for (const [relative, expected, message] of integrationChecks) {
+  const source = fs.readFileSync(path.join(root, relative), 'utf8');
+  if (!source.includes(expected)) errors.push(message);
+}
+if (fs.readFileSync(path.join(root, 'site/assets/module-transition.js'), 'utf8').includes('const modules=[')) {
+  errors.push('A körmenüben maradt egy külön, kézzel karbantartott moduljegyzék.');
+}
+if (fs.readFileSync(path.join(root, 'desktop/main.cjs'), 'utf8').includes('const modules = [')) {
+  errors.push('A desktop menüben maradt egy külön, kézzel karbantartott moduljegyzék.');
+}
 for (const id of ['jarvis', 'model3d', 'programmer']) {
   const module = modules.find(item => item.id === id);
   if (!module) errors.push('Kötelező modul hiányzik: ' + id);
