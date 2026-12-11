@@ -216,6 +216,20 @@ moduleOrder.forEach((m,i)=>{
  wheel.append(a);
 });
 document.body.append(compass);
+/* Route wheel selections by their stable module ID, never by the current page URL. */
+compass.addEventListener('click',event=>{
+ const link=event.target.closest('a.sc-item[data-module]');
+ if(!link)return;
+ const selected=modules.find(module=>module[0]===link.dataset.module);
+ if(!selected)return;
+ event.preventDefault();
+ event.stopPropagation();
+ const destination=new URL(selected[2],baseUrl);
+ if(destination.origin!==location.origin)return;
+ sessionStorage.setItem('seakr-transition-to',selected[0]);
+ play(selected,false);
+ window.setTimeout(()=>location.assign(destination.href),900);
+});
 const compassStyle=document.createElement('style');
 compassStyle.textContent=`
 #seakr-current-module{position:fixed;z-index:10001;top:calc(9px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;min-height:42px;padding:7px 15px;border:1px solid rgba(104,205,255,.35);border-radius:999px;background:rgba(5,18,36,.88);color:#eaf8ff;box-shadow:0 6px 24px #0005,0 0 18px #25aaff18;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);cursor:pointer;font:600 13px system-ui,sans-serif;white-space:nowrap}
