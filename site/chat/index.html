@@ -41,7 +41,7 @@ async function loadConversations(){
  if(profileError){note('A beszélgetőpartnerek betöltése nem sikerült: '+profileError.message);return}
  const byId=new Map((rows||[]).map(p=>[p.id,p]));
  $('conversations').innerHTML='';
- for(const [id,m] of latest){const p=byId.get(id);if(!p)continue;const b=document.createElement('button');b.type='button';b.className='person conversation-item'+(selected?.id===id?' active':'');
+ for(const [id,m] of latest){const p=byId.get(id);if(!p)continue;const b=document.createElement('button');b.type='button';b.dataset.peer=id;b.className='person conversation-item'+(selected?.id===id?' active':'');
  const preview=m.body||({recipe:'Receptet osztott meg',workspace:'Workspace-elemet osztott meg',chess:'Sakkeredményt osztott meg',chess_invite:'Sakkmeghívót küldött'}[m.message_type]||'Üzenet');
  b.innerHTML='<span class="conversation-avatar">'+esc((p.display_name||p.username||'?').slice(0,1).toUpperCase())+'</span><span class="conversation-copy"><b>'+esc(p.display_name||p.username)+'</b><small>@'+esc(p.username||'')+'</small><span class="conversation-preview">'+esc(preview)+'</span></span><time>'+esc(new Date(m.created_at).toLocaleTimeString('hu-HU',{hour:'2-digit',minute:'2-digit'}))+'</time>';
  b.addEventListener('click',()=>openChat(p));$('conversations').append(b)}
