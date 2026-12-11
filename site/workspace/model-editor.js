@@ -74,7 +74,8 @@ export async function mountModelEditor(host) {
   const pointer = new THREE.Vector2();
   let model = null, selected = null, sourceName = 'seakr-model', wire = false, clip = false, measure = false, measurePoints = [];
   let resizeObserver;
-  const setEnabled = enabled => ['reset','export','wire','clip','measure'].forEach(k => q(k).disabled = !enabled);\n  const setSelectionEnabled = enabled => ['duplicate','hide','delete','color','apply-color'].forEach(k => q(k).disabled = !enabled);
+  const setEnabled = enabled => ['reset','export','wire','clip','measure'].forEach(k => q(k).disabled = !enabled);
+  const setSelectionEnabled = enabled => ['duplicate','hide','delete','color','apply-color'].forEach(k => q(k).disabled = !enabled);
   function setInfo(extra='') {
     if (!model) return;
     const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
@@ -136,7 +137,7 @@ export async function mountModelEditor(host) {
     if(hits[0]) {
       selected=hits[0].object; transform.attach(selected);
       setInfo();
-    } else {selected=null;transform.detach();setInfo()}
+    } else {selected=null;transform.detach();setSelectionEnabled(false);setInfo()}
   }
   renderer.domElement.addEventListener('pointerdown',onPointer);
   host.querySelectorAll('[data-ed-mode]').forEach(b=>b.addEventListener('click',()=>{if(!selected)return;transform.setMode(b.dataset.edMode);host.querySelectorAll('[data-ed-mode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
