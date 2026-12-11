@@ -161,10 +161,15 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
       if (document.getElementById('stop') && !document.getElementById('stop').disabled) document.getElementById('stop').click();
       stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: qualitySettings().maxWidth }, height: { ideal: Math.round(qualitySettings().maxWidth * 9 / 16) } }
       });
       video.srcObject = stream;
       await video.play();
+      const cameraTrack = stream.getVideoTracks()[0];
+      try {
+        const cameraCaps = cameraTrack?.getCapabilities?.();
+        if (cameraCaps?.focusMode?.includes('continuous')) await cameraTrack.applyConstraints({ advanced: [{ focusMode: 'continuous' }] });
+      } catch { /* Continuous autofocus is optional and device-dependent. */ }
       detectScanCapabilities().catch(() => renderCapabilities());
       $('jarvisScanRecord').disabled = false;
       say('A kamera aktív. A hátlapi kamera használata ajánlott. Indítsd el a szkennelést, majd lassan járd körbe a szobát.');
