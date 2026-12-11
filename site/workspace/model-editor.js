@@ -34,7 +34,7 @@ export async function mountModelEditor(host) {
         <button type="button" data-ed-grid aria-pressed="true">Rács</button>
         <button type="button" data-ed-wire aria-pressed="false" disabled>Drótváz</button>
         <button type="button" data-ed-clip aria-pressed="false" disabled>Vágósík</button>
-        <button type="button" data-ed-measure aria-pressed="false" disabled>Mérés</button>
+        <button type="button" data-ed-measure aria-pressed="false" disabled>Mérés</button>\n        <button type="button" data-ed-duplicate disabled>Másolás</button>\n        <button type="button" data-ed-hide disabled>Elrejtés</button>\n        <button type="button" data-ed-delete disabled>Elem törlése</button>\n        <label style="display:flex;align-items:center;gap:5px;font-size:12px">Szín <input type="color" data-ed-color value="#79dfff" disabled></label>\n        <button type="button" data-ed-apply-color disabled>Szín alkalmazása</button>
       </div>
       <div data-ed-viewport></div>
       <div class="ed-info" data-ed-info>Nyiss meg egy GLB modellt, vagy válassz egyet a Workspace listájából. Kijelölés: kattints egy modellrészre. A bal egérgombbal forgathatsz, görgővel nagyíthatsz.</div>
@@ -69,7 +69,7 @@ export async function mountModelEditor(host) {
   const pointer = new THREE.Vector2();
   let model = null, selected = null, sourceName = 'seakr-model', wire = false, clip = false, measure = false, measurePoints = [];
   let resizeObserver;
-  const setEnabled = enabled => ['reset','export','wire','clip','measure'].forEach(k => q(k).disabled = !enabled);
+  const setEnabled = enabled => ['reset','export','wire','clip','measure'].forEach(k => q(k).disabled = !enabled);\n  const setSelectionEnabled = enabled => ['duplicate','hide','delete','color','apply-color'].forEach(k => q(k).disabled = !enabled);
   function setInfo(extra='') {
     if (!model) return;
     const box = new THREE.Box3().setFromObject(model), size = box.getSize(new THREE.Vector3());
@@ -95,7 +95,7 @@ export async function mountModelEditor(host) {
   function loadScene(object, name) {
     if(model){scene.remove(model);model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m?.dispose())}})}
     transform.detach(); clearMeasurements();
-    model=object; sourceName=name || 'seakr-model';
+    model=object; selected=null; setSelectionEnabled(false); sourceName=name || 'seakr-model';
     model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=true}});
     scene.add(model); setEnabled(true);
     ['translate','rotate','scale'].forEach(k=>q('mode='+k)?.setAttribute('disabled',''));
@@ -141,6 +141,32 @@ export async function mountModelEditor(host) {
   q('wire').addEventListener('click',()=>{if(!model)return;wire=!wire;model.traverse(o=>{if(o.isMesh){for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)m.wireframe=wire}});q('wire').setAttribute('aria-pressed',String(wire))});
   q('clip').addEventListener('click',()=>{clip=!clip;renderer.localClippingEnabled=clip;const plane=new THREE.Plane(new THREE.Vector3(-1,0,0),0);if(model)model.traverse(o=>{if(o.isMesh)for(const m of (Array.isArray(o.material)?o.material:[o.material]))if(m)m.clippingPlanes=clip?[plane]:[]});q('clip').setAttribute('aria-pressed',String(clip));setInfo(clip?'Vágósík aktív (X=0).':'Vágósík kikapcsolva.')});
   q('measure').addEventListener('click',()=>{measure=!measure;clearMeasurements();q('measure').setAttribute('aria-pressed',String(measure));setInfo(measure?'Válassz két pontot a méréshez.':'Mérés kikapcsolva.')});
+  q('duplicate').addEventListener('click',()=>{
+    if(!selected || !selected.parent)return;
+    const copy=selected.clone(true);
+    copy.position.x += Math.max(new THREE.Box3().setFromObject(selected).getSize(new THREE.Vector3()).x*.12,.02);
+    selected.parent.add(copy); selected=copy; transform.attach(selected); setSelectionEnabled(true); setInfo('A kijelölt elem másolata létrejött.');
+  });
+  q('hide').addEventListener('click',()=>{
+    if(!selected)return;
+    selected.visible=!selected.visible;
+    q('hide').textContent=selected.visible?'Elrejtés':'Megjelenítés';
+    setInfo(selected.visible?'Az elem látható.':'Az elem elrejtve.');
+  });
+  q('delete').addEventListener('click',()=>{
+    if(!selected || !selected.parent)return;
+    const target=selected; transform.detach(); selected=null; setSelectionEnabled(false);
+    target.parent.remove(target); setInfo('A kijelölt elem törölve a szerkesztett modellből.');
+  });
+  q('apply-color').addEventListener('click',()=>{
+    if(!selected?.isMesh)return;
+    const color=q('color').value;
+    const materials=Array.isArray(selected.material)?selected.material:[selected.material];
+    const updated=materials.map(material=>{const clone=material.clone();if(clone.color)clone.color.set(color);clone.needsUpdate=true;return clone});
+    selected.material=Array.isArray(selected.material)?updated:updated[0];
+    setInfo('A kijelölt elem anyagszíne módosult.');
+  });
+
   q('export').addEventListener('click',async()=>{if(!model)return;q('export').disabled=true;try{transform.detach();const glb=await exporter.parseAsync(model,{binary:true,onlyVisible:true});const blob=new Blob([glb],{type:'model/gltf-binary'});if(blob.size>45*1024*1024)throw new Error('Az export nagyobb 45 MiB-nál; csökkentsd a modell részletességét.');const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=(sourceName||'seakr-model')+'-edited.glb';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);info.textContent='Szerkesztett GLB exportálva ('+(blob.size/1048576).toFixed(1)+' MiB).';}catch(e){info.textContent='Exporthiba: '+(e?.message||e)}finally{q('export').disabled=false}});
   const resize=()=>{const w=Math.max(1,viewport.clientWidth),h=Math.max(1,viewport.clientHeight||420);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()};
   resizeObserver=new ResizeObserver(resize);resizeObserver.observe(viewport);resize();
