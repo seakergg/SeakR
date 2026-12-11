@@ -100,7 +100,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
     await gh(repoApi()+'/contents/'+path.split('/').map(encodeURIComponent).join('/'),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   }
   async function writeText(path,text,commitMessage){return writeBytes(path,new TextEncoder().encode(String(text)),commitMessage);}
-  async function readText(path){const data=await getContents(path);if(!data?.content||data.encoding!=='base64')throw new Error('A fájl nem olvasható a GitHub Contents API-n keresztül: '+path);return decodeText(data.content);}
+  async function readText(path){const data=await getContents(path);if(data?.content&&data.encoding==='base64')return decodeText(data.content);if(data?.sha){const blob=await gh(repoApi()+'/git/blobs/'+data.sha);if(blob?.content&&blob.encoding==='base64')return decodeText(blob.content);}throw new Error('A fájl nem olvasható a GitHub API-n keresztül: '+path);}
   async function downloadRepoFile(path){
     try{
       const response=await fetch(apiBase+repoApi()+'/contents/'+path.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(branchName()),{headers:{Authorization:'Bearer '+githubToken,Accept:'application/vnd.github.raw','X-GitHub-Api-Version':'2022-11-28'}});
