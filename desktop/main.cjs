@@ -92,6 +92,55 @@ function registerDesktopControl() {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted runtime caller.');
     return runtimeManager.stop(runId);
   });
+  ipcMain.handle('seakr-scan:reconstruct', async (event) => {
+    if (!trustedDesktopSender(event)) throw new Error('Untrusted 3D reconstruction caller.');
+    const win = BrowserWindow.fromWebContents(event.sender);
+    const input = await dialog.showOpenDialog(win, {
+      title: 'Jarvis szkennelési ZIP kiválasztása',
+      properties: ['openFile'],
+      filters: [{ name: 'Jarvis szkennelés', extensions: ['zip'] }]
+    });
+    if (input.canceled || !input.filePaths[0]) return { canceled: true };
+    const output = await dialog.showOpenDialog(win, {
+      title: 'A kész 3D modell mentési mappája',
+      properties: ['openDirectory', 'createDirectory']
+    });
+    if (output.canceled || !output.filePaths[0]) return { canceled: true };
+    const script = app.isPackaged
+      ? path.join(process.resourcesPath, 'app.asar.unpacked', 'desktop', 'scan-reconstructor.py')
+      : path.join(__dirname, 'scan-reconstructor.py');
+    if (!fs.existsSync(script)) throw new Error('A helyi 3D feldolgozó fájlja nem található.');
+    const python = process.platform === 'win32' ? 'py' : 'python3';
+    const args = process.platform === 'win32'
+      ? ['-3', script, input.filePaths[0], output.filePaths[0]]
+      : [script, input.filePaths[0], output.filePaths[0]];
+    const { spawn } = require('node:child_process');
+    return await new Promise((resolve, reject) => {
+      const child = spawn(python, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      let stdout = '', stderr = '', settled = false;
+      const finish = (error, value) => {
+        if (settled) return;
+        settled = true;
+        if (error) reject(error); else resolve(value);
+      };
+      child.stdout.on('data', chunk => {
+        stdout = (stdout + chunk.toString()).slice(-20000);
+        for (const line of chunk.toString().split(/\r?\n/)) {
+          const match = line.match(/^PROGRESS:(\d{1,3}):(.*)$/);
+          if (match) event.sender.send('seakr-scan:progress', { percent: Math.min(100, Number(match[1])), message: match[2].slice(0, 240) });
+        }
+      });
+      child.stderr.on('data', chunk => { stderr = (stderr + chunk.toString()).slice(-12000); });
+      child.on('error', error => finish(error));
+      child.on('close', code => {
+        if (code !== 0) return finish(new Error((stderr || stdout || 'A helyi 3D feldolgozás sikertelen.').slice(-5000)));
+        let result;
+        try { result = JSON.parse(stdout.trim().split(/\r?\n/).filter(Boolean).slice(-1)[0]); }
+        catch { return finish(new Error('A feldolgozó nem adott vissza érvényes eredményt.')); }
+        finish(null, result);
+      });
+    });
+  });
   ipcMain.handle('seakr-desktop:info', (event) => {
     if (!trustedDesktopSender(event)) throw new Error('Untrusted desktop-control caller.');
     const display = screen.getPrimaryDisplay();
