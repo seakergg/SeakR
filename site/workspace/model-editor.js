@@ -29,7 +29,7 @@ export async function mountModelEditor(host){
  .seakr-studio .animation-tracks button[aria-pressed=true]{background:#14506b;border-color:#75e3ff;color:#eafaff}
  .seakr-studio .animation-tracks .track-count{opacity:.7;margin-left:4px}
  .seakr-studio .playhead{position:absolute;top:0;bottom:0;width:2px;background:#7de8ff;pointer-events:none}
- .seakr-studio .key-dot{position:absolute;top:24px;width:12px;height:12px;min-width:12px;padding:0;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px;cursor:pointer}.key-dot:hover{background:#fff}
+ .seakr-studio .key-dot{position:absolute;top:24px;width:12px;height:12px;min-width:12px;padding:0;transform:translateX(-50%) rotate(45deg);background:#ffd878;border:1px solid #fff2bd;border-radius:2px;cursor:pointer}.key-dot:hover{background:#fff}.seakr-studio .key-dot[aria-pressed=true]{background:#7de8ff;border-color:#fff;box-shadow:0 0 0 4px #7de8ff33}
  .seakr-studio .track-label{position:absolute;left:8px;top:5px;color:#a8c4dd;font-size:10px}
  .seakr-studio .status{color:#a8c4dd;font-size:11px;white-space:pre-wrap;padding-top:6px}
  @media(max-width:850px){.seakr-studio .studio-shell{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(55vh,1fr) auto 170px}.seakr-studio .studio-side{border-left:0;border-top:1px solid var(--line);max-height:34vh}.seakr-studio .studio-view canvas{height:58vh}.seakr-studio .studio-timeline{grid-column:1}}
@@ -109,6 +109,13 @@ export async function mountModelEditor(host){
    </div>
    <div class="animation-tracks" data-ed-tracks aria-label="Animációs sávok"><span class="status">Még nincs animációs sáv.</span></div>
    <div class="timeline-track" data-ed-track><span class="track-label">Kijelölt objektum · transzformáció</span><div class="playhead" data-ed-playhead></div></div>
+   <div class="timeline-head" style="padding-top:7px"><strong>KULCSKÉPKOCKA SZERKESZTÉSE</strong>
+    <label>Idő (mp) <input data-ed-key-time type="number" min="0" max="30" step=".01" value="0" disabled style="width:82px"></label>
+    <button data-ed-key-go disabled>Ugrás a kulcshoz</button>
+    <button data-ed-key-update disabled>Aktuális póz mentése a kulcsba</button>
+    <button data-ed-key-delete disabled>Kulcs törlése</button>
+    <span class="status" data-ed-key-info>Nincs kiválasztott kulcsképkocka.</span>
+   </div>
   </section>
  </div></div>`;
  const q=n=>host.querySelector('[data-ed-'+n+']'),viewport=q('viewport'),info=q('info');
@@ -133,7 +140,7 @@ export async function mountModelEditor(host){
  const keyLight=new THREE.DirectionalLight(0xffffff,2.2);keyLight.position.set(4,8,5);scene.add(keyLight);
  const fill=new THREE.DirectionalLight(0x78bfff,.8);fill.position.set(-5,2,-4);scene.add(fill);
  const loader=new GLTFLoader(),exporter=new GLTFExporter(),raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
- let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver,easeMode='linear';
+ let model=null,selected=null,sourceName='seakr-model',wire=false,clip=false,measure=false,measurePoints=[],curvePicking=false,curvePoints=[],curveVisuals=[],keys=[],selectedKeyIndex=-1,duration=5,currentTime=0,playing=false,playStart=0,playOrigin=0,raf=0,resizeObserver,easeMode='linear';
  const setSelection=on=>{['duplicate','hide','delete','add-key','save-animation','object-name','rename'].forEach(n=>q(n).disabled=!on);syncMaterialControls()};
  const setMotionEnabled=on=>['make-curve','jump','bounce','fall','pick-curve','clear-curve'].forEach(n=>q(n).disabled=!on);
  function snapshot(obj,time){return {time,position:obj.position.toArray(),rotation:obj.quaternion.toArray(),scale:obj.scale.toArray()}}
@@ -152,7 +159,10 @@ export async function mountModelEditor(host){
  let trackListSignature='';
  function updateTimeline(){
   const track=q('track');track.querySelectorAll('.key-dot').forEach(n=>n.remove());
-  keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka törlése: '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);track.append(dot)});
+  keys.forEach((k,index)=>{const dot=document.createElement('button');dot.type='button';dot.className='key-dot';dot.dataset.keyIndex=String(index);dot.style.left=(k.time/duration*100)+'%';dot.title='Kulcsképkocka · '+k.time.toFixed(2)+' mp';dot.setAttribute('aria-label',dot.title);dot.setAttribute('aria-pressed',String(index===selectedKeyIndex));track.append(dot)});
+  const hasKey=!!keys[selectedKeyIndex];q('key-time').disabled=!hasKey;q('key-go').disabled=!hasKey;q('key-update').disabled=!hasKey;q('key-delete').disabled=!hasKey;
+  q('key-info').textContent=hasKey?'Kiválasztva: '+(selected?.name||'objektum')+' · '+(selectedKeyIndex+1)+'. / '+keys.length+' kulcs':'Nincs kiválasztott kulcsképkocka.';
+  if(hasKey)q('key-time').value=keys[selectedKeyIndex].time.toFixed(2);
   q('playhead').style.left=(currentTime/duration*100)+'%';q('time').value=currentTime.toFixed(2);
   const tracks=[];if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(Array.isArray(frames)&&frames.length)tracks.push({object:o,count:frames.length})});
   const signature=tracks.map(t=>t.object.uuid+':'+t.count+':'+(t.object.name||t.object.type)).join('|')+'#'+(selected?.uuid||'');
@@ -161,9 +171,13 @@ export async function mountModelEditor(host){
  }
  q('tracks').addEventListener('click',e=>{const button=e.target.closest('[data-track-object]');if(!button||!model)return;let object=null;model.traverse(o=>{if(o.uuid===button.dataset.trackObject)object=o});if(object)selectObject(object)});
  function setTime(t){currentTime=Math.max(0,Math.min(duration,t));if(model)model.traverse(o=>{const frames=o.userData?.seakrAnimationKeys;if(frames?.length)interpolate(o,currentTime,frames)});if(selected)keys=selected.userData.seakrAnimationKeys||[];updateTimeline();updateInfo()}
- q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;keys.splice(index,1);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.');});
+ q('track').addEventListener('click',e=>{const dot=e.target.closest('[data-key-index]');if(!dot)return;const index=Number(dot.dataset.keyIndex);if(!Number.isInteger(index)||!keys[index])return;selectedKeyIndex=index;setTime(keys[index].time);updateTimeline()});
+ q('key-go').addEventListener('click',()=>{if(keys[selectedKeyIndex])setTime(keys[selectedKeyIndex].time)});
+ q('key-time').addEventListener('change',e=>{const key=keys[selectedKeyIndex];if(!key)return;key.time=Math.max(0,Math.min(duration,Number(e.target.value)||0));keys.sort((a,b)=>a.time-b.time);selectedKeyIndex=keys.indexOf(key);if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline()});
+ q('key-update').addEventListener('click',()=>{if(!selected||!keys[selectedKeyIndex])return;const key=keys[selectedKeyIndex];Object.assign(key,snapshot(selected,key.time));selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('A kiválasztott kulcs frissítve az aktuális pózzal.')});
+ q('key-delete').addEventListener('click',()=>{if(!keys[selectedKeyIndex])return;keys.splice(selectedKeyIndex,1);selectedKeyIndex=-1;if(selected)selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka törölve.')});
  function rebuildHierarchy(){const root=q('hierarchy');root.innerHTML='';if(!model){root.textContent='Nincs betöltött modell.';return}const items=[];model.traverse(o=>{if(o!==model&&(o.isMesh||o.isGroup||o.isBone))items.push(o)});if(!items.length){root.textContent='Nincs külön választható objektum.';return}items.forEach(o=>{let depth=0,p=o.parent;while(p&&p!==model){depth++;p=p.parent}const row=document.createElement('div');row.style.cssText='display:flex;gap:3px;align-items:center;margin:3px 0;padding-left:'+Math.min(depth,8)*9+'px';const b=document.createElement('button');b.type='button';b.textContent=(o.isMesh?'◈ ':o.isBone?'♢ ':'▸ ')+(o.name||o.type);b.title=o.name||o.type;b.style.cssText='flex:1;min-width:0;text-align:left;padding:5px 6px;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';b.dataset.objectUuid=o.uuid;b.setAttribute('aria-pressed',String(o===selected));const eye=document.createElement('button');eye.type='button';eye.textContent=o.visible?'◉':'○';eye.title=o.visible?'Objektum elrejtése':'Objektum megjelenítése';eye.setAttribute('aria-label',eye.title);eye.dataset.objectVisibility=o.uuid;eye.style.cssText='padding:4px 6px;font-size:11px';row.append(b,eye);root.append(row)})}
- function selectObject(object){if(!object)return;selected=object;curvePicking=false;curvePoints=[];clearCurveVisuals();q('pick-curve').textContent='3 pont kijelölése a nézetben';q('curve-status').textContent='0 / 3 pont kijelölve';setMotionEnabled(true);keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;q('object-name').value=selected.name||'';syncMaterialControls();rebuildHierarchy();updateTimeline();updateInfo()}
+ function selectObject(object){if(!object)return;selected=object;selectedKeyIndex=-1;curvePicking=false;curvePoints=[];clearCurveVisuals();q('pick-curve').textContent='3 pont kijelölése a nézetben';q('curve-status').textContent='0 / 3 pont kijelölve';setMotionEnabled(true);keys=selected.userData.seakrAnimationKeys||[];selected.userData.seakrAnimationKeys=keys;transform.attach(selected);setSelection(true);q('add-key').disabled=false;q('save-animation').disabled=false;q('object-name').value=selected.name||'';syncMaterialControls();rebuildHierarchy();updateTimeline();updateInfo()}
  q('rename').addEventListener('click',()=>{if(!selected)return;const before=captureTransforms();selected.name=q('object-name').value.trim()||selected.name;commitTransform(before);rebuildHierarchy();updateInfo('Objektum átnevezve.')});
  q('hierarchy').addEventListener('click',e=>{if(!model)return;const eye=e.target.closest('[data-object-visibility]');const button=e.target.closest('[data-object-uuid]');const id=eye?.dataset.objectVisibility||button?.dataset.objectUuid;if(!id)return;let found=null;model.traverse(o=>{if(o.uuid===id)found=o});if(!found)return;if(eye){const before=captureTransforms();found.visible=!found.visible;commitTransform(before);eye.textContent=found.visible?'◉':'○';eye.title=found.visible?'Objektum elrejtése':'Objektum megjelenítése';eye.setAttribute('aria-label',eye.title);updateInfo(found.visible?'Objektum megjelenítve.':'Objektum elrejtve.');return}selectObject(found)});
  function updateInfo(extra=''){
@@ -333,7 +347,7 @@ export async function mountModelEditor(host){
  }
  q('fluid-start').addEventListener('click',createFluid);
  q('fluid-stop').addEventListener('click',()=>{if(fluid){scene.remove(fluid);fluid.geometry.dispose();fluid.material.dispose();fluid=null;fluidParticles=[]}q('fluid-stop').disabled=true});
- q('add-key').addEventListener('click',()=>{if(!selected)return;keys=keys.filter(k=>Math.abs(k.time-currentTime)>.001);keys.push(snapshot(selected,currentTime));keys.sort((a,b)=>a.time-b.time);selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka mentve.')});
+ q('add-key').addEventListener('click',()=>{if(!selected)return;const key=snapshot(selected,currentTime);keys=keys.filter(k=>Math.abs(k.time-currentTime)>.001);keys.push(key);keys.sort((a,b)=>a.time-b.time);selectedKeyIndex=keys.indexOf(key);selected.userData.seakrAnimationKeys=keys;updateTimeline();updateInfo('Kulcsképkocka mentve.')});
  q('save-animation').addEventListener('click',()=>{if(!selected||!keys.length){updateInfo('Nincs menthető animáció.');return}const payload={format:'seakr-animation',version:1,objectName:selected.name||'Object',duration,frames:keys};download(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),(sourceName||'model')+'-animation.json')});
  q('load-animation').addEventListener('click',()=>{if(!selected){updateInfo('Előbb jelölj ki egy objektumot.');return}q('animation-file').click()});
  q('animation-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file||!selected)return;try{const payload=JSON.parse(await file.text());if(payload.format!=='seakr-animation'||!Array.isArray(payload.frames))throw new Error('Ez nem SeakR animációs fájl.');const valid=payload.frames.filter(k=>Number.isFinite(k.time)&&Array.isArray(k.position)&&k.position.length===3&&k.position.every(v=>Number.isFinite(Number(v)))&&Array.isArray(k.rotation)&&k.rotation.length===4&&k.rotation.every(v=>Number.isFinite(Number(v)))&&Array.isArray(k.scale)&&k.scale.length===3&&k.scale.every(v=>Number.isFinite(Number(v)))).map(k=>({time:Math.max(0,Math.min(30,k.time)),position:k.position.map(Number),rotation:k.rotation.map(Number),scale:k.scale.map(Number)}));if(!valid.length)throw new Error('Nem található érvényes kulcsképkocka.');keys=valid.sort((a,b)=>a.time-b.time);selected.userData.seakrAnimationKeys=keys;duration=Math.max(1,Math.min(30,Number(payload.duration)||5));q('timeline-duration').value=duration;q('duration').value=duration;setTime(0);updateInfo('Animáció betöltve: '+keys.length+' kulcsképkocka.')}catch(err){updateInfo('Animáció betöltési hiba: '+err.message)}finally{e.target.value=''}});
