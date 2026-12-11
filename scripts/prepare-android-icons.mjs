@@ -35,14 +35,14 @@ if (fs.existsSync(androidRes)) {
 
   const adaptiveDir = path.join(androidRes, 'mipmap-anydpi-v26');
   fs.mkdirSync(adaptiveDir, { recursive: true });
-  const adaptive = name => `<?xml version="1.0" encoding="utf-8"?>
+  const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/seakr_launcher_background" />
     <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
 `;
-  fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher.xml'), adaptive('ic_launcher'));
-  fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher_round.xml'), adaptive('ic_launcher_round'));
+  fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher.xml'), adaptive);
+  fs.writeFileSync(path.join(adaptiveDir, 'ic_launcher_round.xml'), adaptive);
 
   const valuesDir = path.join(androidRes, 'values');
   fs.mkdirSync(valuesDir, { recursive: true });
