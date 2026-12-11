@@ -32,7 +32,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     <div class="scan-row" id="jarvisScanNativeActions" hidden><button type="button" id="jarvisScanInstallArCore">ARCore Depth beállítása</button></div>
     <video id="jarvisScanVideo" playsinline muted></video>
     <div class="scan-row"><select id="jarvisScanMode" aria-label="Szkennelés típusa"><option value="room">Teljes szoba</option><option value="object">Forgatott tárgy</option></select><select id="jarvisScanQuality" aria-label="Részletesség és pontosság"><option value="draft">Gyors · 90 kép · 1280 px</option><option value="balanced" selected>Kiegyensúlyozott · 180 kép · 1920 px</option><option value="high">Részletes · 260 kép · 2560 px</option><option value="ultra">Maximális · 360 kép · 3072 px · erőforrás-igényes</option></select></div><div class="scan-row"><select id="jarvisScanFormat" aria-label="Kimeneti 3D formátum"><option value="glb" selected>GLB · egyetlen megosztható fájl</option><option value="gltf">glTF · különálló fájlok</option><option value="obj">OBJ · széles körű kompatibilitás</option><option value="stl">STL · 3D nyomtatás</option><option value="ply">PLY · pontfelhő / mesh adat</option></select></div>
-    <div class="scan-row"><select id="jarvisScanCorrection" aria-label="AI és geometriai korrekció"><option value="off">Korrekció kikapcsolva · nyers rekonstrukció</option><option value="local" selected>Helyi AI nélküli geometriai javítás · offline</option><option value="cloud">OpenAI felhős AI-elemzés + helyi javítás</option></select></div>
+    <div class="scan-row"><select id="jarvisScanCorrection" aria-label="AI és geometriai korrekció"><option value="off">Korrekció kikapcsolva · nyers rekonstrukció</option><option value="local" selected>Gyors offline geometriai javítás</option><option value="local_ai">Helyi AI · Ollama modell + offline javítás</option><option value="cloud">OpenAI felhős AI + helyi javítás</option></select></div>
     <p id="jarvisScanCorrectionHint">Az offline mód végez kíméletes hálótisztítást és enyhe simítást. Az eredeti nyers mesh külön megmarad.</p>
     <div class="scan-row">
       <button type="button" id="jarvisScanStart">Kamera indítása</button>
@@ -105,8 +105,10 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
     $('jarvisScanCorrectionHint').textContent = mode === 'off'
       ? 'A feldolgozó a nyers rekonstrukciót exportálja; az eredeti geometria változatlan marad.'
       : mode === 'local'
-        ? 'Offline, helyben futó geometriai hálótisztítás és enyhe simítás. Nem igényel internetet vagy AI-kulcsot.'
-        : 'A felhő csak a szkennelés technikai metaadatait elemzi OpenAI-val, majd korrekciós profilt ad a helyi Blender-feldolgozónak. A kameraképek nem kerülnek fel a felhőbe.';
+        ? 'Gyors, internet nélküli hálótisztítás és enyhe simítás, AI-modell nélkül.'
+        : mode === 'local_ai'
+          ? 'Helyi Ollama AI-modell (alapértelmezett: qwen2.5:3b) elemzi a szkennelés metaadatait; a korrekció teljesen a gépeden fut. Ollama és a modell külön telepítendő.'
+          : 'Az OpenAI a technikai metaadatokból korrekciós profilt készít; a tényleges hálófeldolgozás helyben fut. A kameraképek nem kerülnek a felhőbe.';
   }
   $('jarvisScanCorrection').addEventListener('change', updateCorrectionHint);
   updateCorrectionHint();
