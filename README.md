@@ -79,10 +79,8 @@ Recipes can be prepared as a share in the Recipe Sharing module and sent to a se
 ### SeakR Web Push értesítések
 A SeakR fiókközpont Push értesítések panelje eszközönként kezeli a böngésző push-előfizetéseit. A feliratkozások a `seakr_push_subscriptions` táblában, RLS-sel védve tárolódnak; a böngésző csak a saját előfizetését kezelheti. A `seakr-push` Edge Function kezeli a feliratkozást, leiratkozást, tesztértesítést és a push-küldést. A privát VAPID-kulcs soha nem kerül a kliensbe vagy a repositoryba.
 
-**Egyszeri élesítési lépések:**
-1. Készíts VAPID-kulcspárt egy saját, megbízható fejlesztői környezetben a Web Push szabványnak megfelelő eszközzel. A publikus és privát kulcs ugyanahhoz a párhoz tartozzon.
-2. Supabase Dashboard → Edge Functions → Secrets alatt állítsd be: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, valamint `VAPID_SUBJECT` (például egy kapcsolattartási `mailto:` cím). A privát kulcsot ne másold a GitHubba vagy a böngészőbe.
-3. Supabase Dashboard → Database Webhooks alatt hozz létre INSERT webhookot a `public.seakr_notifications` táblára, célként a `seakr-push` Edge Functionnel. POST metódust és a Supabase service-role hitelesítés hozzáadását használd; a webhook csak a Supabase által hitelesített szerveroldali kéréseket fogadja.
-4. A SeakR fiókközpontban jelentkezz be, nyisd meg a Push értesítések részt, és nyomd meg a „Push bekapcsolása” gombot. A böngésző engedélykérése csak erre a felhasználói műveletre jelenik meg. A „Tesztértesítés” gombbal ellenőrizhető a küldés.
+**Szerveroldali működés:** a VAPID-kulcsokat a Supabase Vault tárolja; a privát kulcs nem kerül a kliensbe, a repositoryba vagy a böngészőbe. A `seakr-push` Edge Function a korlátozott, service-role RPC-n keresztül olvassa ki őket. Az értesítések automatikus továbbítását a `20261211213000_dispatch_push_notifications.sql` migráció hozza létre: az új `seakr_notifications` rekordok aszinkron módon eljutnak a push Edge Functionhöz. A webhook-hitelesítő érték szintén Vaultban van, és nem szerepel a migrációban vagy a klienskódban.
+
+A felhasználó a SeakR fiókközpontban jelentkezzen be, nyissa meg a Push értesítések részt, és nyomja meg a „Push bekapcsolása” gombot. A böngésző engedélykérése csak erre a felhasználói műveletre jelenik meg. A „Tesztértesítés” gombbal ellenőrizhető a kézbesítés.
 
 A push kézbesítés HTTPS-t és támogatott böngészőt igényel. iOS-en a webalkalmazást a kezdőképernyőre kell telepíteni, és az értesítéseket onnan kell engedélyezni. A felhasználó minden eszközön külön kapcsolhatja be vagy ki az értesítéseket. A jelenlegi integráció a SeakR Social értesítéseit továbbítja; további modulok eseményei fokozatosan kapcsolhatók hozzá.
