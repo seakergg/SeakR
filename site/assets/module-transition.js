@@ -10,7 +10,7 @@ sharedStyle.rel='stylesheet';
 sharedStyle.href=new URL('assets/desktop-parity.css',baseUrl).href;
 document.head.append(sharedStyle);
 const modules=[
-['dashboard','Kezdőlap','dashboard/index.html','dashboard'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','modules'],['mods','SeakR Mods','mods/index.html','modules']];
+['dashboard','Kezdőlap','dashboard/index.html','dashboard'],['food','FoodSeak','index.html','food'],['chess','Seakk','seakk/index.html','chess'],['account','Fiókközpont','connect/index.html','account'],['chat','Chat','chat/index.html','chat'],['social','Social','social/index.html','social'],['communities','Communities','communities/index.html','communities'],['workspace','Workspace','workspace/index.html','workspace'],['recipes','Receptek','recipes/index.html','recipes'],['gaming','Gaming','gaming/index.html','gaming'],['ai','SeakR AI','ai/index.html','ai'],['jarvis','Jarvis','jarvis/index.html','jarvis'],['pulse','Pulse','pulse/index.html','pulse'],['modules','Modulközpont','modules/index.html','modules'],['mods','SeakR Mods','mods/index.html','mods']];
 const routeBase=new URL(siteBaseHref,location.href);
 const byPath=new Map(modules.map(m=>[new URL(m[2],routeBase).pathname,m]));
 const polish=document.createElement('style');
@@ -204,12 +204,17 @@ compass.innerHTML='<button class="sc-backdrop" type="button" aria-label="Bezár�
 const wheel=compass.querySelector('.sc-wheel');
 const centerName=compass.querySelector('.sc-center strong');
 centerName.textContent=currentModule[1];
+function radialIconMarkup(icon){
+ if(icon==='dashboard')return '<svg viewBox="0 0 128 128" aria-hidden="true"><path d="M12 59 64 16l52 43" fill="none" stroke="#72dfff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M25 54v57h78V54L64 22Z" fill="#0b2440" stroke="#d8f7ff" stroke-width="5" stroke-linejoin="round"/><path d="M51 111V76h26v35" fill="none" stroke="#72dfff" stroke-width="8" stroke-linejoin="round"/></svg>';
+ if(icon==='mods')return '<svg viewBox="0 0 128 128" aria-hidden="true"><path d="M48 13h32v18a14 14 0 1 1 0 28v18H48V59a14 14 0 1 0 0-28Z" fill="#a8eaff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M48 77H30a14 14 0 1 0-28 0v18h18a14 14 0 1 1 28 0v18h32V95a14 14 0 1 1 28 0v18h18V81a14 14 0 1 0-28 0H80V77Z" fill="#0b2440" stroke="#72dfff" stroke-width="5" stroke-linejoin="round" transform="translate(0 -8) scale(1)"/></svg>';
+ return '<svg viewBox="0 0 128 128" aria-hidden="true"><use href="'+new URL('assets/icons.svg#'+icon,baseUrl).href+'"></use></svg>';
+}
 moduleOrder.forEach((m,i)=>{
  const a=document.createElement('a');
  a.className='sc-item';
  a.dataset.module=m[0];
  a.href=new URL(m[2],routeBase).href;
- a.innerHTML='<span class="sc-icon"><svg viewBox="0 0 128 128" aria-hidden="true"><use href="'+new URL('assets/icons.svg#'+m[3],baseUrl).href+'"></use></svg></span><span class="sc-name"></span>';
+ a.innerHTML='<span class="sc-icon">'+radialIconMarkup(m[3])+'</span><span class="sc-name"></span>';
  a.querySelector('.sc-name').textContent=m[1];
  a.style.setProperty('--delay',(i*28)+'ms');
  a.style.setProperty('--angle',(i*360/moduleOrder.length-90)+'deg');
