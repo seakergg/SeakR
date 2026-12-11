@@ -15,7 +15,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   const anchor=document.getElementById('desktopToolchains')||document.getElementById('workspaceAiPanel')||document.getElementById('codeStudio')?.firstElementChild;
   if(anchor?.parentNode)anchor.parentNode.insertBefore(section,anchor.nextSibling);else document.querySelector('main')?.append(section);
 
-  let session=null,githubToken=null,githubUser=null,repositories=[],repoTree=[];
+  let session=null,githubToken=null,githubUser=null,githubSessionUserId=null,repositories=[],repoTree=[];
   const apiBase='https://api.github.com';
   const repoName=()=>$('ghRepo').value;
   const branchName=()=>$('ghBranch').value;
@@ -191,7 +191,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   }
   async function refreshAuth(){
     const {data,error}=await db.auth.getSession();if(error){message(error.message,'error');return;}
-    session=data.session;githubToken=session?.provider_token||githubToken;
+    const incoming=data.session,nextUserId=incoming?.user?.id||null;if(nextUserId!==githubSessionUserId){githubToken=null;githubUser=null;}session=incoming;githubSessionUserId=nextUserId;githubToken=session?.provider_token||null;
     if(!session?.user){githubToken=null;setButtons(false);status('SeakR-bejelentkezés szükséges');message('Előbb jelentkezz be a SeakR-fiókoddal.');return;}
     if(!githubToken){setButtons(false);status('GitHub-hozzáférés szükséges');message('A SeakR-fiók aktív. Kapcsold össze a GitHubot a repositoryk kezeléséhez.');return;}
     try{githubUser=await gh('/user');await loadRepos();}catch(error){githubToken=null;setButtons(false);status('GitHub újracsatlakoztatás szükséges');message(error.message,'error');}
@@ -211,8 +211,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
   $('ghBackupSelect').addEventListener('change',()=>{$('ghRestore').disabled=!$('ghBackupSelect').value;});
   $('ghRestore').addEventListener('click',async()=>{if(!confirm('A mentés új projektet vagy új Workspace-elemeket hoz létre. Folytatod?'))return;const b=$('ghRestore');b.disabled=true;try{await restoreBackup();}catch(error){message(error.message,'error');}finally{b.disabled=false;}});
   db.auth.onAuthStateChange((event,next)=>{
-    session=next;if(next?.provider_token)githubToken=next.provider_token;
-    if(event==='SIGNED_OUT'){githubToken=null;githubUser=null;}
+    const nextUserId=next?.user?.id||null;if(nextUserId!==githubSessionUserId){githubToken=null;githubUser=null;}session=next;githubSessionUserId=nextUserId;if(next?.provider_token)githubToken=next.provider_token;
+    if(event==='SIGNED_OUT'){githubToken=null;githubUser=null;githubSessionUserId=null;}
     if(githubToken&&next?.user)loadRepos().catch(error=>message(error.message,'error'));
     else if(next?.user){status('GitHub-hozzáférés szükséges');setButtons(false);}
     else{status('SeakR-bejelentkezés szükséges');setButtons(false);}
