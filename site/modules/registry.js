@@ -19,7 +19,6 @@ window.SEAKR_MODULES = [
   { id:'ai', name:'SeakR AI', category:'AI', description:'Szolgáltatófüggetlen beszélgetések és biztonságos modellkapcsolatok.', keywords:'mesterséges intelligencia chatbot keresés'.split(' '), status:'foundation', path:'ai/index.html', iconId:'ai', showInSwitcher:true, showInDashboard:true, showInJarvis:true, showInDirectory:true, accelerator:'CommandOrControl+9' },
   { id:'pulse', name:'Pulse', category:'Találkozók', description:'Közös időpontok és kiegyensúlyozott találkozóhelyek.', keywords:'találkozó időpont naptár'.split(' '), status:'live', path:'pulse/index.html', iconId:'pulse', showInSwitcher:true, showInDashboard:true, showInJarvis:true, showInDirectory:true },
   { id:'mods', name:'SeakR Mods', category:'Bővítmények', description:'Közösségi modok telepítése, kezelése és elkülönített futtatása.', keywords:'mod bővítmény plugin kiegészítő'.split(' '), status:'live', path:'mods/index.html', iconId:'mods', showInSwitcher:true, showInDashboard:true, showInJarvis:true, showInDirectory:true },
-  { id:'modules', name:'Modulközpont', category:'Rendszer', description:'A SeakR összes moduljának katalógusa.', keywords:'katalógus modulkezelés'.split(' '), status:'live', path:'modules/index.html', iconId:'modules', showInSwitcher:false, showInDashboard:true, showInJarvis:true, showInDirectory:false }
 ].map(module => Object.freeze({
   ...module,
   hash: module.hash || '',
