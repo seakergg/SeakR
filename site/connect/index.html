@@ -15,11 +15,15 @@
 <header class="hero"><h1>SEAKR</h1><p class="muted">Egy fiók a SeakR szolgáltatásaihoz.</p></header>
 <section class="card"><div class="row"><div><h2>Fiók állapota</h2><div id="accountText" class="muted">Konfiguráció ellenőrzése…</div></div><span id="accountBadge" class="status">Nincs kapcsolat</span></div><div id="message" class="notice" role="status">A bejelentkezéshez előbb be kell állítani a Seak Auth projektet.</div><div class="actions"><button id="openAppBtn" class="hidden">Megnyitás a SeakR alkalmazásban</button><button id="refreshBtn" class="secondary" disabled>Frissítés</button><button id="logoutBtn" class="danger hidden">Kijelentkezés</button></div></section>
 <section class="card"><h2>Szolgáltatói bejelentkezés</h2><p class="muted">Válaszd ki, mivel szeretnél belépni. A már meglévő fiókjaidat itt egyszerűen összekapcsolhatod.</p><div id="providers" class="grid"></div></section>
-<section class="card" id="pushCard"><div class="row"><div><h2>Push értesítések</h2><p class="muted">Értesítések akkor is, amikor a SeakR nincs megnyitva. A böngésző engedélye szükséges; bármikor kikapcsolhatod.</p></div><span id="pushBadge" class="status">Ellenőrzés…</span></div><div id="pushMessage" class="notice" role="status">A push értesítések állapotának ellenőrzése…</div><div class="actions"><button id="enablePushBtn" disabled>Push bekapcsolása</button><button id="testPushBtn" class="secondary" disabled>Tesztértesítés</button><button id="disablePushBtn" class="danger hidden">Kikapcsolás ezen az eszközön</button></div></section>\n<section id="identitiesCard" class="card hidden"><div class="row"><h2>Kapcsolt azonosítók</h2><span id="identityCount" class="status">0 db</span></div><div id="identities"></div><p class="foot">Egyetlen megmaradó belépési módot nem engedünk leválasztani. A fiókhoz tartozó szolgáltatói kapcsolatokat itt kezelheted.</p></section>
+<section class="card" id="pushCard"><div class="row"><div><h2>Push értesítések</h2><p class="muted">Értesítések akkor is, amikor a SeakR nincs megnyitva. A böngésző engedélye szükséges; bármikor kikapcsolhatod.</p></div><span id="pushBadge" class="status">Ellenőrzés…</span></div><div id="pushMessage" class="notice" role="status">A push értesítések állapotának ellenőrzése…</div><div class="actions"><button id="enablePushBtn" disabled>Push bekapcsolása</button><button id="testPushBtn" class="secondary" disabled>Tesztértesítés</button><button id="disablePushBtn" class="danger hidden">Kikapcsolás ezen az eszközön</button></div></section>\n
+<section class="card" id="supportCard"><div class="row"><div><h2>☕ Buy us a coffee</h2><p class="muted">Ha szívesen támogatnád a SeakR fejlesztését, banki átutalással megteheted.</p></div><button id="supportToggle" type="button" aria-expanded="false">Támogatás</button></div><div id="supportDetails" class="hidden"><div class="notice" id="supportInfo" role="status">Az átutalási adatok betöltése…</div><div class="actions"><button id="copySupportAccount" class="secondary" type="button" disabled>Számlaszám másolása</button><button id="copySupportIban" class="secondary" type="button" disabled>IBAN másolása</button></div><p class="foot">Az átutalás önkéntes. A támogatás nem jár automatikus szolgáltatással vagy előnnyel.</p></div></section>
+
+<section id="identitiesCard" class="card hidden"><div class="row"><h2>Kapcsolt azonosítók</h2><span id="identityCount" class="status">0 db</span></div><div id="identities"></div><p class="foot">Egyetlen megmaradó belépési módot nem engedünk leválasztani. A fiókhoz tartozó szolgáltatói kapcsolatokat itt kezelheted.</p></section>
 
 
 </main>
 <script src="./config.js"></script>
+<script src="./donation-config.js"></script>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const cfg=window.SEAK_AUTH_CONFIG||{};
@@ -131,6 +135,25 @@ async function refreshPushStatus(){const enable=$('enablePushBtn'),test=$('testP
 async function enablePush(){if(!session)return;const b=$('enablePushBtn');b.disabled=true;try{const publicKey=await pushConfig();const permission=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(permission!=='granted')throw new Error('Az értesítési engedély nem lett megadva.');const reg=await getPushRegistration();let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:base64UrlBytes(publicKey)});const {error}=await supabase.functions.invoke('seakr-push',{body:{action:'subscribe',subscription:sub.toJSON(),userAgent:navigator.userAgent}});if(error)throw error;pushMsg('A push értesítések ezen az eszközön bekapcsoltak.','success');await refreshPushStatus()}catch(e){pushMsg(e.message||'A push bekapcsolása nem sikerült.','error');await refreshPushStatus()}}
 async function disablePush(){try{const reg=await navigator.serviceWorker.getRegistration();const sub=await reg?.pushManager.getSubscription();if(sub){const {error}=await supabase.functions.invoke('seakr-push',{body:{action:'unsubscribe',endpoint:sub.endpoint}});if(error)throw error;await sub.unsubscribe()}pushMsg('A push értesítések ezen az eszközön kikapcsoltak.','success');await refreshPushStatus()}catch(e){pushMsg(e.message||'A push kikapcsolása nem sikerült.','error')}}
 async function testPush(){const b=$('testPushBtn');b.disabled=true;try{const {data,error}=await supabase.functions.invoke('seakr-push',{body:{action:'test'}});if(error)throw error;pushMsg(data?.sent?'Tesztértesítés elküldve.':'Nincs aktív push-előfizetés ezen a fiókon.','success')}catch(e){pushMsg(e.message||'A tesztértesítés nem sikerült.','error')}finally{b.disabled=false}}
+
+function initSupport(){
+ const config=window.SEAKR_DONATION_CONFIG||{};
+ const toggle=$('supportToggle'),details=$('supportDetails'),info=$('supportInfo');
+ const account=String(config.accountNumber||'').trim(),iban=String(config.iban||'').trim(),recipient=String(config.recipient||'').trim(),note=String(config.note||'SeakR támogatás').trim();
+ const hasDetails=!!(account||iban);
+ info.textContent=hasDetails?[
+  recipient?'Kedvezményezett: '+recipient:'',
+  account?'Számlaszám: '+account:'',
+  iban?'IBAN: '+iban:'',
+  note?'Közlemény: '+note:''
+ ].filter(Boolean).join('\\n'):'Az átutalási adatok még nincsenek megadva. A tulajdonos a site/connect/donation-config.js fájlban tudja beállítani őket.';
+ $('copySupportAccount').disabled=!account;$('copySupportIban').disabled=!iban;
+ toggle.addEventListener('click',()=>{const open=details.classList.toggle('hidden')===false;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Bezárás':'Támogatás'});
+ const copy=async value=>{try{await navigator.clipboard.writeText(value);info.textContent='A másolás sikerült.'}catch{info.textContent='A másolás nem sikerült. Jelöld ki és másold ki az adatot kézzel.'}};
+ $('copySupportAccount').addEventListener('click',()=>copy(account));$('copySupportIban').addEventListener('click',()=>copy(iban));
+}
+
+initSupport();
 renderProviders();setConfiguredState();
 $('enablePushBtn').addEventListener('click',enablePush);$('disablePushBtn').addEventListener('click',disablePush);$('testPushBtn').addEventListener('click',testPush);
 $('providers').addEventListener('click',e=>{const b=e.target.closest('button[data-provider]');if(b&&!b.disabled)oauth(b.dataset.provider,b.dataset.action)});
