@@ -63,11 +63,11 @@ for (const module of modules) {
 }
 const integrationChecks = [
   ['site/assets/module-transition.js', "registry.list()", 'A körmenü nem a közös regisztert használja.'],
-  ['site/dashboard/index.html', "SeakRModules?.list('dashboard')", 'A Dashboard nem a közös modul-runtime-ot használja.'],
-  ['site/dashboard/index.html', 'SeakRModules?.href(m)', 'A Dashboard nem a root-aware modulútvonalat használja.'],
+  ['site/dashboard/dashboard-app.jsx', 'SeakRModules?.list("dashboard")', 'A Dashboard nem a közös modul-runtime-ot használja.'],
+  ['site/dashboard/dashboard-app.jsx', 'SeakRModules?.href(item)', 'A Dashboard nem a root-aware modulútvonalat használja.'],
   ['site/jarvis/index.html', "SeakRModules?.list('jarvis')", 'A Jarvis nem a közös modul-runtime-ot használja.'],
   ['site/jarvis/index.html', 'SeakRModules?.href(m)', 'A Jarvis nem a root-aware modulútvonalat használja.'],
-  ['site/dashboard/index.html', "SeakRModules?.search(q,'dashboard')", 'A Dashboard nem a közös keresőmotort használja.'],
+  ['site/dashboard/dashboard-app.jsx', 'SeakRModules?.search(query, "dashboard")', 'A Dashboard nem a közös keresőmotort használja.'],
   ['site/model3d/index.html', 'module-transition.js', 'A 3D Studio nincs bekötve a közös navigációba.'],
   ['desktop/main.cjs', 'registrySandbox.window.SEAKR_MODULES', 'A desktop menü nem a közös modulregisztert használja.']
 ];
