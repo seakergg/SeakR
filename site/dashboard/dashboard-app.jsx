@@ -16,6 +16,20 @@ const readArray = (key) => {
 const moduleHref = (item) => window.SeakRModules?.href(item) || new URL(item.href, location.href).href;
 const moduleIcon = (item) => window.SeakRModules?.iconHref(item) || new URL(item.icon, location.href).href;
 
+const ModuleCard = React.memo(function ModuleCard({ item, favorite, onRemember, onToggleFavorite }) {
+  return <div className="module-card-row">
+    <a className="module" href={moduleHref(item)} data-module={item.id} onClick={() => onRemember(item.id)}>
+      <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
+      <span><strong>{item.name}</strong><small>{item.description}</small></span>
+      <i className={"module-status " + (item.status === "foundation" ? "foundation" : "")}
+        title={item.status === "foundation" ? "Alapozás" : "Elérhető"} />
+    </a>
+    <button type="button" className="fav-toggle" data-favorite={item.id}
+      aria-label={(favorite ? "Eltávolítás a kedvencekből: " : "Kedvencekhez adás: ") + item.name}
+      aria-pressed={favorite} onClick={() => onToggleFavorite(item.id)}>{favorite ? "★" : "☆"}</button>
+  </div>;
+});
+
 function LiveClock() {
   const [now, setNow] = useState(() => new Date());
 
@@ -68,6 +82,15 @@ function DashboardApp() {
     const next = [id, ...readArray("seakr-recent-modules").filter((entry) => entry !== id)].slice(0, 5);
     try { localStorage.setItem("seakr-recent-modules", JSON.stringify(next)); } catch {}
     setRecentIds(next);
+  }, []);
+
+  const toggleFavorite = useCallback((id) => {
+    setFavorites((current) => {
+      const next = current.includes(id) ? current.filter((entry) => entry !== id) : [id, ...current];
+      try { localStorage.setItem("seakr-dashboard-favorites-v1", JSON.stringify(next)); } catch {}
+      window.dispatchEvent(new Event("seakr:favorites-changed"));
+      return next;
+    });
   }, []);
 
   const refreshActivity = useCallback(() => setActivity(window.SeakRCore?.getActivity?.() || readArray("seakr-core-activity-v1")), []);
@@ -152,23 +175,9 @@ function DashboardApp() {
     ) : <span className="empty">A használt moduljaid itt jelennek meg.</span>, document.getElementById("recentModules"))}
 
     {createPortal(filtered.map((item) =>
-      <div className="module-card-row" key={item.id}>
-        <a className="module" href={moduleHref(item)} data-module={item.id} onClick={() => remember(item.id)}>
-          <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
-          <span><strong>{item.name}</strong><small>{item.description}</small></span>
-          <i className={"module-status " + (item.status === "foundation" ? "foundation" : "")}
-            title={item.status === "foundation" ? "Alapozás" : "Elérhető"} />
-        </a>
-        <button type="button" className="fav-toggle" data-favorite={item.id}
-          aria-label={(favorites.includes(item.id) ? "Eltávolítás a kedvencekből: " : "Kedvencekhez adás: ") + item.name}
-          aria-pressed={favorites.includes(item.id)} onClick={() => {
-            const next = favorites.includes(item.id) ? favorites.filter((id) => id !== item.id) : [item.id, ...favorites];
-            try { localStorage.setItem("seakr-dashboard-favorites-v1", JSON.stringify(next)); } catch {}
-            setFavorites(next);
-            window.dispatchEvent(new Event("seakr:favorites-changed"));
-          }}>{favorites.includes(item.id) ? "★" : "☆"}</button>
-      </div>), document.getElementById("moduleGrid"))}
-
+      <ModuleCard key={item.id} item={item} favorite={favorites.includes(item.id)}
+        onRemember={remember} onToggleFavorite={toggleFavorite} />
+    ), document.getElementById("moduleGrid"))}
     {createPortal(<div className="empty" hidden={filtered.length > 0}>Nincs találat. Próbálj másik keresőkifejezést.</div>, document.getElementById("noResults"))}
 
     {createPortal(<div className="command-box">
