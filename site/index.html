@@ -580,5 +580,25 @@ run();
 </script>
 <script src="./assets/seakr-fx.js"></script>
 <script src="./assets/seakr-ambient.js"></script>
+<script>
+(function(){
+ if(!window.Capacitor?.isNativePlatform?.())return;
+ const app=window.Capacitor?.Plugins?.App;
+ if(!app?.addListener)return;
+ let routed=false;
+ const route=(rawUrl)=>{
+  if(routed||typeof rawUrl!=='string')return;
+  try{
+   const url=new URL(rawUrl);
+   if(url.protocol!=='hu.seakk.app:'||url.hostname!=='oauth')return;
+   routed=true;
+   if(url.searchParams.get('startTransfer')==='1')location.replace('./connect/?transfer=start');
+   else location.replace('./connect/?oauth_url='+encodeURIComponent(rawUrl));
+  }catch(error){console.warn('SeakR app-link routing failed',error)}
+ };
+ app.addListener('appUrlOpen',event=>route(event.url));
+ app.getLaunchUrl?.().then(launch=>{if(launch?.url)route(launch.url)}).catch(error=>console.warn('SeakR launch URL check failed',error));
+})();
+</script>
 </body>
 </html>
