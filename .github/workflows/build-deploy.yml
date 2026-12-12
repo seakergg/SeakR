@@ -24,6 +24,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install web build dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build React-powered dashboard
+        run: npm run build
       - name: Prepare SeakR web app icon
         run: node scripts/prepare-android-icons.mjs
       - name: Validate module registry before Pages deployment
@@ -85,6 +89,8 @@ jobs:
           node --check scripts/prepare-android-icons.mjs
       - name: Install dependencies
         run: npm install
+      - name: Build React-powered dashboard
+        run: npm run build
       - name: Create Android project
         run: npx cap add android
       - name: Apply SeakR Android launcher icon
@@ -254,6 +260,8 @@ jobs:
           node --check site/workspace/scans.js
       - name: Install dependencies
         run: npm install
+      - name: Build React-powered dashboard
+        run: npm run build
       - name: Add iOS project
         run: npx cap add ios
       - name: Configure Jarvis speech and app URL permissions
@@ -304,6 +312,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Build React-powered dashboard
+        run: npm run build
       - name: Prepare SeakR desktop and browser icons
         run: node scripts/prepare-android-icons.mjs
       - name: Check JavaScript syntax
