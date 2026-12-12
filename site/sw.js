@@ -1,11 +1,11 @@
-const CACHE='seakr-shell-v68';
+const CACHE='seakr-shell-v69';
 const ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './seakk/','./seakk/index.html','./seakk/manifest.json',
  './connect/','./connect/index.html','./connect/config.js',
  './chat/','./chat/index.html','./social/','./social/index.html',
  './communities/','./communities/index.html',
- './dashboard/','./dashboard/index.html','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
+ './dashboard/','./dashboard/index.html','./dashboard/dashboard-app.js','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
  './modules/','./modules/index.html','./modules/registry.js','./modules/runtime.js',
  './appearance/','./appearance/index.html','./focus/','./focus/index.html',
  './workspace/','./workspace/index.html','./workspace/runtime.js','./workspace/remote-runner.js','./workspace/editor-languages.js','./workspace/github-repos.js','./workspace/scans.js','./workspace/model-editor.js',
