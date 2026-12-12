@@ -53,7 +53,7 @@ async function startNativeSessionTransfer(){
   const publicBytes=new Uint8Array(await crypto.subtle.exportKey('spki',pair.publicKey));
   const privateBytes=new Uint8Array(await crypto.subtle.exportKey('pkcs8',pair.privateKey));
   const keyId=await transferKeyId(publicBytes);
-  sessionStorage.setItem('seakr_session_transfer_v1',JSON.stringify({keyId,privateKey:transferB64Url(privateBytes),expiresAt:Date.now()+180000}));
+  localStorage.setItem('seakr_session_transfer_v1',JSON.stringify({keyId,privateKey:transferB64Url(privateBytes),expiresAt:Date.now()+180000}));
   const target=new URL(cfg.redirectUrl||'https://seakergg.github.io/SeakR/connect/');
   target.searchParams.set('transfer','complete');
   target.searchParams.set('pub',transferB64Url(publicBytes));
@@ -62,7 +62,7 @@ async function startNativeSessionTransfer(){
   if(!browser?.open)throw new Error('A biztonságos böngészőmodul nem érhető el. Frissítsd az alkalmazást.');
   msg('A böngészőben ellenőrzöm a bejelentkezést, majd titkosítva átadom az alkalmazásnak.','success');
   await browser.open({url:target.href,presentationStyle:'popover'});
- }catch(e){sessionStorage.removeItem('seakr_session_transfer_v1');msg(e.message||'A munkamenet-átadás indítása nem sikerült.','error')}
+ }catch(e){localStorage.removeItem('seakr_session_transfer_v1');msg(e.message||'A munkamenet-átadás indítása nem sikerült.','error')}
 }
 async function completeBrowserSessionTransfer(){
  try{
@@ -92,7 +92,7 @@ async function completeBrowserSessionTransfer(){
  }catch(e){msg(e.message||'A munkamenet titkosítása nem sikerült.','error')}
 }
 async function redeemNativeSessionTransfer(code,keyId){
- const raw=sessionStorage.getItem('seakr_session_transfer_v1');
+ const raw=localStorage.getItem('seakr_session_transfer_v1');
  if(!raw)throw new Error('Az átadási kulcs lejárt vagy az alkalmazás újraindult. Indítsd újra az átadást.');
  const saved=JSON.parse(raw);
  if(saved.keyId!==keyId||saved.expiresAt<Date.now())throw new Error('Az átadási kulcs lejárt vagy nem ehhez a kéréshez tartozik.');
@@ -108,7 +108,7 @@ async function redeemNativeSessionTransfer(code,keyId){
  const {data:result,error:sessionError}=await supabase.auth.setSession({access_token:payload.access_token,refresh_token:payload.refresh_token});
  if(sessionError)throw sessionError;
  if(result.session?.user?.id!==payload.user_id){await supabase.auth.signOut();throw new Error('A munkamenet-fiók ellenőrzése nem sikerült.')}
- sessionStorage.removeItem('seakr_session_transfer_v1');
+ localStorage.removeItem('seakr_session_transfer_v1');
  session=result.session;
  renderAccount();
  msg('A böngészős munkamenet biztonságosan átkerült az alkalmazásba.','success');
