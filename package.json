@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node scripts/check-inline-js.mjs",
+    "build": "node scripts/build-dashboard.mjs && node scripts/check-inline-js.mjs",
     "desktop:win": "node scripts/prepare-android-icons.mjs && node scripts/prepare-app-icons.mjs && electron-builder --win nsis --x64 --publish never",
     "desktop:mac": "node scripts/prepare-android-icons.mjs && node scripts/prepare-app-icons.mjs && electron-builder --mac dmg --universal --publish never",
     "install": "node -e \"console.log('Native desktop controller is built in desktop CI only')\""
@@ -19,13 +19,16 @@
     "@capacitor-community/speech-recognition": "^7.0.1",
     "node-addon-api": "^8.3.1",
     "@capacitor/geolocation": "^7.1.8",
-    "ws": "^8.18.3"
+    "ws": "^8.18.3",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.0.0",
     "electron": "^34.0.0",
     "electron-builder": "^26.0.12",
-    "node-gyp": "^11.2.0"
+    "node-gyp": "^11.2.0",
+    "esbuild": "^0.25.5"
   },
   "build": {
     "appId": "hu.seak.seakr.desktop",
