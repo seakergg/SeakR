@@ -50,8 +50,10 @@ details[open]>:not(summary){animation:seakr-slide-in .18s ease both}
 @media(max-width:760px){main.wrap,.wrap,.container,.page-shell,.app-shell{padding-inline:12px}.row{align-items:stretch}.row>*{min-width:0}.filters{margin-inline:-2px}.editor-actions{display:flex;flex-wrap:wrap}.card,.panel{padding:12px}}
 `;
 document.head.append(polish);
+const actionGroupSelector='.editor-actions,.actions,.toolbar-actions,.action-row';
 function polishActionGroups(root=document){
- for(const group of root.querySelectorAll('.editor-actions,.actions,.toolbar-actions,.action-row')){
+ const groups=[...(root.matches?.(actionGroupSelector)?[root]:[]),...root.querySelectorAll(actionGroupSelector)];
+ for(const group of groups){
   if(group.dataset.seakrActions==='1')continue;
   const candidates=[...group.querySelectorAll(':scope > button.secondary,:scope > button.danger,:scope > button.ghost')].filter(button=>!button.closest('details'));
   if(candidates.length<2)continue;
@@ -61,7 +63,21 @@ function polishActionGroups(root=document){
  }
 }
 polishActionGroups();
-const polishObserver=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1){if(node.matches?.('.editor-actions'))polishActionGroups(node.parentElement||document);else if(node.querySelector?.('.editor-actions'))polishActionGroups(node)}});
+let polishFrame=0;
+const polishRoots=new Set();
+const polishObserver=new MutationObserver(records=>{
+ for(const record of records)for(const node of record.addedNodes){
+  if(node.nodeType!==1)continue;
+  if(node.matches?.(actionGroupSelector))polishRoots.add(node);
+  else if(node.querySelector?.(actionGroupSelector))polishRoots.add(node);
+ }
+ if(!polishRoots.size||polishFrame)return;
+ polishFrame=requestAnimationFrame(()=>{
+  polishFrame=0;
+  const roots=[...polishRoots];polishRoots.clear();
+  for(const root of roots)if(root.isConnected)polishActionGroups(root);
+ });
+});
 polishObserver.observe(document.body,{childList:true,subtree:true});
 polish.textContent+=`
 body:has(#codeStudio) .layout{grid-template-columns:minmax(235px,.78fr) minmax(0,1.55fr);gap:14px}
