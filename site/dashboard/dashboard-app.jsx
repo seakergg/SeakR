@@ -154,7 +154,7 @@ function DashboardApp() {
             setFavorites(next);
             window.dispatchEvent(new Event("seakr:favorites-changed"));
           }}>{favorites.includes(item.id) ? "★" : "☆"}</button>
-      </div>, document.getElementById("moduleGrid"))}
+      </div>), document.getElementById("moduleGrid"))}
 
     {createPortal(<div className="empty" hidden={filtered.length > 0}>Nincs találat. Próbálj másik keresőkifejezést.</div>, document.getElementById("noResults"))}
 
