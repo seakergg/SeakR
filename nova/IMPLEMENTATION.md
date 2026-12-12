@@ -10,8 +10,10 @@ A first runnable browser prototype lives at `site/nova/index.html`.
 - No credentials are embedded in repository files.
 
 ## Important prototype limitations
-- The OpenAI key is stored in this browser's localStorage when saved. This is acceptable only for a personal development preview on a trusted device; it is not production-grade secret storage. Do not use this on a shared device.
-- The compatible endpoint must be reachable from the browser and allow CORS.
+- Provider credentials are held only in page memory for the current session; they are excluded from localStorage and conversation exports. Clearing the key or closing/reloading the page ends that in-memory session.
+- The compatible endpoint must be reachable from the browser and allow CORS. HTTPS is required for remote endpoints; plain HTTP is accepted only for localhost/loopback development endpoints.
+- Remote requests have a 90-second timeout and report timeout/API errors in the UI.
+- Changing the local model ID causes the WebLLM engine to unload the previous model (when supported by the runtime) and load the selected model instead of silently reusing the old engine.
 - Local WebGPU model download and inference depend on browser support, GPU memory, and device capability. Mobile support is not guaranteed.
 - No voice, background listening, headset gesture activation, native Android actions, cloud sync, or desktop-native tools are implemented yet.
 - This is a standalone preview page, not yet an Android installable release and not integrated into SeakR AI.
