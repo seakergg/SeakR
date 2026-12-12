@@ -13,13 +13,12 @@ const url = Deno.env.get("SUPABASE_URL") || "";
 const secretKeys = (() => { try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"); } catch { return {}; } })();
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || secretKeys.default || "";
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-const TABLE = "session_transfers";
-const SCHEMA = "seakr_private";
+const TABLE = "seakr_session_transfers";
 
 function base64Url(bytes: Uint8Array) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).split("+").join("-").split("/").join("_").replace(/=+$/g, "");
 }
 async function sha256(value: string) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)));
@@ -66,11 +65,10 @@ Deno.serve(async (req: Request) => {
       const now = new Date();
       const expiresAt = new Date(now.getTime() + 2 * 60 * 1000).toISOString();
 
-      // Keep at most one pending handoff per account; all secrets remain encrypted client-side.
-      const { error: clearError } = await admin.schema(SCHEMA).from(TABLE).delete().eq("user_id", user.id);
+      const { error: clearError } = await admin.from(TABLE).delete().eq("user_id", user.id);
       if (clearError) throw clearError;
 
-      const { error: insertError } = await admin.schema(SCHEMA).from(TABLE).insert({
+      const { error: insertError } = await admin.from(TABLE).insert({
         code_hash: codeHash,
         user_id: user.id,
         key_id: keyId,
@@ -93,7 +91,7 @@ Deno.serve(async (req: Request) => {
       }
       const codeHash = await sha256(code);
       const now = new Date().toISOString();
-      const { data, error } = await admin.schema(SCHEMA).from(TABLE)
+      const { data, error } = await admin.from(TABLE)
         .update({ redeemed_at: now })
         .eq("code_hash", codeHash)
         .eq("key_id", keyId)
@@ -104,7 +102,6 @@ Deno.serve(async (req: Request) => {
       if (error) throw error;
       if (!data) return json({ error: "The transfer code is invalid, expired, or already used" }, 410);
 
-      // The returned data is ciphertext encrypted to the app's ephemeral public key.
       return json({ ok: true, wrappedKey: data.wrapped_key, iv: data.iv, ciphertext: data.ciphertext });
     }
 
