@@ -5,6 +5,7 @@ A first runnable browser prototype lives at `site/nova/index.html`.
 ## Included
 - Isolated NOVA page; existing SeakR AI routes and files are untouched.
 - Local conversation history, rename/delete, and settings stored in browser localStorage.
+- JSON conversation export and validated JSON import. Imports are size/count bounded, accept only user/assistant messages, assign fresh IDs, and merge without replacing existing history.
 - Provider switch: browser-local WebLLM (WebGPU), OpenAI API, or an OpenAI-compatible endpoint (including Ollama/LM Studio when configured for browser CORS).
 - Model loading progress and visible errors.
 - No credentials are embedded in repository files.
