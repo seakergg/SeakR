@@ -597,7 +597,7 @@ run();
   }catch(error){console.warn('SeakR app-link routing failed',error)}
  };
  app.addListener('appUrlOpen',event=>route(event.url));
- app.getLaunchUrl?.().then(launch=>{if(launch?.url)route(launch.url)}).catch(error=>console.warn('SeakR launch URL check failed',error));
+ if(app.getLaunchUrl)app.getLaunchUrl().then(launch=>{if(launch?.url)route(launch.url)}).catch(error=>console.warn('SeakR launch URL check failed',error));
 })();
 </script>
 </body>
