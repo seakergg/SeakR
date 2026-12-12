@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node scripts/build-dashboard.mjs && node scripts/check-inline-js.mjs",
+    "build": "node scripts/build-dashboard.mjs && node scripts/build-nova-voice.mjs && node scripts/check-inline-js.mjs",
     "desktop:win": "node scripts/prepare-android-icons.mjs && node scripts/prepare-app-icons.mjs && electron-builder --win nsis --x64 --publish never",
     "desktop:mac": "node scripts/prepare-android-icons.mjs && node scripts/prepare-app-icons.mjs && electron-builder --mac dmg --universal --publish never",
     "install": "node -e \"console.log('Native desktop controller is built in desktop CI only')\""
