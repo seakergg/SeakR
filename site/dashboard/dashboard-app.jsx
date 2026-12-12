@@ -129,7 +129,7 @@ function DashboardApp() {
 
   return <>
     <label className="search">
-      <input id="moduleSearch" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+      <input id="moduleSearch" type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape" && query) setQuery(""); }}
         placeholder="Modul vagy feladat keresése…" autoComplete="off" aria-label="Keresés a SeakR moduljai között" />
       <kbd>Ctrl K</kbd>
     </label>
