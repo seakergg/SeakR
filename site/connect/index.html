@@ -42,7 +42,82 @@ async function renderIdentities(){if(!session)return;const {data,error}=await su
 const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==='android'||window.Capacitor?.getPlatform?.()==='ios');
 const nativeOAuthRedirect='hu.seakk.app://oauth/';
 let nativeOAuthOpening=false;
-async function finishOAuthUrl(rawUrl){try{const u=new URL(rawUrl);if(u.protocol!=='hu.seakk.app:'||u.hostname!=='oauth')return false;const error=u.searchParams.get('error_description')||u.searchParams.get('error');if(error){msg('A szolgáltatói bejelentkezés nem sikerült: '+error,'error');return true}const code=u.searchParams.get('code');if(code){const {data,error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);if(exchangeError)throw exchangeError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();const browser=window.Capacitor?.Plugins?.Browser;if(browser?.close)await browser.close().catch(()=>{});return true}const hash=new URLSearchParams(u.hash.replace(/^#/,''));const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');if(access_token&&refresh_token){const {data,error:sessionError}=await supabase.auth.setSession({access_token,refresh_token});if(sessionError)throw sessionError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();return true}return false}catch(e){msg(e.message||'Az alkalmazásba történő visszatérés nem sikerült.','error');return true}}
+
+function transferB64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/g,'')}
+function transferBytes(value){const padded=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);const raw=atob(padded);return Uint8Array.from(raw,c=>c.charCodeAt(0))}
+async function transferKeyId(publicBytes){return transferB64Url(new Uint8Array(await crypto.subtle.digest('SHA-256',publicBytes)))}
+async function startNativeSessionTransfer(){
+ try{
+  if(!crypto?.subtle)throw new Error('A biztonságos titkosítás ezen az eszközön nem érhető el.');
+  const pair=await crypto.subtle.generateKey({name:'RSA-OAEP',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+  const publicBytes=new Uint8Array(await crypto.subtle.exportKey('spki',pair.publicKey));
+  const privateBytes=new Uint8Array(await crypto.subtle.exportKey('pkcs8',pair.privateKey));
+  const keyId=await transferKeyId(publicBytes);
+  sessionStorage.setItem('seakr_session_transfer_v1',JSON.stringify({keyId,privateKey:transferB64Url(privateBytes),expiresAt:Date.now()+180000}));
+  const target=new URL(cfg.redirectUrl||'https://seakergg.github.io/SeakR/connect/');
+  target.searchParams.set('transfer','complete');
+  target.searchParams.set('pub',transferB64Url(publicBytes));
+  target.searchParams.set('kid',keyId);
+  const browser=window.Capacitor?.Plugins?.Browser;
+  if(!browser?.open)throw new Error('A biztonságos böngészőmodul nem érhető el. Frissítsd az alkalmazást.');
+  msg('A böngészőben ellenőrzöm a bejelentkezést, majd titkosítva átadom az alkalmazásnak.','success');
+  await browser.open({url:target.href,presentationStyle:'popover'});
+ }catch(e){sessionStorage.removeItem('seakr_session_transfer_v1');msg(e.message||'A munkamenet-átadás indítása nem sikerült.','error')}
+}
+async function completeBrowserSessionTransfer(){
+ try{
+  const params=new URLSearchParams(location.search);
+  const publicBytes=transferBytes(params.get('pub')||'');
+  const keyId=params.get('kid')||'';
+  if(await transferKeyId(publicBytes)!==keyId)throw new Error('Érvénytelen alkalmazáskulcs.');
+  const {data:sessionData,error:sessionError}=await supabase.auth.getSession();
+  if(sessionError)throw sessionError;
+  const current=sessionData.session;
+  if(!current?.access_token||!current?.refresh_token||!current.user?.id)throw new Error('A böngészőben nincs aktív SeakR-munkamenet. Jelentkezz be, majd próbáld újra.');
+  const publicKey=await crypto.subtle.importKey('spki',publicBytes,{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+  const aesKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
+  const rawAes=new Uint8Array(await crypto.subtle.exportKey('raw',aesKey));
+  const wrappedKey=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},publicKey,rawAes));
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const payload=new TextEncoder().encode(JSON.stringify({access_token:current.access_token,refresh_token:current.refresh_token,user_id:current.user.id}));
+  const ciphertext=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},aesKey,payload));
+  const {data,error}=await supabase.functions.invoke('seakr-session-transfer',{body:{action:'create',keyId,wrappedKey:transferB64Url(wrappedKey),iv:transferB64Url(iv),ciphertext:transferB64Url(ciphertext)}});
+  if(error)throw error;
+  if(!data?.code)throw new Error('A szerver nem adott átadókódot.');
+  const callback=new URL(nativeOAuthRedirect+'transfer');
+  callback.searchParams.set('code',data.code);
+  callback.searchParams.set('kid',keyId);
+  msg('A titkosított átadás elkészült. Visszatérés az alkalmazásba…','success');
+  location.href=callback.href;
+ }catch(e){msg(e.message||'A munkamenet titkosítása nem sikerült.','error')}
+}
+async function redeemNativeSessionTransfer(code,keyId){
+ const raw=sessionStorage.getItem('seakr_session_transfer_v1');
+ if(!raw)throw new Error('Az átadási kulcs lejárt vagy az alkalmazás újraindult. Indítsd újra az átadást.');
+ const saved=JSON.parse(raw);
+ if(saved.keyId!==keyId||saved.expiresAt<Date.now())throw new Error('Az átadási kulcs lejárt vagy nem ehhez a kéréshez tartozik.');
+ const {data,error}=await supabase.functions.invoke('seakr-session-transfer',{body:{action:'redeem',code,keyId}});
+ if(error)throw error;
+ if(!data?.wrappedKey||!data?.iv||!data?.ciphertext)throw new Error('A titkosított munkamenet nem érkezett meg.');
+ const privateKey=await crypto.subtle.importKey('pkcs8',transferBytes(saved.privateKey),{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+ const rawAes=await crypto.subtle.decrypt({name:'RSA-OAEP'},privateKey,transferBytes(data.wrappedKey));
+ const aesKey=await crypto.subtle.importKey('raw',rawAes,{name:'AES-GCM'},false,['decrypt']);
+ const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv:transferBytes(data.iv)},aesKey,transferBytes(data.ciphertext));
+ const payload=JSON.parse(new TextDecoder().decode(clear));
+ if(typeof payload.access_token!=='string'||typeof payload.refresh_token!=='string'||typeof payload.user_id!=='string')throw new Error('A visszafejtett munkamenet érvénytelen.');
+ const {data:result,error:sessionError}=await supabase.auth.setSession({access_token:payload.access_token,refresh_token:payload.refresh_token});
+ if(sessionError)throw sessionError;
+ if(result.session?.user?.id!==payload.user_id){await supabase.auth.signOut();throw new Error('A munkamenet-fiók ellenőrzése nem sikerült.')}
+ sessionStorage.removeItem('seakr_session_transfer_v1');
+ session=result.session;
+ renderAccount();
+ msg('A böngészős munkamenet biztonságosan átkerült az alkalmazásba.','success');
+ await renderIdentities();
+ await refreshPushStatus();
+ const browser=window.Capacitor?.Plugins?.Browser;
+ if(browser?.close)await browser.close().catch(()=>{});
+}
+async function finishOAuthUrl(rawUrl){try{const u=new URL(rawUrl);if(u.protocol!=='hu.seakk.app:'||u.hostname!=='oauth')return false;const transferCode=u.pathname==='/transfer'?u.searchParams.get('code'):null;const transferKid=u.pathname==='/transfer'?u.searchParams.get('kid'):null;if(transferCode&&transferKid){await redeemNativeSessionTransfer(transferCode,transferKid);return true}const error=u.searchParams.get('error_description')||u.searchParams.get('error');if(error){msg('A szolgáltatói bejelentkezés nem sikerült: '+error,'error');return true}const code=u.searchParams.get('code');if(code){const {data,error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);if(exchangeError)throw exchangeError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();const browser=window.Capacitor?.Plugins?.Browser;if(browser?.close)await browser.close().catch(()=>{});return true}const hash=new URLSearchParams(u.hash.replace(/^#/,''));const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');if(access_token&&refresh_token){const {data,error:sessionError}=await supabase.auth.setSession({access_token,refresh_token});if(sessionError)throw sessionError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();return true}return false}catch(e){msg(e.message||'Az alkalmazásba történő visszatérés nem sikerült.','error');return true}}
 async function installNativeOAuthListener(){if(!nativeApp)return;const app=window.Capacitor?.Plugins?.App;if(!app?.addListener)return;await app.addListener('appUrlOpen',event=>finishOAuthUrl(event.url));try{const launch=await app.getLaunchUrl?.();if(launch?.url)await finishOAuthUrl(launch.url)}catch(e){console.warn('OAuth launch URL check failed',e)}}
 async function oauth(provider,action){if(!supabase)return;if(action==='link'&&!session){msg('Előbb jelentkezz be, utána tudsz új szolgáltatói fiókot kapcsolni.','error');return}msg(action==='link'?'Kapcsolódás indítása…':'Bejelentkezés indítása…');const redirectTo=nativeApp?nativeOAuthRedirect:(cfg.redirectUrl||location.href.split('#')[0].split('?')[0]);const options={redirectTo,skipBrowserRedirect:nativeApp};if(provider==='azure')options.scopes='openid email';const result=action==='link'?await supabase.auth.linkIdentity({provider,options}):await supabase.auth.signInWithOAuth({provider,options});if(result.error){msg(result.error.message,'error');return}if(nativeApp){if(!result.data?.url){msg('A szolgáltatói bejelentkezési URL nem érkezett meg.','error');return}const browser=window.Capacitor?.Plugins?.Browser;if(!browser?.open){msg('Az alkalmazás böngészőmodulja nem érhető el. Frissítsd az alkalmazást.','error');return}try{nativeOAuthOpening=true;await browser.open({url:result.data.url,presentationStyle:'popover'});}catch(e){msg(e.message||'A bejelentkezési ablak nem nyitható meg.','error')}finally{nativeOAuthOpening=false}}}
 async function unlinkIdentity(identity){if(!supabase)return;const {data,error}=await supabase.auth.getUserIdentities();if(error){msg(error.message,'error');return}if((data?.identities||[]).length<2){msg('Legalább két bejelentkezési módnak meg kell maradnia.','error');return}if(!confirm('Biztosan leválasztod ezt a szolgáltatói azonosítót: '+identity.provider+'?'))return;const {error:unlinkError}=await supabase.auth.unlinkIdentity(identity);if(unlinkError)msg(unlinkError.message,'error');else{msg('A szolgáltatói azonosító leválasztva.','success');await renderIdentities()}}
@@ -59,9 +134,9 @@ async function testPush(){const b=$('testPushBtn');b.disabled=true;try{const {da
 renderProviders();setConfiguredState();
 $('enablePushBtn').addEventListener('click',enablePush);$('disablePushBtn').addEventListener('click',disablePush);$('testPushBtn').addEventListener('click',testPush);
 $('providers').addEventListener('click',e=>{const b=e.target.closest('button[data-provider]');if(b&&!b.disabled)oauth(b.dataset.provider,b.dataset.action)});
-$('refreshBtn').addEventListener('click',refresh);$('openAppBtn').addEventListener('click',()=>{if(nativeApp)return;msg('A SeakR alkalmazás megnyitása… Ha az alkalmazásban még nincs aktív munkamenet, ott válaszd ki újra a GitHub-belépést.','success');window.location.href=nativeOAuthRedirect;});
+$('refreshBtn').addEventListener('click',refresh);$('openAppBtn').addEventListener('click',()=>{if(nativeApp)return;msg('A SeakR alkalmazás megnyitása és a munkamenet biztonságos előkészítése…','success');window.location.href=nativeOAuthRedirect+'?startTransfer=1';});
 $('logoutBtn').addEventListener('click',async()=>{const {error}=await supabase.auth.signOut();if(error)msg(error.message,'error');else{session=null;renderAccount();msg('Sikeresen kijelentkeztél.','success')}});
-if(configured){supabase=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:!nativeApp}});supabase.auth.onAuthStateChange(async(event,newSession)=>{session=newSession;renderAccount();if(newSession){msg('Sikeres bejelentkezés.','success');await renderIdentities();await refreshPushStatus()}else{$('identitiesCard').classList.add('hidden');await refreshPushStatus()}});$('accountText').textContent='Kapcsolódás…';await installNativeOAuthListener();refresh()}
+if(configured){supabase=createClient(cfg.supabaseUrl,cfg.supabaseAnonKey,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:!nativeApp}});supabase.auth.onAuthStateChange(async(event,newSession)=>{session=newSession;renderAccount();if(newSession){msg('Sikeres bejelentkezés.','success');await renderIdentities();await refreshPushStatus()}else{$('identitiesCard').classList.add('hidden');await refreshPushStatus()}});$('accountText').textContent='Kapcsolódás…';await installNativeOAuthListener();await refresh();const transferParams=new URLSearchParams(location.search);if(nativeApp&&transferParams.get('transfer')==='start')await startNativeSessionTransfer();else if(!nativeApp&&transferParams.get('transfer')==='complete')await completeBrowserSessionTransfer();const pendingOAuthUrl=transferParams.get('oauth_url');if(nativeApp&&pendingOAuthUrl)await finishOAuthUrl(pendingOAuthUrl)}
 </script>
 <script src="../assets/module-transition.js"></script>
 <script src="../assets/seakr-fx.js"></script>
