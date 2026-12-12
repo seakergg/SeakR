@@ -14,6 +14,7 @@ A first runnable browser prototype lives at `site/nova/index.html`.
 - Provider credentials are held only in page memory for the current session; they are excluded from localStorage and conversation exports. Clearing the key or closing/reloading the page ends that in-memory session.
 - The compatible endpoint must be reachable from the browser and allow CORS. HTTPS is required for remote endpoints; plain HTTP is accepted only for localhost/loopback development endpoints.
 - Remote requests have a 90-second timeout and report timeout/API errors in the UI.
+- Active remote requests can be cancelled with the Stop control; cancellation is shown separately from provider failures. Local WebLLM inference is not presented as cancellable because the current runtime adapter does not expose a reliable abort contract.
 - Changing the local model ID causes the WebLLM engine to unload the previous model (when supported by the runtime) and load the selected model instead of silently reusing the old engine.
 - Local WebGPU model download and inference depend on browser support, GPU memory, and device capability. Mobile support is not guaranteed.
 - No voice, background listening, headset gesture activation, native Android actions, cloud sync, or desktop-native tools are implemented yet.
