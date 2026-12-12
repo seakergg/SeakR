@@ -16,12 +16,34 @@ const readArray = (key) => {
 const moduleHref = (item) => window.SeakRModules?.href(item) || new URL(item.href, location.href).href;
 const moduleIcon = (item) => window.SeakRModules?.iconHref(item) || new URL(item.icon, location.href).href;
 
+function LiveClock() {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 30000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  const hour = now.getHours();
+  const focus = hour < 11
+    ? ["Indíts energikusan", "Nyiss meg egy jegyzetet, vagy tervezz egy rövid munkafolyamatot."]
+    : hour < 17
+      ? ["Tarts lendületet", "A Workspace és a Chat segít átadni az aktuális feladatot vagy gondolatot."]
+      : ["Zárj szép lejtőn", "Tekintsd át a napot, majd ments el egy receptet vagy egy kisebb projekttételt."];
+
+  return <>
+    {createPortal(focus[0], document.getElementById("focusTitle"))}
+    {createPortal(focus[1], document.getElementById("focusText"))}
+    {createPortal(now.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }), document.getElementById("liveTime"))}
+    {createPortal(now.toLocaleDateString("hu-HU", { weekday: "long", month: "short", day: "numeric" }), document.getElementById("liveDate"))}
+  </>;
+}
+
 function DashboardApp() {
   const [query, setQuery] = useState("");
   const [recentIds, setRecentIds] = useState(() => readArray("seakr-recent-modules"));
   const [activity, setActivity] = useState(() => window.SeakRCore?.getActivity?.() || readArray("seakr-core-activity-v1"));
   const [favorites, setFavorites] = useState(() => readArray("seakr-dashboard-favorites-v1"));
-  const [now, setNow] = useState(() => new Date());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -51,7 +73,6 @@ function DashboardApp() {
   const refreshActivity = useCallback(() => setActivity(window.SeakRCore?.getActivity?.() || readArray("seakr-core-activity-v1")), []);
 
   useEffect(() => {
-    const clock = window.setInterval(() => setNow(new Date()), 30000);
     const onStorage = (event) => {
       if (event.key === "seakr-recent-modules") setRecentIds(readArray("seakr-recent-modules"));
       if (event.key === "seakr-core-activity-v1") refreshActivity();
@@ -77,7 +98,6 @@ function DashboardApp() {
     window.addEventListener("seakr:favorites-changed", onFavorites);
     palette?.addEventListener("click", onPaletteClick);
     return () => {
-      window.clearInterval(clock);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("seakr:activity", onActivity);
       window.removeEventListener("seakr:activity-read", onActivity);
@@ -120,13 +140,6 @@ function DashboardApp() {
 
   const recent = recentIds.map((id) => modules.find((item) => item.id === id)).filter(Boolean);
   const liveCount = modules.filter((item) => item.status === "live").length;
-  const hour = now.getHours();
-  const focus = hour < 11
-    ? ["Indíts energikusan", "Nyiss meg egy jegyzetet, vagy tervezz egy rövid munkafolyamatot."]
-    : hour < 17
-      ? ["Tarts lendületet", "A Workspace és a Chat segít átadni az aktuális feladatot vagy gondolatot."]
-      : ["Zárj szép lejtőn", "Tekintsd át a napot, majd ments el egy receptet vagy egy kisebb projekttételt."];
-
   return <>
     <label className="search">
       <input id="moduleSearch" type="search" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape" && query) setQuery(""); }}
@@ -177,12 +190,9 @@ function DashboardApp() {
       </div>
     </div>, document.getElementById("commandPalette"))}
 
-    {createPortal(focus[0], document.getElementById("focusTitle"))}
-    {createPortal(focus[1], document.getElementById("focusText"))}
+    <LiveClock />
     {createPortal(liveCount + " modul", document.getElementById("liveModuleCount"))}
     {createPortal(activity.length ? activity.length + " esemény" : "Még üres", document.getElementById("activityCount"))}
-    {createPortal(now.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }), document.getElementById("liveTime"))}
-    {createPortal(now.toLocaleDateString("hu-HU", { weekday: "long", month: "short", day: "numeric" }), document.getElementById("liveDate"))}
   </>;
 }
 
