@@ -20,6 +20,7 @@ function DashboardApp() {
   const [query, setQuery] = useState("");
   const [recentIds, setRecentIds] = useState(() => readArray("seakr-recent-modules"));
   const [activity, setActivity] = useState(() => readArray("seakr-core-activity-v1"));
+  const [favorites, setFavorites] = useState(() => readArray("seakr-dashboard-favorites-v1"));
   const [now, setNow] = useState(() => new Date());
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -54,8 +55,12 @@ function DashboardApp() {
     const onStorage = (event) => {
       if (event.key === "seakr-recent-modules") setRecentIds(readArray("seakr-recent-modules"));
       if (event.key === "seakr-core-activity-v1") refreshActivity();
+      if (event.key === "seakr-dashboard-favorites-v1") setFavorites(readArray("seakr-dashboard-favorites-v1"));
     };
     const onActivity = () => refreshActivity();
+    const onFavorites = () => setFavorites(readArray("seakr-dashboard-favorites-v1"));
+    const palette = document.getElementById("commandPalette");
+    const onPaletteClick = (event) => { if (event.target === palette) setPaletteOpen(false); };
     const onKey = (event) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -69,6 +74,8 @@ function DashboardApp() {
     window.addEventListener("seakr:activity-read", onActivity);
     window.addEventListener("seakr:activity-cleared", onActivity);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("seakr:favorites-changed", onFavorites);
+    palette?.addEventListener("click", onPaletteClick);
     return () => {
       window.clearInterval(clock);
       window.removeEventListener("storage", onStorage);
@@ -76,6 +83,8 @@ function DashboardApp() {
       window.removeEventListener("seakr:activity-read", onActivity);
       window.removeEventListener("seakr:activity-cleared", onActivity);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("seakr:favorites-changed", onFavorites);
+      palette?.removeEventListener("click", onPaletteClick);
     };
   }, [paletteOpen, refreshActivity]);
 
@@ -87,6 +96,16 @@ function DashboardApp() {
   }, [paletteOpen]);
 
   useEffect(() => setActiveIndex(0), [paletteQuery]);
+
+  useEffect(() => {
+    const palette = document.getElementById("commandPalette");
+    if (!palette) return;
+    palette.classList.toggle("open", paletteOpen);
+    palette.setAttribute("aria-hidden", String(!paletteOpen));
+    const noResults = document.getElementById("noResults");
+    if (noResults) noResults.hidden = filtered.length > 0;
+    if (!paletteOpen) document.getElementById("moduleSearch")?.focus({ preventScroll: true });
+  }, [paletteOpen, filtered.length]);
 
   const choose = (item) => {
     if (!item) return;
@@ -115,12 +134,22 @@ function DashboardApp() {
     ) : <span className="empty">A használt moduljaid itt jelennek meg.</span>, document.getElementById("recentModules"))}
 
     {createPortal(filtered.map((item) =>
-      <a className="module" href={moduleHref(item)} data-module={item.id} key={item.id} onClick={() => remember(item.id)}>
-        <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
-        <span><strong>{item.name}</strong><small>{item.description}</small></span>
-        <i className={"module-status " + (item.status === "foundation" ? "foundation" : "")}
-          title={item.status === "foundation" ? "Alapozás" : "Elérhető"} />
-      </a>, document.getElementById("moduleGrid"))}
+      <div className="module-card-row" key={item.id}>
+        <a className="module" href={moduleHref(item)} data-module={item.id} onClick={() => remember(item.id)}>
+          <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
+          <span><strong>{item.name}</strong><small>{item.description}</small></span>
+          <i className={"module-status " + (item.status === "foundation" ? "foundation" : "")}
+            title={item.status === "foundation" ? "Alapozás" : "Elérhető"} />
+        </a>
+        <button type="button" className="fav-toggle" data-favorite={item.id}
+          aria-label={(favorites.includes(item.id) ? "Eltávolítás a kedvencekből: " : "Kedvencekhez adás: ") + item.name}
+          aria-pressed={favorites.includes(item.id)} onClick={() => {
+            const next = favorites.includes(item.id) ? favorites.filter((id) => id !== item.id) : [item.id, ...favorites];
+            try { localStorage.setItem("seakr-dashboard-favorites-v1", JSON.stringify(next)); } catch {}
+            setFavorites(next);
+            window.dispatchEvent(new Event("seakr:favorites-changed"));
+          }}>{favorites.includes(item.id) ? "★" : "☆"}</button>
+      </div>, document.getElementById("moduleGrid"))}
 
     {createPortal(<div className="empty" hidden={filtered.length > 0}>Nincs találat. Próbálj másik keresőkifejezést.</div>, document.getElementById("noResults"))}
 
@@ -143,10 +172,12 @@ function DashboardApp() {
       </div>
     </div>, document.getElementById("commandPalette"))}
 
-    <span hidden data-react-dashboard-status>
-      {liveCount}:{activity.length}:{now.toISOString()}
-    </span>
-    <span hidden>{focus[0]} {focus[1]}</span>
+    {createPortal(focus[0], document.getElementById("focusTitle"))}
+    {createPortal(focus[1], document.getElementById("focusText"))}
+    {createPortal(liveCount + " modul", document.getElementById("liveModuleCount"))}
+    {createPortal(activity.length ? activity.length + " esemény" : "Még üres", document.getElementById("activityCount"))}
+    {createPortal(now.toLocaleTimeString("hu-HU", { hour: "2-digit", minute: "2-digit" }), document.getElementById("liveTime"))}
+    {createPortal(now.toLocaleDateString("hu-HU", { weekday: "long", month: "short", day: "numeric" }), document.getElementById("liveDate"))}
   </>;
 }
 
