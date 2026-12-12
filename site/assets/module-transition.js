@@ -215,8 +215,10 @@ launcher.id='seakr-current-module';
 launcher.type='button';
 launcher.setAttribute('aria-haspopup','dialog');
 launcher.setAttribute('aria-expanded','false');
-launcher.innerHTML='<span class="sc-current-mark">✦</span><span class="sc-current-name"></span>';
+launcher.innerHTML='<span class="sc-current-mark" aria-hidden="true">✦</span><span class="sc-current-name"></span>';
 launcher.querySelector('.sc-current-name').textContent=currentModule[1];
+launcher.setAttribute('aria-label','Modulváltó – jelenlegi modul: '+currentModule[1]);
+launcher.title='Modulváltó · '+currentModule[1];
 document.body.append(launcher);
 const compass=document.createElement('div');
 compass.id='seakr-compass';
@@ -298,7 +300,57 @@ body{padding-top:0!important}
 `;
 document.head.append(compassStyle);
 const mobileSwitcherStyle=document.createElement('style');
-mobileSwitcherStyle.textContent='@media (pointer:coarse) and (max-width:760px){#seakr-current-module{display:none!important}}';
+mobileSwitcherStyle.textContent=`
+@media (pointer:coarse) and (max-width:760px){
+ #seakr-current-module{
+  display:grid!important;place-items:center;position:fixed;z-index:10001;
+  top:auto;left:auto;right:12px;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px) + 54px);
+  width:44px;height:44px;min-width:44px;min-height:44px;
+  padding:0;border:1px solid rgba(104,205,255,.55);border-radius:50%;
+  transform:none!important;background:linear-gradient(145deg,#123b60,#07192c);
+  color:#eaf8ff;box-shadow:0 7px 22px #0008,0 0 15px #25bfff25;
+  font-size:20px;line-height:1;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+ }
+ #seakr-current-module:hover:not(:disabled),#seakr-current-module:active{transform:none!important}
+ #seakr-current-module .sc-current-name{display:none}
+ #seakr-current-module .sc-current-mark{font-size:20px;line-height:1}
+ #seakr-activity-button{right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:44px;height:44px}
+ #seakr-activity-panel{right:8px;bottom:calc(64px + env(safe-area-inset-bottom,0px));max-height:70dvh}
+ #seakr-compass{display:block;overflow:hidden}
+ #seakr-compass .sc-wheel{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:start;
+  gap:9px;width:100%;height:100%;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(22px + env(safe-area-inset-bottom,0px));
+  scrollbar-width:thin
+ }
+ #seakr-compass .sc-orbit{display:none}
+ #seakr-compass .sc-center{
+  position:sticky;z-index:2;top:0;left:auto;grid-column:1/-1;
+  transform:none;width:100%;aspect-ratio:auto;min-height:72px;margin:0 0 3px;
+  border-radius:15px;gap:4px;padding:10px;background:rgba(7,23,43,.96);
+  box-shadow:0 8px 22px #0006;backdrop-filter:blur(12px)
+ }
+ #seakr-compass .sc-center-kicker{font-size:8px}
+ #seakr-compass .sc-center strong{font-size:15px}
+ #seakr-compass .sc-center small{font-size:10px}
+ #seakr-compass .sc-item{
+  position:relative;left:auto;top:auto;width:auto;min-width:0;min-height:76px;
+  margin:0;padding:7px 4px;translate:0 0;transform:none;opacity:1;
+  display:flex;gap:5px;border-radius:12px;animation:none!important;
+  box-shadow:0 5px 16px #0004
+ }
+ #seakr-compass.open .sc-item{animation:none!important;opacity:1;transform:none}
+ #seakr-compass .sc-icon{width:42px;height:42px;flex:0 0 42px;border-radius:10px}
+ #seakr-compass .sc-icon svg{width:32px;height:32px}
+ #seakr-compass .sc-name{font-size:10px;line-height:1.15}
+ #seakr-compass .sc-item:active,#seakr-compass .sc-item:focus,#seakr-compass .sc-item:focus-visible{transform:none!important;translate:0 0!important}
+}
+@media (pointer:coarse) and (max-width:380px){
+ #seakr-compass .sc-wheel{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-inline:10px}
+ #seakr-compass .sc-item{min-height:72px}
+}
+`;
 document.head.append(mobileSwitcherStyle);
 function positionWheel(){
  const radius=Math.max(108,Math.min(window.innerWidth*.39,window.innerHeight*.39,330));
@@ -316,38 +368,7 @@ function setWheel(open){
 }
 launcher.addEventListener('click',()=>setWheel(!compass.classList.contains('open')));
 
-// On phones, open the radial switcher only after a deliberate long press on a blank area.
-let blankPressTimer=0,blankPressStart=null,longPressOpened=false;
-const blankPressExcluded='button,a,input,textarea,select,summary,label,[contenteditable="true"],[role="button"],[role="link"],video,canvas,iframe,svg,.sc-item,#seakr-compass,#seakr-current-module,[data-no-module-switch]';
-function cancelBlankPress(){
- if(blankPressTimer){clearTimeout(blankPressTimer);blankPressTimer=0}
- blankPressStart=null;
-}
-document.addEventListener('pointerdown',event=>{
- if(event.pointerType!=='touch'||!event.isPrimary||!window.matchMedia('(pointer: coarse)').matches)return;
- const target=event.target instanceof Element?event.target:null;
- if(!target||target.closest(blankPressExcluded)||compass.classList.contains('open'))return;
- cancelBlankPress();
- blankPressStart={x:event.clientX,y:event.clientY};
- blankPressTimer=window.setTimeout(()=>{
-  blankPressTimer=0;
-  if(!blankPressStart||compass.classList.contains('open'))return;
-  longPressOpened=true;
-  window.getSelection?.()?.removeAllRanges();
-  setWheel(true);
-  window.setTimeout(()=>{longPressOpened=false},1400);
- },650);
-},{passive:true});
-document.addEventListener('pointermove',event=>{
- if(!blankPressStart)return;
- if(Math.hypot(event.clientX-blankPressStart.x,event.clientY-blankPressStart.y)>12)cancelBlankPress();
-},{passive:true});
-document.addEventListener('pointerup',cancelBlankPress,{passive:true});
-document.addEventListener('pointercancel',cancelBlankPress,{passive:true});
-document.addEventListener('contextmenu',event=>{
- if(!longPressOpened&&!blankPressStart)return;
- event.preventDefault();
-},{capture:true});
+// Mobile navigation is always available through the fixed module button; no hidden long-press gesture.
 compass.querySelector('.sc-backdrop').addEventListener('click',()=>setWheel(false));
 document.addEventListener('keydown',event=>{
  const isOpen=compass.classList.contains('open');
