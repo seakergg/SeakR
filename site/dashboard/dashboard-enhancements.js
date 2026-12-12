@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const modules=(window.SEAKR_MODULES||[]).filter(m=>m.id!=='dashboard'&&m.id!=='jarvis');
+const modules=(window.SEAKR_MODULES||[]).filter(m=>m.id!=='dashboard');
 const keys={favorites:'seakr-dashboard-favorites-v1',hidden:'seakr-dashboard-hidden-v1',order:'seakr-dashboard-order-v1'};
 const names={quick:'Gyorsindítás',recent:'Legutóbb használt',favorites:'Kedvencek',activity:'Aktivitás',modules:'Összes modul'};
 let favorites=[],hidden=[],order=[],dragged=null;
