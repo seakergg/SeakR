@@ -19,7 +19,7 @@ const moduleIcon = (item) => window.SeakRModules?.iconHref(item) || new URL(item
 function DashboardApp() {
   const [query, setQuery] = useState("");
   const [recentIds, setRecentIds] = useState(() => readArray("seakr-recent-modules"));
-  const [activity, setActivity] = useState(() => readArray("seakr-core-activity-v1"));
+  const [activity, setActivity] = useState(() => window.SeakRCore?.getActivity?.() || readArray("seakr-core-activity-v1"));
   const [favorites, setFavorites] = useState(() => readArray("seakr-dashboard-favorites-v1"));
   const [now, setNow] = useState(() => new Date());
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -48,7 +48,7 @@ function DashboardApp() {
     setRecentIds(next);
   }, []);
 
-  const refreshActivity = useCallback(() => setActivity(readArray("seakr-core-activity-v1")), []);
+  const refreshActivity = useCallback(() => setActivity(window.SeakRCore?.getActivity?.() || readArray("seakr-core-activity-v1")), []);
 
   useEffect(() => {
     const clock = window.setInterval(() => setNow(new Date()), 30000);
@@ -106,6 +106,11 @@ function DashboardApp() {
     if (noResults) noResults.hidden = filtered.length > 0;
     if (!paletteOpen) document.getElementById("moduleSearch")?.focus({ preventScroll: true });
   }, [paletteOpen, filtered.length]);
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    document.querySelectorAll("#commandList .command-item")[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [activeIndex, paletteOpen]);
 
   const choose = (item) => {
     if (!item) return;
