@@ -1,4 +1,4 @@
-const CACHE='seakr-shell-v69';
+const CACHE='seakr-shell-v70';
 const ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './seakk/','./seakk/index.html','./seakk/manifest.json',
@@ -34,10 +34,13 @@ self.addEventListener('push',e=>{let data={};try{data=e.data?e.data.json():{}}ca
  }
  const cacheable=['script','style','image','font','worker'].includes(request.destination);
  if(!cacheable)return;
+ const cachedPromise=caches.match(request);
+ const refresh=(async()=>{try{const response=await fetch(request);if(response.ok&&response.type!=='opaque'){const cache=await caches.open(CACHE);await cache.put(request,response.clone())}return response}catch{return null}})();
+ // Register background cache refresh while the FetchEvent is still dispatching.
+ e.waitUntil(refresh.then(()=>undefined));
  e.respondWith((async()=>{
-  const cached=await caches.match(request);
-  const refresh=(async()=>{try{const response=await fetch(request);if(response.ok&&response.type!=='opaque'){const cache=await caches.open(CACHE);await cache.put(request,response.clone())}return response}catch{return null}})();
-  if(cached){e.waitUntil(refresh);return cached}
+  const cached=await cachedPromise;
+  if(cached)return cached;
   const fresh=await refresh;return fresh||Response.error();
  })());
 });
