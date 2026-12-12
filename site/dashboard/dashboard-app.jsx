@@ -1,0 +1,154 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
+
+const modules = (window.SeakRModules?.list("dashboard") || window.SEAKR_MODULES || []).filter((item) => item.id !== "dashboard");
+const escapeText = (value) => String(value ?? "");
+const normalize = (value) => escapeText(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("hu").trim();
+const readArray = (key) => {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+const moduleHref = (item) => window.SeakRModules?.href(item) || new URL(item.href, location.href).href;
+const moduleIcon = (item) => window.SeakRModules?.iconHref(item) || new URL(item.icon, location.href).href;
+
+function DashboardApp() {
+  const [query, setQuery] = useState("");
+  const [recentIds, setRecentIds] = useState(() => readArray("seakr-recent-modules"));
+  const [activity, setActivity] = useState(() => readArray("seakr-core-activity-v1"));
+  const [now, setNow] = useState(() => new Date());
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteQuery, setPaletteQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const paletteInput = useRef(null);
+
+  const filtered = useMemo(() => {
+    const needle = normalize(query);
+    if (!needle) return modules;
+    return (window.SeakRModules?.search(query, "dashboard") || modules.filter((item) =>
+      normalize([item.id, item.name, item.category, item.description, ...(item.keywords || [])].join(" ")).includes(needle)
+    ));
+  }, [query]);
+
+  const paletteItems = useMemo(() => {
+    const needle = normalize(paletteQuery);
+    return modules.filter((item) => normalize([
+      item.id, item.name, item.category, item.description, ...(item.keywords || [])
+    ].join(" ")).includes(needle)).slice(0, 10);
+  }, [paletteQuery]);
+
+  const remember = useCallback((id) => {
+    const next = [id, ...readArray("seakr-recent-modules").filter((entry) => entry !== id)].slice(0, 5);
+    try { localStorage.setItem("seakr-recent-modules", JSON.stringify(next)); } catch {}
+    setRecentIds(next);
+  }, []);
+
+  const refreshActivity = useCallback(() => setActivity(readArray("seakr-core-activity-v1")), []);
+
+  useEffect(() => {
+    const clock = window.setInterval(() => setNow(new Date()), 30000);
+    const onStorage = (event) => {
+      if (event.key === "seakr-recent-modules") setRecentIds(readArray("seakr-recent-modules"));
+      if (event.key === "seakr-core-activity-v1") refreshActivity();
+    };
+    const onActivity = () => refreshActivity();
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      } else if (event.key === "Escape" && paletteOpen) {
+        setPaletteOpen(false);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("seakr:activity", onActivity);
+    window.addEventListener("seakr:activity-read", onActivity);
+    window.addEventListener("seakr:activity-cleared", onActivity);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      window.clearInterval(clock);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("seakr:activity", onActivity);
+      window.removeEventListener("seakr:activity-read", onActivity);
+      window.removeEventListener("seakr:activity-cleared", onActivity);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [paletteOpen, refreshActivity]);
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    setPaletteQuery("");
+    setActiveIndex(0);
+    requestAnimationFrame(() => paletteInput.current?.focus());
+  }, [paletteOpen]);
+
+  useEffect(() => setActiveIndex(0), [paletteQuery]);
+
+  const choose = (item) => {
+    if (!item) return;
+    remember(item.id);
+    location.href = moduleHref(item);
+  };
+
+  const recent = recentIds.map((id) => modules.find((item) => item.id === id)).filter(Boolean);
+  const liveCount = modules.filter((item) => item.status === "live").length;
+  const hour = now.getHours();
+  const focus = hour < 11
+    ? ["Indíts energikusan", "Nyiss meg egy jegyzetet, vagy tervezz egy rövid munkafolyamatot."]
+    : hour < 17
+      ? ["Tarts lendületet", "A Workspace és a Chat segít átadni az aktuális feladatot vagy gondolatot."]
+      : ["Zárj szép lejtőn", "Tekintsd át a napot, majd ments el egy receptet vagy egy kisebb projekttételt."];
+
+  return <>
+    <label className="search">
+      <input id="moduleSearch" type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+        placeholder="Modul vagy feladat keresése…" autoComplete="off" aria-label="Keresés a SeakR moduljai között" />
+      <kbd>Ctrl K</kbd>
+    </label>
+
+    {createPortal(recent.length ? recent.map((item) =>
+      <a className="chip" href={moduleHref(item)} key={item.id} onClick={() => remember(item.id)}>{item.name}</a>
+    ) : <span className="empty">A használt moduljaid itt jelennek meg.</span>, document.getElementById("recentModules"))}
+
+    {createPortal(filtered.map((item) =>
+      <a className="module" href={moduleHref(item)} data-module={item.id} key={item.id} onClick={() => remember(item.id)}>
+        <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
+        <span><strong>{item.name}</strong><small>{item.description}</small></span>
+        <i className={"module-status " + (item.status === "foundation" ? "foundation" : "")}
+          title={item.status === "foundation" ? "Alapozás" : "Elérhető"} />
+      </a>, document.getElementById("moduleGrid"))}
+
+    {createPortal(<div className="empty" hidden={filtered.length > 0}>Nincs találat. Próbálj másik keresőkifejezést.</div>, document.getElementById("noResults"))}
+
+    {createPortal(<div className="command-box">
+      <input ref={paletteInput} id="commandSearch" type="search" placeholder="Mit szeretnél tenni?"
+        value={paletteQuery} onChange={(event) => setPaletteQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown") { event.preventDefault(); setActiveIndex((index) => Math.min(paletteItems.length - 1, index + 1)); }
+          else if (event.key === "ArrowUp") { event.preventDefault(); setActiveIndex((index) => Math.max(0, index - 1)); }
+          else if (event.key === "Enter") { event.preventDefault(); choose(paletteItems[activeIndex]); }
+        }} />
+      <div className="command-list" id="commandList">
+        {paletteItems.length ? paletteItems.map((item, index) =>
+          <button className={"command-item " + (index === activeIndex ? "active" : "")} type="button" key={item.id}
+            onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(item)}>
+            <svg aria-hidden="true"><use href={moduleIcon(item)} /></svg>
+            <span><strong>{item.name}</strong><small>{item.description}</small></span>
+          </button>
+        ) : <div className="command-empty">Nincs ilyen modul vagy feladat.</div>}
+      </div>
+    </div>, document.getElementById("commandPalette"))}
+
+    <span hidden data-react-dashboard-status>
+      {liveCount}:{activity.length}:{now.toISOString()}
+    </span>
+    <span hidden>{focus[0]} {focus[1]}</span>
+  </>;
+}
+
+const mount = document.getElementById("dashboardReactRoot");
+if (mount) createRoot(mount).render(<DashboardApp />);
