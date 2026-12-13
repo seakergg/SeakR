@@ -77,7 +77,9 @@ const seakrAccountSettings = fs.readFileSync('site/connect/index.html', 'utf8');
 if (!seakrAccountSettings.includes('id="supportCard"') ||
     !seakrAccountSettings.includes('Buy us a coffee') ||
     !seakrAccountSettings.includes('https://revolut.me/papp_td_g1er') ||
-    !seakrAccountSettings.includes('rel="noopener noreferrer"')) {
+    !seakrAccountSettings.includes('rel="noopener noreferrer"') ||
+    !seakrAccountSettings.includes('a.button{display:inline-flex') ||
+    !seakrAccountSettings.includes('a.button:focus-visible')) {
   console.error('SeakR account settings are missing the optional support link.');
   process.exitCode = 1;
 }
