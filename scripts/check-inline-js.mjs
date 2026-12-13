@@ -71,3 +71,13 @@ if (pythonCheck.status !== 0) {
   process.exitCode = 1;
 }
 if (!process.exitCode) console.log('All application and desktop JavaScript syntax OK');
+
+// SeakR account settings expose the optional, external Revolut support link.
+const seakrAccountSettings = fs.readFileSync('site/connect/index.html', 'utf8');
+if (!seakrAccountSettings.includes('id="supportCard"') ||
+    !seakrAccountSettings.includes('Buy us a coffee') ||
+    !seakrAccountSettings.includes('https://revolut.me/papp_td_g1er') ||
+    !seakrAccountSettings.includes('rel="noopener noreferrer"')) {
+  console.error('SeakR account settings are missing the optional support link.');
+  process.exitCode = 1;
+}
