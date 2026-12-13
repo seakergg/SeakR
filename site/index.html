@@ -580,24 +580,26 @@ run();
 </script>
 <script src="./assets/seakr-fx.js"></script>
 <script src="./assets/seakr-ambient.js"></script>
-<script>
-(function(){
+<script type="module">
+(async()=>{
  if(!window.Capacitor?.isNativePlatform?.())return;
- const app=window.Capacitor?.Plugins?.App;
- if(!app?.addListener)return;
- let routed=false;
- const route=(rawUrl)=>{
-  if(routed||typeof rawUrl!=='string')return;
-  try{
-   const url=new URL(rawUrl);
-   if(url.protocol!=='hu.seakk.app:'||url.hostname!=='oauth')return;
-   routed=true;
-   if(url.searchParams.get('startTransfer')==='1')location.replace('./connect/?transfer=start');
-   else location.replace('./connect/?oauth_url='+encodeURIComponent(rawUrl));
-  }catch(error){console.warn('SeakR app-link routing failed',error)}
- };
- app.addListener('appUrlOpen',event=>route(event.url));
- if(app.getLaunchUrl)app.getLaunchUrl().then(launch=>{if(launch?.url)route(launch.url)}).catch(error=>console.warn('SeakR launch URL check failed',error));
+ try{
+  const {App}=await import('./assets/native-oauth.js');
+  let routed=false;
+  const route=rawUrl=>{
+   if(routed||typeof rawUrl!=='string')return;
+   try{
+    const url=new URL(rawUrl);
+    if(url.protocol!=='hu.seak.seakr:'||url.hostname!=='oauth')return;
+    routed=true;
+    if(url.searchParams.get('startTransfer')==='1')location.replace('./connect/?transfer=start');
+    else location.replace('./connect/?oauth_url='+encodeURIComponent(rawUrl));
+   }catch(error){console.warn('SeakR app-link routing failed',error)}
+  };
+  await App.addListener('appUrlOpen',event=>route(event.url));
+  const launch=await App.getLaunchUrl?.();
+  if(launch?.url)route(launch.url);
+ }catch(error){console.error('SeakR native OAuth bridge failed to initialize',error)}
 })();
 </script>
 </body>
