@@ -146,7 +146,7 @@ jobs:
           EOF
       - name: Add Seakk OAuth deep link
         run: |
-          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seakk.app" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seak.seakr" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Add optional ARCore Depth capability
@@ -271,7 +271,7 @@ jobs:
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0 dict" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLName string hu.seak.seakr.oauth" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :CFBundleURLTypes:0:CFBundleURLName hu.seak.seakr.oauth" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" "$PLIST" 2>/dev/null || true
-          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string hu.seakk.app" "$PLIST" 2>/dev/null || true
+          /usr/libexec/PlistBuddy -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string hu.seak.seakr" "$PLIST" 2>/dev/null || true
           /usr/libexec/PlistBuddy -c "Add :NSLocationWhenInUseUsageDescription string 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSLocationWhenInUseUsageDescription 'A Pulse kizárólag az általad elindított, előtérben futó helyzetmegosztáshoz használja a helyzetedet.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'A Jarvis hangparancsaihoz beszédfelismerés szükséges.'" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST" 2>/dev/null || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'A Jarvis csak az általad indított hangparancs idején használja a mikrofont.'" "$PLIST"
