@@ -136,8 +136,6 @@ async function installNativeOAuthListener(){
  try{
   await loadNativePlugins();
   await nativeAppPlugin.addListener('appUrlOpen',event=>finishOAuthUrl(event.url));
-  const launch=await nativeAppPlugin.getLaunchUrl?.();
-  if(launch?.url)await finishOAuthUrl(launch.url);
  }catch(e){msg(e.message||'A natív visszatérési figyelő nem indult el.','error')}
 }
 async function oauth(provider,action){
