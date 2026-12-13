@@ -44,7 +44,16 @@ async function refresh(){if(!supabase)return;const {data,error}=await supabase.a
 function renderAccount(){const user=session?.user;if(user){$('accountText').textContent=user.email||user.phone||user.id;$('accountBadge').textContent='Bejelentkezve';$('accountBadge').className='status ok';$('logoutBtn').classList.remove('hidden');$('openAppBtn').classList.toggle('hidden',nativeApp)}else{$('accountText').textContent='Jelentkezz be egy szolgáltatóval.';$('accountBadge').textContent='Nincs bejelentkezve';$('accountBadge').className='status';$('logoutBtn').classList.add('hidden');$('openAppBtn').classList.add('hidden');$('identitiesCard').classList.add('hidden')}}
 async function renderIdentities(){if(!session)return;const {data,error}=await supabase.auth.getUserIdentities();if(error){msg('Az azonosítók lekérése nem sikerült: '+error.message,'error');return}const ids=data?.identities||[];$('identities').innerHTML='';$('identityCount').textContent=ids.length+' db';$('identitiesCard').classList.remove('hidden');for(const identity of ids){const row=document.createElement('div');row.className='identity';const info=document.createElement('div');const name=document.createElement('b');name.textContent=identity.provider||'Ismeretlen szolgáltató';const detail=document.createElement('small');detail.textContent=identity.identity_data?.email||identity.identity_data?.preferred_username||identity.id;info.append(name,detail);const unlink=document.createElement('button');unlink.className='danger';unlink.textContent='Leválasztás';unlink.disabled=ids.length<2;unlink.addEventListener('click',()=>unlinkIdentity(identity));row.append(info,unlink);$('identities').append(row)}}
 const nativeApp=!!(window.Capacitor?.isNativePlatform?.()||window.Capacitor?.getPlatform?.()==='android'||window.Capacitor?.getPlatform?.()==='ios');
-const nativeOAuthRedirect='hu.seakk.app://oauth/';
+let nativeAppPlugin=null,nativeBrowserPlugin=null;
+async function loadNativePlugins(){
+ if(!nativeApp)return;
+ if(nativeAppPlugin&&nativeBrowserPlugin)return;
+ const plugins=await import('../assets/native-oauth.js');
+ nativeAppPlugin=plugins.App;
+ nativeBrowserPlugin=plugins.Browser;
+ if(!nativeAppPlugin?.addListener||!nativeBrowserPlugin?.open)throw new Error('A natív OAuth-modul nem érhető el. Telepítsd az alkalmazás legfrissebb verzióját.');
+}
+const nativeOAuthRedirect='hu.seak.seakr://oauth/';
 let nativeOAuthOpening=false;
 
 function transferB64Url(bytes){let binary='';for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).split('+').join('-').split('/').join('_').replace(/=+$/g,'')}
@@ -62,7 +71,7 @@ async function startNativeSessionTransfer(){
   target.searchParams.set('transfer','complete');
   target.searchParams.set('pub',transferB64Url(publicBytes));
   target.searchParams.set('kid',keyId);
-  const browser=window.Capacitor?.Plugins?.Browser;
+  await loadNativePlugins();const browser=nativeBrowserPlugin;
   if(!browser?.open)throw new Error('A biztonságos böngészőmodul nem érhető el. Frissítsd az alkalmazást.');
   msg('A böngészőben ellenőrzöm a bejelentkezést, majd titkosítva átadom az alkalmazásnak.','success');
   await browser.open({url:target.href,presentationStyle:'popover'});
@@ -118,12 +127,38 @@ async function redeemNativeSessionTransfer(code,keyId){
  msg('A böngészős munkamenet biztonságosan átkerült az alkalmazásba.','success');
  await renderIdentities();
  await refreshPushStatus();
- const browser=window.Capacitor?.Plugins?.Browser;
+ await loadNativePlugins();const browser=nativeBrowserPlugin;
  if(browser?.close)await browser.close().catch(()=>{});
 }
-async function finishOAuthUrl(rawUrl){try{const u=new URL(rawUrl);if(u.protocol!=='hu.seakk.app:'||u.hostname!=='oauth')return false;const transferCode=u.pathname==='/transfer'?u.searchParams.get('code'):null;const transferKid=u.pathname==='/transfer'?u.searchParams.get('kid'):null;if(transferCode&&transferKid){await redeemNativeSessionTransfer(transferCode,transferKid);return true}const error=u.searchParams.get('error_description')||u.searchParams.get('error');if(error){msg('A szolgáltatói bejelentkezés nem sikerült: '+error,'error');return true}const code=u.searchParams.get('code');if(code){const {data,error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);if(exchangeError)throw exchangeError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();const browser=window.Capacitor?.Plugins?.Browser;if(browser?.close)await browser.close().catch(()=>{});return true}const hash=new URLSearchParams(u.hash.replace(/^#/,''));const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');if(access_token&&refresh_token){const {data,error:sessionError}=await supabase.auth.setSession({access_token,refresh_token});if(sessionError)throw sessionError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();return true}return false}catch(e){msg(e.message||'Az alkalmazásba történő visszatérés nem sikerült.','error');return true}}
-async function installNativeOAuthListener(){if(!nativeApp)return;const app=window.Capacitor?.Plugins?.App;if(!app?.addListener)return;await app.addListener('appUrlOpen',event=>finishOAuthUrl(event.url))}
-async function oauth(provider,action){if(!supabase)return;if(action==='link'&&!session){msg('Előbb jelentkezz be, utána tudsz új szolgáltatói fiókot kapcsolni.','error');return}msg(action==='link'?'Kapcsolódás indítása…':'Bejelentkezés indítása…');const redirectTo=nativeApp?nativeOAuthRedirect:(cfg.redirectUrl||location.href.split('#')[0].split('?')[0]);const options={redirectTo,skipBrowserRedirect:nativeApp};if(provider==='azure')options.scopes='openid email';const result=action==='link'?await supabase.auth.linkIdentity({provider,options}):await supabase.auth.signInWithOAuth({provider,options});if(result.error){msg(result.error.message,'error');return}if(nativeApp){if(!result.data?.url){msg('A szolgáltatói bejelentkezési URL nem érkezett meg.','error');return}const browser=window.Capacitor?.Plugins?.Browser;if(!browser?.open){msg('Az alkalmazás böngészőmodulja nem érhető el. Frissítsd az alkalmazást.','error');return}try{nativeOAuthOpening=true;await browser.open({url:result.data.url,presentationStyle:'popover'});}catch(e){msg(e.message||'A bejelentkezési ablak nem nyitható meg.','error')}finally{nativeOAuthOpening=false}}}
+async function finishOAuthUrl(rawUrl){try{const u=new URL(rawUrl);if(u.protocol!=='hu.seak.seakr:'||u.hostname!=='oauth')return false;const transferCode=u.pathname==='/transfer'?u.searchParams.get('code'):null;const transferKid=u.pathname==='/transfer'?u.searchParams.get('kid'):null;if(transferCode&&transferKid){await redeemNativeSessionTransfer(transferCode,transferKid);return true}const error=u.searchParams.get('error_description')||u.searchParams.get('error');if(error){msg('A szolgáltatói bejelentkezés nem sikerült: '+error,'error');return true}const code=u.searchParams.get('code');if(code){const {data,error:exchangeError}=await supabase.auth.exchangeCodeForSession(code);if(exchangeError)throw exchangeError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();await loadNativePlugins();const browser=nativeBrowserPlugin;if(browser?.close)await browser.close().catch(()=>{});return true}const hash=new URLSearchParams(u.hash.replace(/^#/,''));const access_token=hash.get('access_token'),refresh_token=hash.get('refresh_token');if(access_token&&refresh_token){const {data,error:sessionError}=await supabase.auth.setSession({access_token,refresh_token});if(sessionError)throw sessionError;session=data.session;renderAccount();msg('Sikeres bejelentkezés az alkalmazásban.','success');await renderIdentities();await refreshPushStatus();return true}return false}catch(e){msg(e.message||'Az alkalmazásba történő visszatérés nem sikerült.','error');return true}}
+async function installNativeOAuthListener(){
+ if(!nativeApp)return;
+ try{
+  await loadNativePlugins();
+  await nativeAppPlugin.addListener('appUrlOpen',event=>finishOAuthUrl(event.url));
+  const launch=await nativeAppPlugin.getLaunchUrl?.();
+  if(launch?.url)await finishOAuthUrl(launch.url);
+ }catch(e){msg(e.message||'A natív visszatérési figyelő nem indult el.','error')}
+}
+async function oauth(provider,action){
+ try{
+  if(!supabase)return;
+  if(action==='link'&&!session)throw new Error('Előbb jelentkezz be, utána tudsz új szolgáltatói fiókot kapcsolni.');
+  msg(action==='link'?'Kapcsolódás indítása…':'Bejelentkezés indítása…');
+  const redirectTo=nativeApp?nativeOAuthRedirect:(cfg.redirectUrl||location.href.split('#')[0].split('?')[0]);
+  const options={redirectTo,skipBrowserRedirect:nativeApp};
+  if(provider==='azure')options.scopes='openid email';
+  const result=action==='link'?await supabase.auth.linkIdentity({provider,options}):await supabase.auth.signInWithOAuth({provider,options});
+  if(result.error)throw result.error;
+  if(nativeApp){
+   if(!result.data?.url)throw new Error('A szolgáltatói bejelentkezési URL nem érkezett meg.');
+   await loadNativePlugins();
+   nativeOAuthOpening=true;
+   try{await nativeBrowserPlugin.open({url:result.data.url,presentationStyle:'popover'});}
+   finally{nativeOAuthOpening=false}
+  }
+ }catch(e){msg(e.message||'A szolgáltatói bejelentkezés nem indítható el.','error')}
+}
 async function unlinkIdentity(identity){if(!supabase)return;const {data,error}=await supabase.auth.getUserIdentities();if(error){msg(error.message,'error');return}if((data?.identities||[]).length<2){msg('Legalább két bejelentkezési módnak meg kell maradnia.','error');return}if(!confirm('Biztosan leválasztod ezt a szolgáltatói azonosítót: '+identity.provider+'?'))return;const {error:unlinkError}=await supabase.auth.unlinkIdentity(identity);if(unlinkError)msg(unlinkError.message,'error');else{msg('A szolgáltatói azonosító leválasztva.','success');await renderIdentities()}}
 
 function pushMsg(text,type=''){const el=$('pushMessage');el.textContent=text;el.className='notice'+(type?' '+type:'')}
