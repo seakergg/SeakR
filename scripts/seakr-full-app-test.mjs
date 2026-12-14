@@ -137,6 +137,17 @@ for (const [browserName, engine] of browsers) {
               errorsAfter === errorsBefore && stillOpen && currentGame.trim() === 'Wordle' ? 'PASS' : 'FAIL',
               'After closing Math Rush and waiting, Wordle remains usable; new JS errors='+(errorsAfter-errorsBefore));
             await page.locator('#close').click();
+            const firstGame = page.locator('#games .game[data-id]').first();
+            await firstGame.focus();
+            await page.keyboard.press('Enter');
+            const enterOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
+            add(browserName, route, 'game-keyboard-enter', enterOpened ? 'PASS' : 'FAIL', 'Enter opens the focused game card');
+            await page.locator('#close').click();
+            await firstGame.focus();
+            await page.keyboard.press('Space');
+            const spaceOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
+            add(browserName, route, 'game-keyboard-space', spaceOpened ? 'PASS' : 'FAIL', 'Space opens the focused game card');
+            await page.locator('#close').click();
           }
         }
         if (route === 'workspace/') {
