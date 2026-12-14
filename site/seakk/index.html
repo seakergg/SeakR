@@ -1227,6 +1227,26 @@ async function cloudJoinGame(id){
    if(G.mode==='p2p'&&G.s&&G.s.t!==G.human){const move=legal(G.s).find(x=>x.f===msg.f&&x.t===msg.t&&(!x.p||x.p===(msg.p||5))&&!!x.pay===!!msg.y);if(move){cloudPly=Math.max(cloudPly,+payload.ply||cloudPly+1);remote(move)}}
   }else pmsg(msg);
  });
+ channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'seakr_chess_games',filter:'id=eq.'+id},async payload=>{
+  const row=payload.new;if(!row||row.id!==cloudGameId)return;
+  cloudGameRow=row;
+  const nextPly=Number(row.ply)||0;
+  if(nextPly>cloudPly&&Array.isArray(row.moves)&&G.mode==='p2p'){
+   G.rem=1;
+   try{
+    startP2P(row.white_id===cloudUser.id?1:-1,{v:'n'});
+    for(const moveUci of row.moves){const m=u2m(moveUci,G.s);if(!m)break;doMove(m)}
+    cloudPly=nextPly;
+   }finally{G.rem=0}
+   cloudSay('Játszma szinkronizálva · '+cloudPly+' fél-lépés.');
+  }
+  if(row.status==='finished'&&G.mode==='p2p'&&!G.over){
+   const result=row.result==='draw'?0:row.result==='white'?1:-1;
+   end(result,'A játszma lezárult');
+  }else if(row.status==='abandoned'&&G.mode==='p2p'&&!G.over){
+   end(-G.human,'A játszma megszakadt');
+  }
+ });
  channel.subscribe(status=>{
   if(status!=='SUBSCRIBED')return;
   cloudChannel=channel;
