@@ -171,6 +171,11 @@ for (const [browserName, engine] of browsers) {
             await page.locator('#close').click();
             const mouseRestoredFocus = await firstGame.evaluate(el => el === document.activeElement);
             add(browserName, route, 'game-mouse-focus-restore', mouseRestoredFocus ? 'PASS' : 'FAIL', 'Mouse launch also restores focus to its launcher card');
+            await firstGame.click();
+            await page.locator('#games .game[data-id]').first().evaluate(el => el.replaceWith(el.cloneNode(true)));
+            await page.locator('#close').click();
+            const rerenderRestoredFocus = await page.locator('#games .game[data-id]').first().evaluate(el => el === document.activeElement);
+            add(browserName, route, 'game-rerender-focus-fallback', rerenderRestoredFocus ? 'PASS' : 'FAIL', 'If the original card is replaced while a game is open, focus returns to its current card');
             await firstGame.focus();
             await page.keyboard.press('Space');
             const spaceOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
