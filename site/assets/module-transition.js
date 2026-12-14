@@ -450,6 +450,7 @@ function loadScript(src){
   if(!window.SeakRModules)await loadScript(new URL('modules/runtime.js',baseUrl).href);
   boot();
   await loadScript(new URL('assets/module-share.js',baseUrl).href);
+  await loadScript(new URL('assets/minigames-global.js',baseUrl).href);
  }catch(error){console.error('[SeakR modules]',error)}
 })();
 })();
