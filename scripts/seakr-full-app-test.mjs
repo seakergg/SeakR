@@ -192,7 +192,9 @@ for (const [browserName, engine] of browsers) {
             await page.locator('#games .game[data-id="block"]').click();
             const shapeButton = page.locator('#shapes [data-s]').first();
             await shapeButton.dispatchEvent('pointerdown',{pointerId:10,pointerType:'touch',button:0,clientX:20,clientY:20});
-            await page.locator('#bb [data-i="0"]').dispatchEvent('pointerup',{pointerId:10,pointerType:'touch',button:0,clientX:20,clientY:20});
+            const firstCell = page.locator('#bb [data-i="0"]');
+            const firstCellBox = await firstCell.boundingBox();
+            await firstCell.dispatchEvent('pointerup',{pointerId:10,pointerType:'touch',button:0,clientX:firstCellBox.x+firstCellBox.width/2,clientY:firstCellBox.y+firstCellBox.height/2});
             const blockPlaced = await page.locator('#bb [data-i="0"]').evaluate(el => el.classList.contains('on'));
             add(browserName, route, 'game-touch-drag-block-blast', blockPlaced ? 'PASS' : 'FAIL',
               'Dragging a shape onto the first valid board cell places it');
