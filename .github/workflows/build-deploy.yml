@@ -161,6 +161,22 @@ jobs:
               s=s.replace("</application>", receiver + "\\n    </application>", 1)
           p.write_text(s)
           PY
+      - name: Register SeakR widget deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          activity='''<intent-filter>
+              <action android:name="android.intent.action.VIEW" />
+              <category android:name="android.intent.category.DEFAULT" />
+              <category android:name="android.intent.category.BROWSABLE" />
+              <data android:scheme="hu.seak.seakr" android:host="widget" />
+          </intent-filter>'''
+          if 'android:host="widget"' not in s:
+              s=s.replace('</activity>', activity + "\\n        </activity>", 1)
+          p.write_text(s)
+          PY
       - name: Add Seakk OAuth deep link
         run: |
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seak.seakr" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
