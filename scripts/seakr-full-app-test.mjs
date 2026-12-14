@@ -25,7 +25,8 @@ for (const [browserName, engine] of browsers) {
   let browser;
   try {
     browser = await engine.launch({ headless: true });
-    const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+    const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+    const page = await context.newPage();
     page.on('pageerror', e => add(browserName, page.url(), 'uncaught-js', 'FAIL', e.message));
     page.on('console', m => { if (m.type() === 'error') add(browserName, page.url(), 'console-error', 'WARN', m.text()); });
     page.on('requestfailed', r => {
