@@ -1,4 +1,4 @@
-name: SeakR — On-demand full app debug & user simulation
+name: SeakR — Major update full app tests
 on:
   push:
     branches: [main]
@@ -27,7 +27,7 @@ permissions:
   actions: read
 concurrency:
   group: seakr-full-debug-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   android-emulator-smoke:
     name: Android debug build + emulator launch test
