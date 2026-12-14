@@ -119,10 +119,14 @@ for (const [browserName, engine] of browsers) {
         }
 
         // Accessibility scan is non-destructive and runs on every route.
-        const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
-        if (axe.violations.length) add(browserName, route, 'accessibility', 'WARN',
-          axe.violations.map(v=>v.id+': '+v.help+' ('+v.nodes.length+')').join('\n'));
-        else add(browserName, route, 'accessibility', 'PASS', 'No axe WCAG 2 A/AA violations');
+        if (RUN_ACCESSIBILITY) {
+          const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+          if (axe.violations.length) add(browserName, route, 'accessibility', 'WARN',
+            axe.violations.map(v=>v.id+': '+v.help+' ('+v.nodes.length+')').join('\n'));
+          else add(browserName, route, 'accessibility', 'PASS', 'No axe WCAG 2 A/AA violations');
+        } else {
+          add(browserName, route, 'accessibility', 'SKIP', 'Disabled by workflow input');
+        }
 
         // Test a narrow mobile viewport for layout clipping; no destructive actions are clicked.
         await page.setViewportSize({width:390,height:844});
