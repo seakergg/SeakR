@@ -144,6 +144,23 @@ jobs:
               }
           }
           EOF
+      - name: Install native SeakR home-screen widget
+        run: |
+          mkdir -p android/app/src/main/java/hu/seak/seakr android/app/src/main/res
+          cp native/android/SeakRWidgetProvider.java android/app/src/main/java/hu/seak/seakr/SeakRWidgetProvider.java
+          cp -R native/android/res/. android/app/src/main/res/
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          receiver='''<receiver android:name=".SeakRWidgetProvider" android:exported="true">
+              <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+              <meta-data android:name="android.appwidget.provider" android:resource="@xml/seakr_widget_info" />
+          </receiver>'''
+          if "SeakRWidgetProvider" not in s:
+              s=s.replace("</application>", receiver + "\\n    </application>", 1)
+          p.write_text(s)
+          PY
       - name: Add Seakk OAuth deep link
         run: |
           sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="hu.seak.seakr" android:host="oauth"/></intent-filter></activity>#' android/app/src/main/AndroidManifest.xml
