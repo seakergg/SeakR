@@ -37,6 +37,7 @@ declare
   v_count integer;
   v_allowed text[];
   v_total bigint;
+  v_inserted integer := 0;
 begin
   if v_uid is null then raise exception 'Bejelentkezés szükséges.' using errcode = '28000'; end if;
   if p_category = 'games' then
@@ -79,10 +80,11 @@ begin
   insert into public.seakr_xp_events(user_id,category,activity_key,points,activity_day)
   values(v_uid,p_category,p_activity_key,10,v_day)
   on conflict do nothing;
+  get diagnostics v_inserted = row_count;
 
   select coalesce(sum(e.points),0) into v_total from public.seakr_xp_events e where e.user_id=v_uid;
-  return query select found, case when found then 10 else 0 end, v_total,
-    case when found then '10 XP jóváírva.' else 'Ezt a teljesítményt már elszámoltuk.' end;
+  return query select v_inserted > 0, case when v_inserted > 0 then 10 else 0 end, v_total,
+    case when v_inserted > 0 then '10 XP jóváírva.' else 'Ezt a teljesítményt már elszámoltuk.' end;
 end;
 $$;
 
