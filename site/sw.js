@@ -5,6 +5,7 @@ const CORE_ASSETS=[
  './','./index.html','./manifest.webmanifest',
  './dashboard/index.html','./dashboard/dashboard-app.js','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
  './modules/registry.js','./modules/runtime.js',
+ './assets/minigames-global.js',
  './connect/config.js',
  './assets/icons.svg','./assets/seakr-home.svg','./assets/seakr-hub.css',
  './assets/module-transition.js','./assets/seakr-fx.css','./assets/seakr-fx.js',
