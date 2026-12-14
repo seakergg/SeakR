@@ -52,9 +52,31 @@ const dailyIndex=Array.from(new Date().toLocaleDateString('sv-SE')).reduce((n,ch
 $('#best').textContent=best;$('#total').textContent=games.length;$('#played').textContent=played;$('#daily').textContent='📅 Napi kihívás: '+dailyGame[2];$('#daily').onclick=()=>start(dailyGame[0]);
 function render(){const q=$('#search').value.toLocaleLowerCase('hu');$('#filters').innerHTML=cats.map(c=>'<button type="button" class="pill '+(c===category?'active':'')+'" data-cat="'+c+'" aria-pressed="'+(c===category?'true':'false')+'">'+c+'</button>').join('');$('#games').innerHTML=games.filter(g=>(category==='Mind'||g[3]===category)&&(g[2]+' '+g[3]+' '+g[4]).toLocaleLowerCase('hu').includes(q)).map(g=>'<article class="game" data-id="'+g[0]+'" role="button" tabindex="0" aria-label="Játék indítása: '+g[2]+'"><div class="game-icon">'+g[1]+'</div><h3>'+g[2]+'</h3><p>'+g[4]+'</p><div class="game-foot"><span class="tag">'+g[3]+'</span><span>'+(Number(localStorage.getItem('seakr-minigames-best-'+g[0])||0)?'Rekord: '+Number(localStorage.getItem('seakr-minigames-best-'+g[0])||0):'Játék indítása →')+'</span></div></article>').join('');$('#empty').classList.toggle('hidden',$('#games').children.length>0)}
 $('#filters').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){category=b.dataset.cat;render()}});$('#search').addEventListener('input',render);$('#games').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)start(c.dataset.id)});$('#games').addEventListener('keydown',e=>{const c=e.target.closest('[data-id]');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();start(c.dataset.id)}});$('#random').onclick=()=>start(games[Math.floor(Math.random()*games.length)][0]);
-function shell(id,body){const g=games.find(x=>x[0]===id);active=id;activeAwarded=false;$('#gameTitle').textContent=g[2];$('#gameArea').innerHTML=body;$('#play').classList.add('open')}
-function score(n){n=Number(n)||0;best=Math.max(best,n);awardXP();localStorage.setItem('seakr-minigames-best',best);if(active){const key='seakr-minigames-best-'+active;localStorage.setItem(key,Math.max(Number(localStorage.getItem(key)||0),n))}$('#best').textContent=best;render()}
-async function awardXP(){if(activeAwarded||!xpDb||!xpUser||!active)return;activeAwarded=true;const {data,error}=await xpDb.rpc('seakr_award_xp',{p_category:'games',p_activity_key:active});const note=$('#xpNote');if(note)note.textContent=error?'XP nem szinkronizálható: '+error.message:(data?.[0]?.points_awarded?'🏆 +10 XP a közös ranglistán!':data?.[0]?.reason||'A mai játékpont már elszámolva.')}
+let gameRun=0;
+function shell(id,body){const g=games.find(x=>x[0]===id);active=id;activeAwarded=false;gameRun++;$('#gameTitle').textContent=g[2];$('#gameArea').innerHTML=body;$('#play').classList.add('open')}
+function score(n){n=Number(n)||0;best=Math.max(best,n);awardXP(gameRun,active);localStorage.setItem('seakr-minigames-best',best);if(active){const key='seakr-minigames-best-'+active;localStorage.setItem(key,Math.max(Number(localStorage.getItem(key)||0),n))}$('#best').textContent=best;render()}
+async function awardXP(run=gameRun,gameId=active){
+ if(run!==gameRun||!gameId||activeAwarded)return;
+ const note=$('#xpNote');
+ if(!xpDb){if(note)note.textContent='A ranglistás XP jelenleg nincs konfigurálva.';return}
+ if(!xpUser){if(note)note.textContent='A ranglistás XP jóváírásához jelentkezz be a SeakR-fiókodba.';return}
+ activeAwarded=true;
+ if(note)note.textContent='XP szinkronizálása…';
+ try{
+  const {data,error}=await xpDb.rpc('seakr_award_xp',{p_category:'games',p_activity_key:gameId});
+  if(run!==gameRun)return;
+  if(error)throw error;
+  const result=data?.[0];
+  if(note&&note.isConnected)note.textContent=result?.points_awarded?'🏆 +10 XP jóváírva a közös ranglistán!':result?.reason||'A játékpont elszámolása megtörtént.';
+ }catch(error){
+  if(run!==gameRun)return;
+  activeAwarded=false;
+  if(note&&note.isConnected){
+   note.textContent='Az XP szinkronizálása nem sikerült: '+(error?.message||'ismeretlen hiba')+' ';
+   const retry=document.createElement('button');retry.type='button';retry.className='btn';retry.textContent='Újrapróbálás';retry.addEventListener('click',()=>awardXP(run,gameId),{once:true});note.append(retry);
+  }
+ }
+}
 function msg(t){const el=$('#result');if(el)el.textContent=t}
 function btn(t,fn,cls=''){const b=document.createElement('button');b.className='btn '+cls;b.textContent=t;b.onclick=fn;return b}
 const gameTimeouts=new Set(),gameIntervals=new Set();
@@ -65,7 +87,7 @@ function clearGameInterval(id){clearInterval(id);gameIntervals.delete(id)}
 function stopGameTimers(){for(const id of gameTimeouts)clearTimeout(id);for(const id of gameIntervals)clearInterval(id);gameTimeouts.clear();gameIntervals.clear()}
 function start(id){stopGameTimers();if(cleanup){cleanup();cleanup=null}active=id;played++;localStorage.setItem('seakr-minigames-played',played);$('#played').textContent=played;switch(id){
 case'wordle':wordle();break;case'2048':game2048();break;case'memory':memory();break;case'mines':mines();break;case'lights':lights();break;case'hangman':hangman();break;case'tictactoe':ttt();break;case'simon':simon();break;case'rps':rps();break;case'reaction':reaction();break;case'math':math();break;case'color':color();break;case'guess':guess();break;case'whack':whack();break;case'connect':connect();break;case'mahjong':mahjong();break;case'block':block();break;case'snake':snake();break;case'breakout':breakout();break;case'wow':wow();break;}}
-const base=(hint,content)=>'<p class="hint">'+hint+'</p>'+content+'<div class="result" id="result"></div><div class="note" id="xpNote"></div>';
+const base=(hint,content)=>'<p class="hint">'+hint+'</p>'+content+'<div class="result" id="result" aria-live="polite"></div><div class="note" id="xpNote" role="status" aria-live="polite"></div>';
 function wordle(){
 const words=['ABLAK','ALMAK','ARANY','BARAT','BATOR','BIRKA','BOKOR','BOLHA','BORJU','CSIGA','KABAT','KALAP','KAPUT','KERTI','KOCKA','KUTYA','LAMPA','LEPES','MADAR','MALAC','MEDVE','NAPOS','NYARI','ORIAS','POKOL','PONTY','ROBOT','SAROK','TORPE','VIRAG','ZEBRA'];
 const secret=words[Math.floor(Math.random()*words.length)];let rows=0,done=false,guesses=[];
