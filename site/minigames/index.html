@@ -141,8 +141,9 @@ const clear=new Set();fullRows.forEach(r=>{for(let col=0;col<8;col++)clear.add(r
 if(tray.every(si=>si<0))refill();draw();score(scoreN);if(!anyMove())finish();else if(clear.size)msg('Szép! '+(fullRows.length+fullCols.length)+' sor/oszlop eltűnt.')}
 $('#shapes').onclick=e=>{const i=Number(e.target.closest('[data-s]')?.dataset.s);if(Number.isInteger(i)&&tray[i]>=0&&!over){selected=i;draw()}};
 let dragShape=-1;
-$('#shapes').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=Number(b.dataset.s);if(Number.isInteger(i)&&tray[i]>=0&&!over){dragShape=i;selected=i;try{b.setPointerCapture(e.pointerId)}catch{}draw()}});
-$('#bb').addEventListener('pointerup',e=>{if(dragShape<0)return;const cell=e.target.closest('[data-i]');const i=Number(cell?.dataset.i);if(Number.isInteger(i))place(i);dragShape=-1});
+$('#shapes').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-s]');if(!b)return;const i=Number(b.dataset.s);if(Number.isInteger(i)&&tray[i]>=0&&!over){dragShape=i;selected=i;draw()}});
+const finishDrag=e=>{if(dragShape<0)return;const cell=document.elementFromPoint(e.clientX,e.clientY)?.closest('#bb [data-i]');const i=Number(cell?.dataset.i);if(Number.isInteger(i))place(i);dragShape=-1};
+document.addEventListener('pointerup',finishDrag);document.addEventListener('pointercancel',()=>{dragShape=-1});
 $('#bb').onclick=e=>{const i=Number(e.target.closest('[data-i]')?.dataset.i);if(Number.isInteger(i))place(i)};
 $('#reset').onclick=block;refill();draw();if(!anyMove())finish();
 }
