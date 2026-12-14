@@ -51,6 +51,8 @@ begin
     raise exception 'Ismeretlen vagy nem engedélyezett kihívás.' using errcode = '22023';
   end if;
 
+  perform pg_advisory_xact_lock(hashtext(v_uid::text), hashtext(p_category));
+
   if p_category = 'programming' and exists (
     select 1 from public.seakr_xp_events e
     where e.user_id = v_uid and e.category = p_category and e.activity_key = p_activity_key
