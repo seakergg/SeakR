@@ -103,6 +103,17 @@ for (const [browserName, engine] of browsers) {
             add(browserName, route, 'game-search-filter', filtered === 1 ? 'PASS' : 'FAIL', 'Searching Wordle should show one card; detected '+filtered);
             await search.fill('');
           }
+          for (const category of ['Memória','Fejtörő']) {
+            const filter = page.locator('#filters [data-cat="'+category+'"]');
+            const exists = await filter.count();
+            if (exists) await filter.click();
+            const count = await cards.count();
+            const pressed = exists ? await filter.getAttribute('aria-pressed') : null;
+            add(browserName, route, 'game-category-filter '+category,
+              exists && count > 0 && pressed === 'true' ? 'PASS' : 'FAIL',
+              'Category button exists='+!!exists+', visible games='+count+', aria-pressed='+pressed);
+          }
+          await page.locator('#filters [data-cat="Mind"]').click();
           // Exercise every game launcher without completing rounds or awarding XP.
           for (const id of gameIds) {
             try {
