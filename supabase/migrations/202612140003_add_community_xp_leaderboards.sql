@@ -32,7 +32,7 @@ returns table(
 language plpgsql
 stable
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
@@ -82,7 +82,7 @@ returns table(
 language plpgsql
 stable
 security definer
-set search_path = public, pg_temp
+set search_path = ''
 as $$
 declare
   v_uid uuid := auth.uid();
