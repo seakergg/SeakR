@@ -86,10 +86,36 @@ for (const [browserName, engine] of browsers) {
           add(browserName, route, 'leaderboard-container', board ? 'PASS' : 'FAIL', 'Expected leaderboard container '+selector);
         }
         if (route === 'minigames/') {
-          const gameCards = await page.locator('.game').count();
-          add(browserName, route, 'game-catalog-count', gameCards >= 20 ? 'PASS' : 'FAIL', 'Expected at least 20 game cards; detected '+gameCards);
-          const search = await page.locator('input[type=search], input[placeholder*="Keres"], #search').count();
-          add(browserName, route, 'game-search-control', search ? 'PASS' : 'WARN', 'Game search control detected: '+search);
+          const cards = page.locator('#games .game[data-id]');
+          const gameIds = await cards.evaluateAll(nodes => nodes.map(n => n.getAttribute('data-id')).filter(Boolean));
+          const uniqueIds = new Set(gameIds);
+          add(browserName, route, 'game-catalog-count', gameIds.length >= 20 ? 'PASS' : 'FAIL', 'Expected at least 20 playable games; detected '+gameIds.length);
+          add(browserName, route, 'game-catalog-unique-ids', uniqueIds.size === gameIds.length ? 'PASS' : 'FAIL', 'Unique game IDs: '+uniqueIds.size+'/'+gameIds.length);
+          const search = page.locator('#search');
+          add(browserName, route, 'game-search-control', await search.count() ? 'PASS' : 'FAIL', 'Expected #search game filter');
+          if (await search.count()) {
+            await search.fill('Wordle');
+            const filtered = await cards.count();
+            add(browserName, route, 'game-search-filter', filtered === 1 ? 'PASS' : 'FAIL', 'Searching Wordle should show one card; detected '+filtered);
+            await search.fill('');
+          }
+          // Exercise every game launcher without completing rounds or awarding XP.
+          for (const id of gameIds) {
+            try {
+              await page.locator('#games .game[data-id="'+id+'"]').click();
+              const opened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
+              const title = await page.locator('#gameTitle').innerText();
+              const hasContent = await page.locator('#gameArea').evaluate(el => el.children.length > 0 || el.innerText.trim().length > 0);
+              add(browserName, route, 'game-launch '+id, opened && title.trim() && hasContent ? 'PASS' : 'FAIL',
+                'Dialog open='+opened+', title='+title+', content='+hasContent);
+              await page.locator('#close').click();
+              const closed = !(await page.locator('#play').evaluate(el => el.classList.contains('open')));
+              add(browserName, route, 'game-close '+id, closed ? 'PASS' : 'FAIL', 'Launcher dialog closed');
+            } catch (e) {
+              add(browserName, route, 'game-launch '+id, 'FAIL', e.message);
+              await page.locator('#close').click().catch(()=>{});
+            }
+          }
         }
         if (route === 'workspace/') {
           const editors = await page.locator('textarea, [contenteditable=true], .monaco-editor').count();
@@ -105,10 +131,7 @@ for (const [browserName, engine] of browsers) {
         }));
         if (overflow.width > overflow.viewport + 4) add(browserName, route, 'horizontal-overflow', 'WARN', JSON.stringify(overflow));
 
-        if (route === 'minigames/') {
-          const gameCards = await page.locator('[data-game], .game-card, .game').count();
-          add(browserName, route, 'game-catalog', gameCards > 0 ? 'PASS' : 'WARN', 'Detected game-like cards: '+gameCards);
-        }
+
         if (route === 'communities/') {
           const hasCommunityUI = await page.getByText(/közösség|community/i).count();
           add(browserName, route, 'community-ui', hasCommunityUI ? 'PASS' : 'WARN', 'Community UI text nodes: '+hasCommunityUI);
