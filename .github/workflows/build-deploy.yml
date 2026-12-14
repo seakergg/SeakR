@@ -409,3 +409,18 @@ jobs:
             snapshot-assets/*.zip
             snapshot-assets/latest*.yml
             snapshot-assets/builder-debug.yml
+      - name: Publish latest installers to the download hub
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p download-hub-assets
+          find snapshot-assets -type f -iname '*.apk' -print -quit | grep -q . || { echo "No Android APK found"; exit 1; }
+          find snapshot-assets -type f -iname '*.exe' -print -quit | grep -q . || { echo "No Windows installer found"; exit 1; }
+          find snapshot-assets -type f -iname '*.dmg' -print -quit | grep -q . || { echo "No macOS DMG found"; exit 1; }
+          find snapshot-assets -type f -iname '*.apk' -print -quit | xargs -I{} cp "{}" download-hub-assets/SeakR-Android.apk
+          find snapshot-assets -type f -iname '*.exe' -print -quit | xargs -I{} cp "{}" download-hub-assets/SeakR-Windows.exe
+          find snapshot-assets -type f -iname '*.dmg' -print -quit | xargs -I{} cp "{}" download-hub-assets/SeakR-macOS.dmg
+          gh release view seakr-latest --repo seakergg/SeakR-Chase_AI-download >/dev/null 2>&1 || gh release create seakr-latest --repo seakergg/SeakR-Chase_AI-download --title "SeakR — Latest successful build" --notes "Automatically updated after a successful SeakR build." --prerelease
+          gh release upload seakr-latest download-hub-assets/* --repo seakergg/SeakR-Chase_AI-download --clobber
