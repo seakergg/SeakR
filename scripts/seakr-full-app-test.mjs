@@ -81,8 +81,9 @@ for (const [browserName, engine] of browsers) {
           }
         }
         if (route === 'communities/leaderboard.html' || route === 'leaderboard/') {
-          const board = await page.locator('#board').count();
-          add(browserName, route, 'leaderboard-container', board ? 'PASS' : 'FAIL', 'Leaderboard container detected');
+          const selector = route === 'communities/leaderboard.html' ? '#communities' : '#board';
+          const board = await page.locator(selector).count();
+          add(browserName, route, 'leaderboard-container', board ? 'PASS' : 'FAIL', 'Expected leaderboard container '+selector);
         }
         if (route === 'minigames/') {
           const gameCards = await page.locator('.game').count();
