@@ -46,6 +46,55 @@ for (const [browserName, engine] of browsers) {
         if (!title.trim()) add(browserName, route, 'document-title', 'FAIL', 'Missing page title');
         else add(browserName, route, 'http', 'PASS', response.status()+' '+title);
 
+        // General user-facing interaction checks: visible controls must be usable and named.
+        const visibleControls = await page.locator('button:visible, input:visible, textarea:visible, select:visible, a:visible').evaluateAll(nodes =>
+          nodes.map(n => ({tag:n.tagName, text:(n.innerText||n.getAttribute('aria-label')||n.getAttribute('placeholder')||n.getAttribute('title')||'').trim(), disabled:!!n.disabled}))
+        );
+        const unnamed = visibleControls.filter(x => ['BUTTON','INPUT','TEXTAREA','SELECT'].includes(x.tag) && !x.text);
+        add(browserName, route, 'visible-controls', visibleControls.length ? 'PASS' : 'WARN', 'Visible interactive controls: '+visibleControls.length);
+        if (unnamed.length) add(browserName, route, 'control-accessible-name', 'WARN', unnamed.length+' visible controls have no text, aria-label, placeholder or title');
+
+        const localLinks = await page.locator('a[href]').evaluateAll(as => as.map(a => a.href).filter(h => h.startsWith(location.origin) && !h.startsWith('javascript:')));
+        let brokenLocal = [];
+        for (const href of [...new Set(localLinks)].slice(0,80)) {
+          try { const head = await page.request.get(href, { timeout: 8000 }); if (head.status() >= 400) brokenLocal.push(href+' ['+head.status()+']'); }
+          catch (e) { brokenLocal.push(href+' ['+e.message+']'); }
+        }
+        add(browserName, route, 'local-navigation-targets', brokenLocal.length ? 'FAIL' : 'PASS', brokenLocal.length ? brokenLocal.join('\\n') : 'All checked same-origin links respond');
+
+        // Feature-specific smoke tests. Backend mutations and real account actions are intentionally not performed.
+        if (route === 'connect/') {
+          const authControls = await page.locator('input[type=email], input[type=password], button').count();
+          add(browserName, route, 'auth-ui', authControls ? 'PASS' : 'FAIL', 'Authentication inputs/buttons detected: '+authControls);
+        }
+        if (route === 'chat/') {
+          const required = ['#conversations','#messages','#composer','#send'];
+          for (const selector of required) {
+            const count = await page.locator(selector).count();
+            add(browserName, route, 'chat-control '+selector, count ? 'PASS' : 'FAIL', 'Expected chat control');
+          }
+        }
+        if (route === 'communities/') {
+          for (const selector of ['#communities','#createForm','#search','#notice']) {
+            const count = await page.locator(selector).count();
+            add(browserName, route, 'community-control '+selector, count ? 'PASS' : 'FAIL', 'Expected community control');
+          }
+        }
+        if (route === 'communities/leaderboard.html' || route === 'leaderboard/') {
+          const board = await page.locator('#board').count();
+          add(browserName, route, 'leaderboard-container', board ? 'PASS' : 'FAIL', 'Leaderboard container detected');
+        }
+        if (route === 'minigames/') {
+          const gameCards = await page.locator('.game').count();
+          add(browserName, route, 'game-catalog-count', gameCards >= 20 ? 'PASS' : 'FAIL', 'Expected at least 20 game cards; detected '+gameCards);
+          const search = await page.locator('input[type=search], input[placeholder*="Keres"], #search').count();
+          add(browserName, route, 'game-search-control', search ? 'PASS' : 'WARN', 'Game search control detected: '+search);
+        }
+        if (route === 'workspace/') {
+          const editors = await page.locator('textarea, [contenteditable=true], .monaco-editor').count();
+          add(browserName, route, 'workspace-editor', editors ? 'PASS' : 'WARN', 'Editor-like controls: '+editors);
+        }
+
         const brokenImages = await page.locator('img').evaluateAll(imgs => imgs.filter(i => !i.complete || i.naturalWidth===0).map(i=>i.src));
         if (brokenImages.length) add(browserName, route, 'images', 'WARN', brokenImages.join('\n'));
 
@@ -107,7 +156,8 @@ const md = [
   '- Tests: '+summary.total,
   '- Passed: '+summary.passed,
   '- Failed: '+summary.failed,
-  '- Warnings: '+summary.warnings,'',
+  '- Warnings: '+summary.warnings,
+  '- Note: Authenticated backend flows (real sign-in, chat delivery, XP writes and private-community authorization) require dedicated staging credentials and are not mutated by this safe smoke suite.','',
   '| Browser | Route | Test | Status | Detail |','|---|---|---|---|---|',
   ...results.map(x=>'| '+x.browser+' | '+x.route+' | '+x.kind+' | '+x.status+' | '+x.detail.replaceAll('|','\\|').replaceAll('\n',' ')+' |')
 ].join('\n');
