@@ -102,7 +102,11 @@ for (const [browserName, engine] of browsers) {
           // Exercise every game launcher without completing rounds or awarding XP.
           for (const id of gameIds) {
             try {
+              const playedBefore = Number(await page.locator('#played').innerText());
               await page.locator('#games .game[data-id="'+id+'"]').click();
+              const playedAfter = Number(await page.locator('#played').innerText());
+              add(browserName, route, 'game-launch-counter '+id, playedAfter === playedBefore + 1 ? 'PASS' : 'FAIL',
+                'One launch should increment the counter once; before='+playedBefore+', after='+playedAfter);
               const opened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
               const title = await page.locator('#gameTitle').innerText();
               const hasContent = await page.locator('#gameArea').evaluate(el => el.children.length > 0 || el.innerText.trim().length > 0);
