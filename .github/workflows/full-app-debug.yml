@@ -76,12 +76,12 @@ jobs:
           p=Path("android/app/build.gradle")
           s=p.read_text()
           dep="implementation 'com.google.ar:core:1.56.0'"
-          if dep not in s: s=s.replace("dependencies {","dependencies {\\n    "+dep,1)
+          if dep not in s: s=s.replace("dependencies {","dependencies {\n    "+dep,1)
           p.write_text(s)
           p=Path("android/app/src/main/AndroidManifest.xml")
           s=p.read_text()
           marker='<meta-data android:name="com.google.ar.core" android:value="optional" />'
-          if marker not in s: s=s.replace("</application>","    "+marker+"\\n    </application>",1)
+          if marker not in s: s=s.replace("</application>","    "+marker+"\n    </application>",1)
           p.write_text(s)
           PY
           npx cap sync android
