@@ -62,6 +62,9 @@ jobs:
           SEAKR_REPORT_DIR: test-results
           INCLUDE_ACCESSIBILITY: ${{ inputs.include_accessibility }}
         run: node scripts/seakr-full-app-test.mjs
+      - name: Preserve local server log
+        if: always()
+        run: mkdir -p test-results && cp /tmp/seakr-http.log test-results/ 2>/dev/null || true
       - name: Upload full test report and browser logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -69,6 +72,6 @@ jobs:
           name: seakr-full-app-test-report-${{ github.run_number }}
           path: |
             test-results/
-            /tmp/seakr-http.log
+            test-results/
           if-no-files-found: warn
           retention-days: 30
