@@ -127,6 +127,10 @@ for (const [browserName, engine] of browsers) {
               const hasContent = await page.locator('#gameArea').evaluate(el => el.children.length > 0 || el.innerText.trim().length > 0);
               add(browserName, route, 'game-launch '+id, opened && title.trim() && hasContent ? 'PASS' : 'FAIL',
                 'Dialog open='+opened+', title='+title+', content='+hasContent);
+              const xpStatus = page.locator('#xpNote[role="status"][aria-live="polite"]');
+              const xpStatusReady = await xpStatus.count() === 1;
+              add(browserName, route, 'game-xp-status '+id, xpStatusReady ? 'PASS' : 'FAIL',
+                'Accessible XP synchronization status region is present='+xpStatusReady);
               await page.locator('#close').click();
               const closed = !(await page.locator('#play').evaluate(el => el.classList.contains('open')));
               add(browserName, route, 'game-close '+id, closed ? 'PASS' : 'FAIL', 'Launcher dialog closed');
