@@ -19,7 +19,7 @@ const style=document.createElement('style');style.textContent=`
 #seakr-game-panel .sg-item:hover{border-color:#72dfff;background:#103252}
 #seakr-game-panel .sg-icon{font-size:20px}#seakr-game-panel .sg-item b{display:block;font-size:11px}#seakr-game-panel .sg-item small{display:block;color:#91aac4;font-size:9px;margin-top:2px}
 #seakr-game-panel footer{padding:10px 13px;border-top:1px solid #1c3852;text-align:center}#seakr-game-panel footer a{color:#72dfff;text-decoration:none;font-size:11px}
-@media(max-width:520px){#seakr-game-launch{right:12px;bottom:66px;width:44px;height:44px}#seakr-game-panel{right:8px;bottom:118px;max-height:68vh}}
+@media(max-width:520px){#seakr-game-launch{right:12px;bottom:calc(120px + env(safe-area-inset-bottom,0px));width:44px;height:44px}#seakr-game-panel{right:8px;bottom:calc(172px + env(safe-area-inset-bottom,0px));max-height:68vh}}
 @media(prefers-reduced-motion:reduce){#seakr-game-panel{transition:none}}
 `;document.head.append(style);
 const launch=document.createElement('button');launch.id='seakr-game-launch';launch.type='button';launch.textContent='🎮';launch.title='SeakR Minigames';launch.setAttribute('aria-label','Minijátékok megnyitása');launch.setAttribute('aria-expanded','false');
