@@ -234,6 +234,15 @@ for (const [browserName, engine] of browsers) {
         await page.setViewportSize({width:390,height:844});
         const mobile = await page.evaluate(() => ({width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
         if (mobile.width > mobile.viewport + 4) add(browserName, route, 'mobile-overflow', 'WARN', JSON.stringify(mobile));
+        if (route === 'minigames/') {
+          const targets = await page.locator('.back,.pill,.btn,.close').evaluateAll(nodes => nodes.map(el => ({name:el.className, height:parseFloat(getComputedStyle(el).minHeight)})));
+          const undersized = targets.filter(x => x.height < 44);
+          const modalSizing = await page.locator('.modal').evaluate(el => ({maxHeight:getComputedStyle(el).maxHeight,overscroll:getComputedStyle(el).overscrollBehavior}));
+          add(browserName, route, 'mobile-touch-target-size', undersized.length ? 'FAIL' : 'PASS',
+            'Checked '+targets.length+' controls; below 44px: '+undersized.length);
+          add(browserName, route, 'mobile-modal-safe-sizing', modalSizing.overscroll === 'contain' && modalSizing.maxHeight !== 'none' ? 'PASS' : 'FAIL',
+            'Modal max-height='+modalSizing.maxHeight+', overscroll='+modalSizing.overscroll);
+        }
         await page.setViewportSize({width:1365,height:900});
       } catch (e) {
         add(browserName, route, 'navigation', 'FAIL', e.stack || e.message);
