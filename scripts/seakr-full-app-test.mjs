@@ -97,6 +97,13 @@ for (const [browserName, engine] of browsers) {
           add(browserName, route, 'game-catalog-unique-ids', uniqueIds.size === gameIds.length ? 'PASS' : 'FAIL', 'Unique game IDs: '+uniqueIds.size+'/'+gameIds.length);
           const search = page.locator('#search');
           add(browserName, route, 'game-search-control', await search.count() ? 'PASS' : 'FAIL', 'Expected #search game filter');
+          const streakVisible = await page.locator('#dailyStreak').count() === 1;
+          const dailyAction = await page.locator('#daily').count() === 1;
+          add(browserName, route, 'daily-challenge-progress-ui', streakVisible && dailyAction ? 'PASS' : 'FAIL',
+            'Daily challenge action and persistent streak indicator are present');
+          const dailyLabel = await page.locator('#daily').innerText();
+          add(browserName, route, 'daily-challenge-label', /Napi kihívás|Mai kihívás teljesítve/.test(dailyLabel) ? 'PASS' : 'FAIL',
+            'Daily challenge button has a user-facing state label: '+dailyLabel);
           if (await search.count()) {
             await search.fill('Wordle');
             const filtered = await cards.count();
