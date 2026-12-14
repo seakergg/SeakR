@@ -163,6 +163,22 @@ for (const [browserName, engine] of browsers) {
             const spaceOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
             add(browserName, route, 'game-keyboard-space', spaceOpened ? 'PASS' : 'FAIL', 'Space opens the focused game card');
             await page.locator('#close').click();
+            await page.locator('#games .game[data-id="2048"]').click();
+            const board = page.locator('#b');
+            const boardTouchAction = await board.evaluate(el => getComputedStyle(el).touchAction);
+            await board.dispatchEvent('pointerdown',{pointerId:7,pointerType:'touch',button:0,clientX:180,clientY:180});
+            await board.dispatchEvent('pointerup',{pointerId:7,pointerType:'touch',button:0,clientX:90,clientY:180});
+            add(browserName, route, 'game-touch-swipe-2048', boardTouchAction === 'none' ? 'PASS' : 'FAIL',
+              '2048 board touch-action='+boardTouchAction);
+            await page.locator('#close').click();
+            await page.locator('#games .game[data-id="snake"]').click();
+            const snakeCanvas = page.locator('#snakeCanvas');
+            const snakeTouchAction = await snakeCanvas.evaluate(el => getComputedStyle(el).touchAction);
+            await snakeCanvas.dispatchEvent('pointerdown',{pointerId:8,pointerType:'touch',button:0,clientX:180,clientY:180});
+            await snakeCanvas.dispatchEvent('pointerup',{pointerId:8,pointerType:'touch',button:0,clientX:180,clientY:90});
+            add(browserName, route, 'game-touch-swipe-snake', snakeTouchAction === 'none' ? 'PASS' : 'FAIL',
+              'Snake canvas touch-action='+snakeTouchAction);
+            await page.locator('#close').click();
           }
         }
         if (route === 'workspace/') {
