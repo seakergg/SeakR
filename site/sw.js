@@ -1,9 +1,9 @@
-const CACHE='seakr-shell-v72';
+const CACHE='seakr-shell-v73';
 // Keep first installation small and fast. Individual module documents and their
 // dependencies are cached automatically after first visit by the fetch handler.
 const CORE_ASSETS=[
  './','./index.html','./manifest.webmanifest',
- './dashboard/index.html','./leaderboard/index.html','./dashboard/dashboard-app.js','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
+ './dashboard/index.html','./leaderboard/index.html','./communities/index.html','./communities/leaderboard.html','./dashboard/dashboard-app.js','./dashboard/dashboard-enhancements.js','./dashboard/dashboard-enhancements.css',
  './modules/registry.js','./modules/runtime.js',
  './assets/minigames-global.js',
  './connect/config.js',
