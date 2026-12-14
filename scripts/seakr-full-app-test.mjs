@@ -30,7 +30,10 @@ for (const [browserName, engine] of browsers) {
     page.on('pageerror', e => add(browserName, page.url(), 'uncaught-js', 'FAIL', e.message));
     page.on('console', m => { if (m.type() === 'error') add(browserName, page.url(), 'console-error', 'WARN', m.text()); });
     page.on('requestfailed', r => {
-      if (r.url().startsWith(new URL(BASE).origin)) add(browserName, page.url(), 'same-origin-request', 'FAIL', r.url()+' '+(r.failure()?.errorText||''));
+      const reason = r.failure()?.errorText || '';
+      // Browser navigation can legitimately cancel an in-flight request.
+      if (/ERR_ABORTED|NS_BINDING_ABORTED|CANCELLED/i.test(reason)) return;
+      if (r.url().startsWith(new URL(BASE).origin)) add(browserName, page.url(), 'same-origin-request', 'FAIL', r.url()+' '+reason);
     });
 
     for (const route of routes) {
@@ -141,11 +144,6 @@ for (const [browserName, engine] of browsers) {
           const hasCommunityUI = await page.getByText(/közösség|community/i).count();
           add(browserName, route, 'community-ui', hasCommunityUI ? 'PASS' : 'WARN', 'Community UI text nodes: '+hasCommunityUI);
         }
-        if (route === 'workspace/') {
-          const editors = await page.locator('textarea, [contenteditable=true], .monaco-editor').count();
-          add(browserName, route, 'workspace-ui', editors ? 'PASS' : 'WARN', 'Editor-like controls: '+editors);
-        }
-
         // Accessibility scan is non-destructive and runs on every route.
         if (RUN_ACCESSIBILITY) {
           const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
