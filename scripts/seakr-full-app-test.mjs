@@ -5,6 +5,7 @@ import path from 'node:path';
 
 const BASE = process.env.SEAKR_BASE_URL || 'http://127.0.0.1:4173/SeakR/';
 const OUT = process.env.SEAKR_REPORT_DIR || 'test-results';
+const RUN_ACCESSIBILITY = process.env.INCLUDE_ACCESSIBILITY !== 'false';
 fs.mkdirSync(OUT, { recursive: true });
 const routes = [
   '', 'dashboard/', 'connect/', 'chat/', 'social/', 'communities/',
