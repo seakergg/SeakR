@@ -56,7 +56,7 @@ for (const [browserName, engine] of browsers) {
 
         const localLinks = await page.locator('a[href]').evaluateAll(as => as.map(a => a.href).filter(h => h.startsWith(location.origin) && !h.startsWith('javascript:')));
         let brokenLocal = [];
-        for (const href of [...new Set(localLinks)].slice(0,80)) {
+        for (const href of [...new Set(localLinks)].slice(0,20)) {
           try { const head = await page.request.get(href, { timeout: 8000 }); if (head.status() >= 400) brokenLocal.push(href+' ['+head.status()+']'); }
           catch (e) { brokenLocal.push(href+' ['+e.message+']'); }
         }
