@@ -33,6 +33,7 @@ jobs:
       - name: Validate module registry before Pages deployment
         run: |
           node scripts/check-module-registry.cjs
+          node scripts/check-android-widget.mjs
           node scripts/check-electron-sender-security.cjs
           node --check site/modules/runtime.js
           node --check site/assets/theme-engine.js
