@@ -1,5 +1,16 @@
 name: SeakR — On-demand full app debug & user simulation
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'native/**'
+      - 'desktop/**'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/full-app-debug.yml'
   workflow_dispatch:
     inputs:
       ref:
