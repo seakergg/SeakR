@@ -370,6 +370,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: [android, ios, desktop]
     runs-on: ubuntu-latest
+    env:
+      DOWNLOAD_REPO_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@v4
@@ -410,8 +412,9 @@ jobs:
             snapshot-assets/latest*.yml
             snapshot-assets/builder-debug.yml
       - name: Publish latest installers to the download hub
+        if: env.DOWNLOAD_REPO_TOKEN != ''
         env:
-          GH_TOKEN: ${{ secrets.DOWNLOAD_REPO_TOKEN }}
+          GH_TOKEN: ${{ env.DOWNLOAD_REPO_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
