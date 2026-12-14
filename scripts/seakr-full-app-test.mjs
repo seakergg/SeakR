@@ -124,6 +124,20 @@ for (const [browserName, engine] of browsers) {
               await page.locator('#close').click().catch(()=>{});
             }
           }
+          if (browserName === 'chromium') {
+            const errorsBefore = results.filter(r => r.browser === browserName && r.route === route && r.kind === 'uncaught-js').length;
+            await page.locator('#games .game[data-id="math"]').click();
+            await page.locator('#close').click();
+            await page.locator('#games .game[data-id="wordle"]').click();
+            await page.waitForTimeout(1200);
+            const errorsAfter = results.filter(r => r.browser === browserName && r.route === route && r.kind === 'uncaught-js').length;
+            const stillOpen = await page.locator('#play').evaluate(el => el.classList.contains('open'));
+            const currentGame = await page.locator('#gameTitle').innerText();
+            add(browserName, route, 'game-timer-cleanup-on-close',
+              errorsAfter === errorsBefore && stillOpen && currentGame.trim() === 'Wordle' ? 'PASS' : 'FAIL',
+              'After closing Math Rush and waiting, Wordle remains usable; new JS errors='+(errorsAfter-errorsBefore));
+            await page.locator('#close').click();
+          }
         }
         if (route === 'workspace/') {
           const editors = await page.locator('textarea, [contenteditable=true], .monaco-editor').count();
