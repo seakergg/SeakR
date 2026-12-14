@@ -1,87 +1,100 @@
-# SeakR – FoodSeak + Seakk
+# SeakR
 
-Ez a csomag a FoodSeak és a Seakk önálló webalkalmazásait egy GitHub Pages/PWA és Capacitor Android projektbe csomagolja. Az eredeti Seakk repositoryt nem módosítja.
+SeakR is a modular web application ecosystem with a GitHub Pages/PWA frontend and a Capacitor-based Android package. It brings FoodSeak, Seakk, the SeakR account center, chat, social features, communities, recipe sharing, gaming, and AI tools together.
 
-## GitHub Pages
-1. A csomag tartalmát töltsd fel egy saját repository `main` ágára.
-2. GitHub → Settings → Pages → Source: **GitHub Actions**.
-3. A workflow a `site/` könyvtárat publikálja. A FoodSeak a gyökéroldal, a Seakk a `/seakk/` útvonalon, a SeakR fiókközpont a `/connect/`, a közösségi chat a `/chat/`, a Social feed a `/social/`, A Communities a `/communities/`, a Recipe sharing a `/recipes/`, a Gaming pedig a `/gaming/` útvonalon érhető el. A Gaming a Supabase-alapú Seakk-partik eredményeit és játékosstatisztikáit kapcsolja a közös SeakR-profilhoz. A SeakR AI modul biztonságos szerveroldali integrációjának előkészítése folyamatban van.
+## Web application
 
-## Automatizált build (GitHub Actions)
-Minden push a `main` ágra elindítja a webes ellenőrzést és – ha a runner/build sikeres – az Android, Windows és macOS csomagolást is. A GitHub Actions futás **Artifacts** részéből tölthetők le az eredmények:
-- Android: debug APK; aláíró kulcsok beállítása esetén Play Store AAB is.
-- Windows: telepítő EXE (NSIS).
-- macOS: DMG (univerzális Intel + Apple Silicon csomag).
+The GitHub Pages workflow publishes the contents of the `site/` directory. The main modules include:
 
-Minden sikeres `main` build után a workflow egy `snapshot-<commit>` nevű előzetes GitHub Release-et hoz létre, és feltölti rá az Android APK-t, iOS Simulator csomagot, valamint az elérhető Windows és macOS telepítőket. A snapshot release indítása az Android, iOS és desktop buildek sikeres befejezésétől függ. Verziókiadásra továbbra is a `v*` tag használható; az ilyen címkékkel a meglévő, taghez kötött release lépések publikálják az Android és desktop fájlokat.
+- FoodSeak — food discovery and search.
+- Seakk — the standalone chess application, available at `/seakk/`.
+- SeakR account center — account and provider connections at `/connect/`.
+- Chat and social features — private messaging and the social feed.
+- Communities — community membership, invitations, and role administration.
+- Recipe sharing — share recipes with other SeakR users.
+- Gaming — Seakk party results and player statistics connected to SeakR profiles.
+- SeakR AI — private AI chat and related tools.
 
-A Windows EXE és macOS DMG Electron-alapú asztali csomagolás; a webes alkalmazás helyi ablakban fut. Ezek a build artefaktumok, nem automatikusan Microsoft Store/App Store által aláírt vagy notarizált kiadások. macOS-en Gatekeeper figyelmeztetés jelenhet meg, amíg nincs Apple Developer ID aláírás és notarizálás beállítva.
+Set **Settings → Pages → Source** to **GitHub Actions** to publish the website.
 
-## Android
-A workflow minden `main` pushkor, kézi indításkor vagy `v*` címke pushakor debug APK-t készít. Play Store-ra szánt aláírt AAB csak akkor készül, ha a repository Actions secrets között beállítod: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. A keystore-t soha ne tedd a repositoryba.
+## Automated builds
 
-A debug APK nem tölthető fel Play Console-ba. A Play Console-hoz aláírt release AAB szükséges.
+Every push to `main` runs the web checks and, when the relevant jobs succeed, builds the Android, Windows, and macOS packages.
 
-## Seakk és OAuth
-A Seakk HTML/JS kódja és a Lichess PKCE-folyamata a `site/seakk/` alatt marad. Androidon a `hu.seakk.app://oauth` (a Seakk saját Lichess-visszatérése; a SeakR Android-csomagazonosító ettől különbözik) visszatérő URI-t a manifest deep link kezeli. A webes OAuth redirect a Seakk aloldal URL-jét használja.
+The workflow can produce:
 
-A SeakR fiókközpont oldalon a jövőbeli szolgáltatók és az integrációs állapotok láthatók. A csomag jelenleg nem állítja, hogy Google/Microsoft/Discord/Meta/X/Viber/ChatGPT/Claude OAuth már működik: ezekhez külön szolgáltatói app-regisztráció, engedélyezett scope-ok, és ahol szükséges, biztonságos szerveroldali tokenkezelés kell. A Lichess a Seakk meglévő OAuth-integrációját használja.
+- Android debug APK; a Play Store AAB is available only when signing secrets are configured.
+- Windows installer (NSIS).
+- macOS universal DMG for Intel and Apple Silicon.
+- iOS Simulator package.
 
-## Google keresés FoodSeakben
-A FoodSeak keresési panelje a Google iframe-módját próbálja használni (`igu=1`), ezért nem nyit szándékosan új böngészőlapot. A Google bármikor korlátozhatja a beágyazott megjelenítést; ha ez történik, a panelben hiba/üres tartalom jelenhet meg, de a FoodSeak nem navigál el. Stabil, saját találati listához Google Programmable Search Engine konfiguráció vagy más engedélyezett keresési API és szerveroldali köztes réteg szükséges.
+Successful builds on `main` also create a preview GitHub Release named `snapshot-<commit>` and attach the available packages. Versioned releases can be triggered with a `v*` tag.
 
-## Ellenőrzés
-`node scripts/check-inline-js.mjs` ellenőrzi a két fő HTML inline JavaScript szintaxisát. A tényleges Android buildet a GitHub Actions végzi; a csomag átadása önmagában még nem jelent sikeres Play Store buildet.
+These are development builds. They are not automatically signed by the Microsoft Store or Apple App Store. macOS Gatekeeper warnings may appear until a Developer ID signing certificate and notarization are configured.
 
-## SeakR fiókközpont – valódi OAuth beállítása
-A `site/connect/` oldal Supabase Auth-ot használ PKCE folyamattal. Jelenleg a kliensoldali kezelő elkészült: szolgáltatói belépés, meglévő Seak-fiókhoz kapcsolás, kapcsolt azonosítók megjelenítése és leválasztása.
+## Android signing
 
-1. A Supabase projekt URL-je és publikus kulcsa már be van állítva a `site/connect/config.js` fájlban. Nyisd meg az Authentication beállításokat.
-2. A `site/connect/config.js` fájlban már szerepel a SeakR Supabase projekt URL-je és a publikus publishable kulcs. A `redirectUrl` üresen hagyható; ilyenkor az aktuális SeakR fiókközpont URL-je lesz használva.
-3. Az Authentication → URL Configuration résznél állítsd be a Site URL-t, és add hozzá az engedélyezett Redirect URLs listához a SeakR fiókközpont teljes URL-jét, például `https://SAJAT-OLDALAD/connect/`.
-   A SeakR natív Android/iOS alkalmazás új, egyedi visszatérési címét is engedélyezd: `hu.seak.seakr://oauth/` (ezt a Supabase Authentication → URL Configuration → Redirect URLs listájába add hozzá). A régi `hu.seakk.app://oauth/` cím a Seakk Lichess-belépéséhez tartozik. Az alkalmazás ezt használja a szolgáltatói belépés után; a weboldal továbbra is a HTTPS címet használja.
-4. A kívánt szolgáltatókhoz hozz létre OAuth alkalmazást a szolgáltató fejlesztői felületén. A szolgáltató által kért callback/redirect URI a Supabase projekt callback címe: `https://<project-ref>.supabase.co/auth/v1/callback` (a pontos értéket a Supabase Dashboard mutatja).
-5. A szolgáltatói Client ID és Client Secret értékeket a Supabase Dashboard megfelelő provider beállításába másold, ne a weboldal kódjába.
-6. Fiók-összekapcsoláshoz engedélyezd a Supabase Authentication identity linking funkcióját. A kézi összekapcsolás a Supabase dokumentációja szerint béta funkció lehet.
+The debug APK is intended for development and cannot be uploaded to the Play Console as a production release. To build a signed Android App Bundle, configure these repository Actions secrets:
 
-A SeakR fiókközpontban jelenleg pontosan öt OAuth-szolgáltató szerepel: Google (`google`), GitHub (`github`), Discord (`discord`), Microsoft (`azure`) és Apple (`apple`). A kliensoldali belépés és a bejelentkezett fiókhoz kapcsolás Supabase Auth PKCE-folyamatot használ. A Microsoft belépés `openid email` scope-ot kér. A kód és a gombok elő vannak készítve, de a szolgáltatói OAuth-alkalmazásokat és a Client ID / Client Secret értékeket külön létre kell hozni, majd a Supabase Dashboard megfelelő provider beállításában rögzíteni. A SeakR visszatérési URL-je: `https://seakergg.github.io/SeakR/connect/`; a szolgáltatók callback URL-je: `https://byjgizbdkatasysihsgv.supabase.co/auth/v1/callback`. A Supabase Authentication → URL Configuration alatt a SeakR visszatérési URL-jét engedélyezni kell. A kézi Identity Linking béta funkció; csak akkor használd, ha ténylegesen szükség van különböző e-mail-című fiókok összekapcsolására.
+- `ANDROID_KEYSTORE_BASE64`
+- `ANDROID_KEYSTORE_PASSWORD`
+- `ANDROID_KEY_ALIAS`
+- `ANDROID_KEY_PASSWORD`
 
-**Biztonság:** csak a Supabase publikus anon/publishable kulcsa kerülhet a `config.js` fájlba. A `service_role` kulcs, OAuth client secret és más privát kulcs soha nem kerülhet kliensoldali fájlba. A szolgáltatói belépés önmagában nem ad névjegy- vagy üzenet-hozzáférést.
+Never commit a keystore or signing credentials to the repository.
 
+## Seakk and OAuth
 
-## SeakR közösség és privát chat
-A `/chat/` oldalon bejelentkezett felhasználók SeakR-profilt hozhatnak létre, más profilokra kereshetnek, és privát üzeneteket küldhetnek. Receptet a FoodSeak találati kártyájáról a „Megosztás SeakR chaten” gombbal lehet előkészíteni; sakkjátszmát a Seakk PGN-export ablakából lehet átadni. A megosztás a chatben küldés előtt ellenőrizhető.
+The Seakk web application and its Lichess PKCE flow remain under `site/seakk/`. Android handles the Seakk OAuth return URI `hu.seakk.app://oauth` separately from the SeakR application URI.
 
-**Adatbázis telepítése:** a `supabase/migrations/202612090001_seakr_profiles_chat.sql` teljes tartalmát futtasd le a Supabase Dashboard → SQL Editor felületén. Ez létrehozza a profil- és üzenettáblákat, az RLS-szabályokat és az új felhasználók profil-triggerét, valamint a már meglévő fiókok profiljait is feltölti. A profilok csak bejelentkezett felhasználók számára láthatók; az üzeneteket kizárólag a feladó és a címzett olvashatja.
+The SeakR account center uses Supabase Auth with PKCE for provider sign-in and account linking. The client includes Google, GitHub, Discord, Microsoft, and Apple provider flows, but each provider still requires its own OAuth application and configuration in the Supabase Dashboard. The client does not contain provider client secrets.
 
-A chathez a felhasználóknak ugyanabba a Supabase Auth projektbe kell belépniük. A chat 5 másodpercenként frissíti a megnyitott beszélgetést; a Supabase Realtime külön engedélyezése nem szükséges. A megosztott PGN és receptleírás az üzenet JSON-adatában tárolódik.
+For the SeakR account center, allow the following redirect URL in Supabase Authentication → URL Configuration:
 
+`https://seakergg.github.io/SeakR/connect/`
+
+The provider callback URL is:
+
+`https://byjgizbdkatasysihsgv.supabase.co/auth/v1/callback`
+
+Only the public Supabase anon/publishable key may be included in client-side configuration. Never expose a `service_role` key, OAuth client secret, or other private credential in frontend code.
+
+## FoodSeak search
+
+FoodSeak can display Google's embedded search experience. Google may restrict embedded results at any time. A stable, first-party results page requires a supported search API and a server-side integration.
+
+## SeakR account, chat, and communities
+
+The account center supports provider sign-in, linked identity management, and browser push subscription management. The private chat and community features use the configured Supabase Auth project.
+
+Database migrations are located in `supabase/migrations/`. Review and apply the required migrations in the Supabase SQL Editor before enabling the corresponding features. Row-level security policies restrict private messages to their participants and community actions to authorized roles.
+
+Community owners can assign or revoke admin and moderator roles. Invitations, invitation responses, and membership role changes can appear in the shared Social notification feed.
 
 ## SeakR AI
-A `/ai/` oldalon érhető el a privát AI-beszélgetési felület. A szerveres SeakR AI és a 3D szkenner felhős AI-korrekciója minden felhasználó saját OpenAI API-kulcsát használja; nincs közös, fejlesztői API-keret. A kulcsot első használat előtt az AI-beállításoknál kell megadni. A SeakR a kulcsot felhasználónként elkülönítve, titkosítva tárolja a Supabase Vaultban, és csak hitelesített szerveroldali Edge Function fér hozzá. A kulcs soha nem kerül a nyilvános klienskódba. A helyi WebGPU/Ollama módok nem használnak OpenAI API-keretet.
 
-A Communities modulban a közösségi adminisztrátorok és moderátorok felhasználónév alapján küldhetnek privát meghívót. A meghívott a Communities oldali Meghívásaim listában fogadhatja el vagy utasíthatja el; elfogadáskor a tagság szerveroldali triggerrel jön létre.
+The `/ai/` area provides the AI conversation interface. Server-side SeakR AI and cloud-assisted 3D scan correction use each user's own OpenAI API key. The key is stored per user in Supabase Vault and accessed only by authenticated server-side Edge Functions. It must never be embedded in public client code.
 
+Local WebGPU and Ollama modes do not use an OpenAI API key.
 
-### Communities invitation security
-Pending private invitations are visible to their recipient so the invitation inbox can display the community name and slug. The recipient can update only the `status` column (`accepted` or `declined`); invitation identity, target community, and timestamps are not writable by the recipient. Invitation creation is restricted to the required identity columns, with IDs and timestamps generated by the database.
+## Web Push notifications
 
+The account center manages browser push subscriptions per device. Subscription records are protected by row-level security. The `seakr-push` Edge Function handles subscription, unsubscription, test notifications, and delivery.
 
-### Community role administration
-Community owners can assign or revoke admin and moderator roles. Admins can manage moderators and members but cannot grant admin, edit another admin, or modify the owner. Membership role changes are performed through an authenticated RPC; direct membership-table updates are disabled. Owner records cannot be removed by other members, and admin removal is limited to moderators and members.
+VAPID private keys and webhook credentials belong in Supabase Vault. Never commit them to the repository or expose them to the browser. Push notifications require HTTPS and a supported browser. On iOS, install the web app to the Home Screen before enabling web push.
 
+## Development and validation
 
-### Unified community notifications
-Community invitations, invitation responses, and membership role changes now create entries in the shared Social notification feed. The notifications table carries an optional community reference and is included in Supabase Realtime; Social refreshes the signed-in user's notification list when a notification row changes. Existing follow, reaction, and comment notifications remain supported.
+Install the Node.js dependencies and run the project checks:
 
+```sh
+npm install
+node scripts/check-inline-js.mjs
+```
 
-### Recipe sharing and realtime chat
-Recipes can be prepared as a share in the Recipe Sharing module and sent to a selected SeakR profile through Chat. The recipient receives the recipe title, description, ingredients, and preparation steps in the conversation. Direct-message changes are delivered through Supabase Realtime, with row-level access remaining limited to the sender and recipient. The `seakr_messages` table is included in the `supabase_realtime` publication.\n\n
-### SeakR Web Push értesítések
-A SeakR fiókközpont Push értesítések panelje eszközönként kezeli a böngésző push-előfizetéseit. A feliratkozások a `seakr_push_subscriptions` táblában, RLS-sel védve tárolódnak; a böngésző csak a saját előfizetését kezelheti. A `seakr-push` Edge Function kezeli a feliratkozást, leiratkozást, tesztértesítést és a push-küldést. A privát VAPID-kulcs soha nem kerül a kliensbe vagy a repositoryba.
+The GitHub Actions workflow performs the platform builds. A successful repository commit alone does not mean that an Android, Windows, or macOS package has passed a device-level test.
 
-**Szerveroldali működés:** a VAPID-kulcsokat a Supabase Vault tárolja; a privát kulcs nem kerül a kliensbe, a repositoryba vagy a böngészőbe. A `seakr-push` Edge Function a korlátozott, service-role RPC-n keresztül olvassa ki őket. Az értesítések automatikus továbbítását a `20261211213000_dispatch_push_notifications.sql` migráció hozza létre: az új `seakr_notifications` rekordok aszinkron módon eljutnak a push Edge Functionhöz. A webhook-hitelesítő érték szintén Vaultban van, és nem szerepel a migrációban vagy a klienskódban.
+## Legal
 
-A felhasználó a SeakR fiókközpontban jelentkezzen be, nyissa meg a Push értesítések részt, és nyomja meg a „Push bekapcsolása” gombot. A böngésző engedélykérése csak erre a felhasználói műveletre jelenik meg. A „Tesztértesítés” gombbal ellenőrizhető a kézbesítés.
-
-A push kézbesítés HTTPS-t és támogatott böngészőt igényel. iOS-en a webalkalmazást a kezdőképernyőre kell telepíteni, és az értesítéseket onnan kell engedélyezni. A felhasználó minden eszközön külön kapcsolhatja be vagy ki az értesítéseket. A jelenlegi integráció a SeakR Social értesítéseit továbbítja; további modulok eseményei fokozatosan kapcsolhatók hozzá.
+- [Terms of Service](TERMS_OF_SERVICE.md)
+- [Privacy Policy](PRIVACY_POLICY.md)
