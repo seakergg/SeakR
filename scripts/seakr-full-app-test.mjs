@@ -167,6 +167,10 @@ for (const [browserName, engine] of browsers) {
             await page.locator('#close').click();
             const restoredFocus = await firstGame.evaluate(el => el === document.activeElement);
             add(browserName, route, 'game-dialog-focus-restore', restoredFocus ? 'PASS' : 'FAIL', 'Focus after closing returns to the game launcher card');
+            await firstGame.click();
+            await page.locator('#close').click();
+            const mouseRestoredFocus = await firstGame.evaluate(el => el === document.activeElement);
+            add(browserName, route, 'game-mouse-focus-restore', mouseRestoredFocus ? 'PASS' : 'FAIL', 'Mouse launch also restores focus to its launcher card');
             await firstGame.focus();
             await page.keyboard.press('Space');
             const spaceOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
