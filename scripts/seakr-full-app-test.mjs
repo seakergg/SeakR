@@ -179,6 +179,24 @@ for (const [browserName, engine] of browsers) {
             add(browserName, route, 'game-touch-swipe-snake', snakeTouchAction === 'none' ? 'PASS' : 'FAIL',
               'Snake canvas touch-action='+snakeTouchAction);
             await page.locator('#close').click();
+            await page.locator('#games .game[data-id="breakout"]').click();
+            const breakout = page.locator('#br');
+            const breakoutTouchAction = await breakout.evaluate(el => getComputedStyle(el).touchAction);
+            const breakoutBox = await breakout.boundingBox();
+            await breakout.dispatchEvent('pointerdown',{pointerId:9,pointerType:'touch',button:0,clientX:breakoutBox.x+70,clientY:breakoutBox.y+340});
+            await breakout.dispatchEvent('pointermove',{pointerId:9,pointerType:'touch',button:0,clientX:breakoutBox.x+100,clientY:breakoutBox.y+340});
+            const paddleX = Number(await breakout.getAttribute('data-paddle-x'));
+            add(browserName, route, 'game-touch-paddle-breakout', breakoutTouchAction === 'none' && Number.isFinite(paddleX) && paddleX < 100 ? 'PASS' : 'FAIL',
+              'Brick Breaker touch-action='+breakoutTouchAction+', paddleX='+paddleX);
+            await page.locator('#close').click();
+            await page.locator('#games .game[data-id="block"]').click();
+            const shapeButton = page.locator('#shapes [data-s]').first();
+            await shapeButton.dispatchEvent('pointerdown',{pointerId:10,pointerType:'touch',button:0,clientX:20,clientY:20});
+            await page.locator('#bb [data-i="0"]').dispatchEvent('pointerup',{pointerId:10,pointerType:'touch',button:0,clientX:20,clientY:20});
+            const blockPlaced = await page.locator('#bb [data-i="0"]').evaluate(el => el.classList.contains('on'));
+            add(browserName, route, 'game-touch-drag-block-blast', blockPlaced ? 'PASS' : 'FAIL',
+              'Dragging a shape onto the first valid board cell places it');
+            await page.locator('#close').click();
           }
         }
         if (route === 'workspace/') {
