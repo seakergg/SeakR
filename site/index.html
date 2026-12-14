@@ -590,7 +590,14 @@ run();
    if(routed||typeof rawUrl!=='string')return;
    try{
     const url=new URL(rawUrl);
-    if(url.protocol!=='hu.seak.seakr:'||url.hostname!=='oauth')return;
+    if(url.protocol!=='hu.seak.seakr:')return;
+    if(url.hostname==='widget'){
+     const routes={home:'./',chat:'./chat/',ai:'./ai/',games:'./minigames/'};
+     const target=routes[url.searchParams.get('route')];
+     if(target){routed=true;location.replace(target)}
+     return;
+    }
+    if(url.hostname!=='oauth')return;
     routed=true;
     if(url.searchParams.get('startTransfer')==='1')location.replace('./connect/?transfer=start');
     else location.replace('./connect/?oauth_url='+encodeURIComponent(rawUrl));
