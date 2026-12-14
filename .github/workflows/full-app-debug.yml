@@ -18,6 +18,93 @@ concurrency:
   group: seakr-full-debug-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  android-emulator-smoke:
+    name: Android debug build + emulator launch test
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install dependencies and build web assets
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Generate Android project and register SeakR native plugins
+        run: |
+          npx cap add android
+          mkdir -p android/app/src/main/java/hu/seak/seakr/plugins
+          cp native/android/InstalledAppsPlugin.java android/app/src/main/java/hu/seak/seakr/plugins/InstalledAppsPlugin.java
+          cp native/android/JarvisScanCapabilitiesPlugin.java android/app/src/main/java/hu/seak/seakr/plugins/JarvisScanCapabilitiesPlugin.java
+          cat > android/app/src/main/java/hu/seak/seakr/MainActivity.java <<'EOF'
+          package hu.seak.seakr;
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+          import hu.seak.seakr.plugins.InstalledAppsPlugin;
+          import hu.seak.seakr.plugins.JarvisScanCapabilitiesPlugin;
+          public class MainActivity extends BridgeActivity {
+              @Override public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(InstalledAppsPlugin.class);
+                  registerPlugin(JarvisScanCapabilitiesPlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("android/app/src/main/AndroidManifest.xml")
+          s=p.read_text()
+          perms='''<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+          <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+          <uses-permission android:name="android.permission.CAMERA" />'''
+          if 'ACCESS_FINE_LOCATION' not in s: s=s.replace('<application',perms+'\n    <application',1)
+          queries='''<queries><package android:name="com.whatsapp"/><package android:name="com.google.android.youtube"/><package android:name="com.android.chrome"/><package android:name="com.spotify.music"/><package android:name="com.discord"/><package android:name="com.google.android.gm"/><package android:name="com.google.android.apps.maps"/><package android:name="org.telegram.messenger"/><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>'''
+          if '<queries>' not in s: s=s.replace('<application',queries+'\n    <application',1)
+          p.write_text(s)
+          p=Path("android/variables.gradle")
+          s=p.read_text()
+          s2=re.sub(r'(minSdkVersion\s*=\s*)\d+',r'\g<1>24',s,count=1)
+          p.write_text(s2)
+          PY
+          npx cap sync android
+      - name: Build Android debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            mkdir -p test-results
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n hu.seak.seakr/.MainActivity
+            sleep 25
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'hu.seak.seakr'
+            if adb logcat -d -t 5000 | grep -E 'FATAL EXCEPTION|Process: hu.seak.seakr'; then
+              echo 'Android app crashed during launch'
+              exit 1
+            fi
+            adb exec-out screencap -p > test-results/android-emulator-home.png
+      - name: Upload Android emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seakr-android-emulator-evidence-${{ github.run_number }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
   full-app-test:
     name: Build + cross-browser user simulation
     runs-on: ubuntu-latest
