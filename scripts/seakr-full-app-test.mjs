@@ -165,8 +165,8 @@ for (const [browserName, engine] of browsers) {
             const wrappedFocus = await page.evaluate(() => document.activeElement?.id);
             add(browserName, route, 'game-dialog-focus-trap', wrappedFocus === 'close' ? 'PASS' : 'FAIL', 'Tab from last dialog control wraps to close; focused='+wrappedFocus);
             await page.locator('#close').click();
-            const restoredFocus = await page.evaluate(() => document.activeElement?.getAttribute('data-id'));
-            add(browserName, route, 'game-dialog-focus-restore', restoredFocus === firstGame.getAttribute ? 'WARN' : (restoredFocus ? 'PASS' : 'FAIL'), 'Focus after closing returns to launcher; data-id='+restoredFocus);
+            const restoredFocus = await firstGame.evaluate(el => el === document.activeElement);
+            add(browserName, route, 'game-dialog-focus-restore', restoredFocus ? 'PASS' : 'FAIL', 'Focus after closing returns to the game launcher card');
             await firstGame.focus();
             await page.keyboard.press('Space');
             const spaceOpened = await page.locator('#play').evaluate(el => el.classList.contains('open'));
