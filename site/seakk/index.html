@@ -1243,8 +1243,6 @@ async function cloudJoinGame(id){
   if(row.status==='finished'&&G.mode==='p2p'&&!G.over){
    const result=row.result==='draw'?0:row.result==='white'?1:-1;
    end(result,'A játszma lezárult');
-  }else if(row.status==='abandoned'&&G.mode==='p2p'&&!G.over){
-   end(-G.human,'A játszma megszakadt');
   }
  });
  channel.subscribe(status=>{
