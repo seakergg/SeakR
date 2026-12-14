@@ -1,0 +1,74 @@
+name: SeakR — On-demand full app debug & user simulation
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag, or commit to test (defaults to the selected ref)
+        required: false
+        default: ''
+      include_accessibility:
+        description: Run WCAG accessibility scans on every module
+        type: boolean
+        required: true
+        default: true
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: seakr-full-debug-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  full-app-test:
+    name: Build + cross-browser user simulation
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout selected version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install project dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build production web app
+        run: npm run build
+      - name: Run existing static and security checks
+        run: |
+          node scripts/check-module-registry.cjs
+          node scripts/check-electron-sender-security.cjs
+          node scripts/check-inline-js.mjs
+          node scripts/check-notification-routing.mjs
+          node --check site/sw.js
+      - name: Install browser test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright @axe-core/playwright
+          npx playwright install --with-deps chromium firefox webkit
+      - name: Start local production-like web server
+        run: |
+          python3 -m http.server 4173 --directory site > /tmp/seakr-http.log 2>&1 &
+          echo $! > /tmp/seakr-http.pid
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:4173/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/seakr-http.log
+          exit 1
+      - name: Run cross-browser module, responsive and accessibility tests
+        env:
+          SEAKR_BASE_URL: http://127.0.0.1:4173/
+          SEAKR_REPORT_DIR: test-results
+          INCLUDE_ACCESSIBILITY: ${{ inputs.include_accessibility }}
+        run: node scripts/seakr-full-app-test.mjs
+      - name: Upload full test report and browser logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: seakr-full-app-test-report-${{ github.run_number }}
+          path: |
+            test-results/
+            /tmp/seakr-http.log
+          if-no-files-found: warn
+          retention-days: 30
