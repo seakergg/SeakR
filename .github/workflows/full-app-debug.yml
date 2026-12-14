@@ -169,6 +169,5 @@ jobs:
           name: seakr-full-app-test-report-${{ github.run_number }}
           path: |
             test-results/
-            test-results/
           if-no-files-found: warn
           retention-days: 30
