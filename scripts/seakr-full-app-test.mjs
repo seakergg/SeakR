@@ -253,13 +253,24 @@ for (const [browserName, engine] of browsers) {
         const mobile = await page.evaluate(() => ({width:document.documentElement.scrollWidth,viewport:document.documentElement.clientWidth}));
         if (mobile.width > mobile.viewport + 4) add(browserName, route, 'mobile-overflow', 'WARN', JSON.stringify(mobile));
         if (route === 'minigames/') {
-          const targets = await page.locator('.back,.pill,.btn,.close').evaluateAll(nodes => nodes.map(el => ({name:el.className, height:parseFloat(getComputedStyle(el).minHeight)})));
+          const targets = await page.locator('.back,.pill,.btn,.close,.favorite').evaluateAll(nodes => nodes.map(el => ({name:el.className, height:parseFloat(getComputedStyle(el).minHeight)})));
           const undersized = targets.filter(x => x.height < 44);
           const modalSizing = await page.locator('.modal').evaluate(el => ({maxHeight:getComputedStyle(el).maxHeight,overscroll:getComputedStyle(el).overscrollBehavior}));
           add(browserName, route, 'mobile-touch-target-size', undersized.length ? 'FAIL' : 'PASS',
             'Checked '+targets.length+' controls; below 44px: '+undersized.length);
           add(browserName, route, 'mobile-modal-safe-sizing', modalSizing.overscroll === 'contain' && modalSizing.maxHeight !== 'none' ? 'PASS' : 'FAIL',
             'Modal max-height='+modalSizing.maxHeight+', overscroll='+modalSizing.overscroll);
+          const firstCard = page.locator('#games .game[data-id]').first();
+          const favoriteGameId = await firstCard.getAttribute('data-id');
+          await firstCard.click();
+          await page.locator('#favorite').click();
+          const favoritePressed = await page.locator('#favorite').getAttribute('aria-pressed');
+          await page.locator('#close').click();
+          await page.locator('#filters [data-cat="Kedvencek"]').click();
+          const favoriteVisible = await page.locator('#games .game[data-id="'+favoriteGameId+'"]').count();
+          const favoritePersisted = await page.evaluate(() => JSON.parse(localStorage.getItem('seakr-minigames-favorites')||'[]'));
+          add(browserName, route, 'minigame-favorites', favoritePressed === 'true' && favoriteVisible === 1 && favoritePersisted.includes(favoriteGameId) ? 'PASS' : 'FAIL',
+            'Toggle, favorites filter and local persistence for '+favoriteGameId);
         }
         await page.setViewportSize({width:1365,height:900});
       } catch (e) {
