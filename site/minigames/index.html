@@ -128,7 +128,7 @@ const moduleIcons=[['dashboard','SeakR Központ'],['gaming','Gaming'],['chess','
 const faces=moduleIcons.map(([id,label])=>({id,label,svg:'<svg class="mah-icon" viewBox="0 0 128 128" role="img" aria-label="'+label+' modulikon"><use href="../assets/icons.svg#'+id+'"></use></svg>'}));
 const tiles=[];
 function addLayer(coords,z){coords.forEach(([x,y])=>tiles.push({x,y,z,face:null}))}
-addLayer([[0,0],[2,0],[1,0],...Array.from({length:45},(_,i)=>{const n=i+3;return [n%8,Math.floor(n/8)]})],0);
+addLayer([[0,0],[2,0],[1,0],...Array.from({length:56},(_,i)=>[i%8,Math.floor(i/8)]).filter(([x,y])=>!(y===0&&x<4)).slice(0,45)],0);
 addLayer(Array.from({length:16},(_,i)=>[2+i%4,1+Math.floor(i/4)]),1);
 addLayer(Array.from({length:6},(_,i)=>[3+i%2,2+Math.floor(i/2)]),2);
 addLayer([[3,3],[4,3]],3);
