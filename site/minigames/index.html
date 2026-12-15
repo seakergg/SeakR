@@ -138,7 +138,7 @@ const iconSet=[
 ['key','Kulcs','<circle cx="17" cy="19" r="9"/><path d="m24 25 16 16m-6-6 5-5m-10 0 5-5"/>'],
 ['moon','Hold','<path d="M37 9a19 19 0 1 0 2 28A17 17 0 0 1 37 9Z"/><path d="m12 13 2 3 3 1-3 2-2 3-2-3-3-2 3-1Z"/>']
 ];
-const faces=iconSet.map(x=>({id:x[0],label:x[1],svg:'<svg class="mah-icon" viewBox="0 0 48 48" role="img" aria-label="'+x[1]+' SeakR ikon"><g class="mah-icon-art">'+x[2]+'</g><path class="mah-icon-mark" d="m39 39 4 6h-8Z"/></svg>'})).sort(()=>Math.random()-.5),tiles=[],removed=new Set(),selected=[],moves=0;let locked=false;
+const faces=iconSet.map(x=>({id:x[0],label:x[1],svg:'<svg class="mah-icon" viewBox="0 0 48 48" role="img" aria-label="'+x[1]+' SeakR ikon"><g class="mah-icon-art">'+x[2]+'</g><path class="mah-icon-mark" d="m39 39 4 6h-8Z"/></svg>'})).sort(()=>Math.random()-.5);let tiles=[],removed=new Set(),selected=[],moves=0,locked=false;
 for(let y=0;y<4;y++){tiles.push({x:0,y,z:0,face:faces[y]},{x:4,y,z:0,face:faces[y]},{x:1,y,z:0,face:faces[y+4]},{x:3,y,z:0,face:faces[y+4]})}
 tiles.push({x:2,y:0,z:0,face:faces[8]},{x:2,y:1,z:0,face:faces[8]},{x:2,y:2,z:0,face:faces[9]},{x:2,y:3,z:0,face:faces[9]});
 tiles.push({x:1,y:1,z:1,face:faces[10]},{x:2,y:1,z:1,face:faces[10]},{x:1,y:2,z:1,face:faces[11]},{x:2,y:2,z:1,face:faces[11]});
