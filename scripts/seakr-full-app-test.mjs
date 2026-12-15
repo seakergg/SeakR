@@ -152,6 +152,8 @@ for (const [browserName, engine] of browsers) {
             const mahjongTiles = page.locator('#mah .mah-tile');
             const mahjongCount = await mahjongTiles.count();
             const mahjongBlocked = await page.locator('#mah .mah-tile.blocked:disabled').count();
+            const mahjongCoveredStart = await page.locator('#mah [data-i="2"]').isDisabled();
+            const mahjongFaceCounts = await page.locator('#mah .mah-tile[title]').evaluateAll(nodes => Object.values(nodes.reduce((acc,n)=>{acc[n.title]=(acc[n.title]||0)+1;return acc},{})));
             const guaranteedPair = (await page.locator('#mah [data-i="0"]').getAttribute('title')) === (await page.locator('#mah [data-i="1"]').getAttribute('title'));
             const mahjongSpriteIcons = await page.locator('#mah .mah-icon use[href*="../assets/icons.svg#"]').count();
             const mahjongLayers = await page.locator('#mah .mah-tile').evaluateAll(nodes => new Set(nodes.map(n => n.style.getPropertyValue('--z'))).size);
@@ -160,8 +162,8 @@ for (const [browserName, engine] of browsers) {
               mahjongSpriteIcons === 72 && mahjongNamedIcons === 72 ? 'PASS' : 'FAIL',
               'Expected 72 tiles using existing SeakR module sprite icons; sprite uses='+mahjongSpriteIcons+', named='+mahjongNamedIcons);
             add(browserName, route, 'mahjong-three-layer-layout',
-              mahjongCount === 72 && mahjongLayers === 4 && mahjongBlocked >= 20 && guaranteedPair ? 'PASS' : 'FAIL',
-              '72 tiles, 4 layers, blocked='+mahjongBlocked+', guaranteed opening pair='+guaranteedPair);
+              mahjongCount === 72 && mahjongLayers === 4 && mahjongBlocked >= 20 && guaranteedPair && mahjongCoveredStart && mahjongFaceCounts.every(n=>n===4) ? 'PASS' : 'FAIL',
+              '72 tiles, 4 layers, blocked='+mahjongBlocked+', guaranteed pair='+guaranteedPair+', covered tile blocked='+mahjongCoveredStart+', four copies per icon='+mahjongFaceCounts.every(n=>n===4));
             const mahjongTimer = await page.locator('#mah-time').innerText();
             add(browserName, route, 'mahjong-elapsed-timer',
               /^\d{2}:\d{2}$/.test(mahjongTimer) ? 'PASS' : 'FAIL',
