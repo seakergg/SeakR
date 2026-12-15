@@ -147,25 +147,30 @@ for (const [browserName, engine] of browsers) {
             }
           }
           if (browserName === 'chromium') {
-            // Game-specific rule and regression checks for the updated Minigames engine.
+            // Mahjong: three stacked layers, reused module sprite icons, accessible guaranteed opening pair.
             await page.locator('#games .game[data-id="mahjong"]').click();
             const mahjongTiles = page.locator('#mah .mah-tile');
             const mahjongCount = await mahjongTiles.count();
             const mahjongBlocked = await page.locator('#mah .mah-tile.blocked:disabled').count();
-            const guaranteedPair = (await page.locator('#mah [data-i="0"]').innerText()) === (await page.locator('#mah [data-i="1"]').innerText());
-            const mahjongCustomIcons = await page.locator('#mah .mah-icon').count();
+            const guaranteedPair = (await page.locator('#mah [data-i="0"]').getAttribute('title')) === (await page.locator('#mah [data-i="1"]').getAttribute('title'));
+            const mahjongSpriteIcons = await page.locator('#mah .mah-icon use[href*="../assets/icons.svg#"]').count();
+            const mahjongLayers = await page.locator('#mah .mah-tile').evaluateAll(nodes => new Set(nodes.map(n => n.style.getPropertyValue('--z'))).size);
             const mahjongNamedIcons = await page.locator('#mah .mah-tile[title]').count();
-            add(browserName, route, 'mahjong-seakr-custom-icons',
-              mahjongCustomIcons === 24 && mahjongNamedIcons === 24 ? 'PASS' : 'FAIL',
-              'Expected 24 inline SeakR SVG tiles with accessible names; SVGs='+mahjongCustomIcons+', named='+mahjongNamedIcons);
-            add(browserName, route, 'mahjong-solitaire-layout',
-              mahjongCount === 24 && mahjongBlocked === 12 && guaranteedPair ? 'PASS' : 'FAIL',
-              '24 layered tiles, 12 initially blocked, guaranteed accessible pair='+guaranteedPair+'; blocked='+mahjongBlocked);
+            add(browserName, route, 'mahjong-reuses-module-icons',
+              mahjongSpriteIcons === 36 && mahjongNamedIcons === 36 ? 'PASS' : 'FAIL',
+              'Expected 36 tiles using existing SeakR module sprite icons; sprite uses='+mahjongSpriteIcons+', named='+mahjongNamedIcons);
+            add(browserName, route, 'mahjong-three-layer-layout',
+              mahjongCount === 36 && mahjongLayers === 3 && mahjongBlocked >= 16 && guaranteedPair ? 'PASS' : 'FAIL',
+              '36 tiles, 3 layers, blocked='+mahjongBlocked+', guaranteed opening pair='+guaranteedPair);
+            const mahjongTimer = await page.locator('#mah-time').innerText();
+            add(browserName, route, 'mahjong-elapsed-timer',
+              /^\d{2}:\d{2}$/.test(mahjongTimer) ? 'PASS' : 'FAIL',
+              'Elapsed-time counter is visible: '+mahjongTimer);
             await page.locator('#mah [data-i="0"]').click();
             await page.locator('#mah [data-i="1"]').click();
             const mahjongPair = await page.locator('#pairs').innerText();
             add(browserName, route, 'mahjong-match-and-unlock',
-              mahjongPair === '1/12' && !(await page.locator('#mah [data-i="2"]').isDisabled()) ? 'PASS' : 'FAIL',
+              mahjongPair === '1/18' && !(await page.locator('#mah [data-i="2"]').isDisabled()) ? 'PASS' : 'FAIL',
               'Matching the two outer tiles removes the pair and unlocks the next tile; pairs='+mahjongPair);
             await page.locator('#close').click();
 
