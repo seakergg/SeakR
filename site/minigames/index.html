@@ -133,7 +133,7 @@ addLayer(Array.from({length:16},(_,i)=>[2+i%4,1+Math.floor(i/4)]),1);
 addLayer(Array.from({length:6},(_,i)=>[3+i%2,2+Math.floor(i/2)]),2);
 addLayer([[3,3],[4,3]],3);
 function shuffle(list){for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}return list}
-function assignFaces(indices){const pool=shuffle(faces.flatMap(face=>Array.from({length:4},()=>face)));shuffle(indices).forEach((index,i)=>tiles[index].face=pool[i])}
+function assignFaces(indices,initial=false){const pool=initial?shuffle(faces.flatMap(face=>Array.from({length:4},()=>face))):shuffle(indices.map(index=>tiles[index].face));shuffle(indices).forEach((index,i)=>tiles[index].face=pool[i])}
 let removed=new Set(),selected=[],moves=0,locked=false,startedAt=Date.now(),elapsedTimer=null;
 function covered(i){const t=tiles[i];return tiles.some((u,j)=>j!==i&&!removed.has(j)&&u.z>t.z&&u.x===t.x&&u.y===t.y)}
 function free(i){if(removed.has(i)||covered(i))return false;const t=tiles[i],left=tiles.findIndex((u,j)=>j!==i&&!removed.has(j)&&u.z===t.z&&u.x===t.x-1&&u.y===t.y),right=tiles.findIndex((u,j)=>j!==i&&!removed.has(j)&&u.z===t.z&&u.x===t.x+1&&u.y===t.y);return left<0||right<0}
@@ -144,7 +144,7 @@ function draw(){const board=$('#mah');board.innerHTML=tiles.map((t,i)=>{const go
 function hint(){for(let i=0;i<tiles.length;i++)if(free(i))for(let j=i+1;j<tiles.length;j++)if(free(j)&&tiles[i].face.id===tiles[j].face.id){msg('Tipp: '+tiles[i].face.label+' – két szabad lapka alkot párt.');const nodes=$('#mah').children;nodes[i]?.classList.add('good');nodes[j]?.classList.add('good');return}reshuffleRemaining();draw();msg('A továbblépéshez megkevertem a még lent lévő lapkákat.')}
 function finish(){if(elapsedTimer)clearGameInterval(elapsedTimer);msg('Győzelem! Mind a 36 párt megtaláltad '+formatTime()+' alatt.');completeGame(Math.max(30,900-moves*3))}
 $('#mah').onclick=e=>{const tile=e.target.closest('[data-i]');if(!tile)return;const i=Number(tile.dataset.i);if(!Number.isInteger(i)||locked||!free(i)||selected.includes(i))return;selected.push(i);draw();if(selected.length===2){moves++;const [a,b]=selected;if(tiles[a].face.id===tiles[b].face.id){removed.add(a);removed.add(b);selected.length=0;draw();if(removed.size===tiles.length)finish();else if(!movesLeft()){reshuffleRemaining();draw();msg('Megkevertem a szabadon maradt ikonokat, hogy ne akadjon el a parti.')}}else{locked=true;msg('Nem egyeznek. Próbálj másik párt!');gameTimeout(()=>{selected.length=0;locked=false;draw()},650)}}};
-$('#hint').onclick=hint;$('#reset').onclick=mahjong;assignFaces(tiles.map((_,i)=>i));if(!movesLeft())reshuffleRemaining();
+$('#hint').onclick=hint;$('#reset').onclick=mahjong;assignFaces(tiles.map((_,i)=>i),true);if(!movesLeft())reshuffleRemaining();
 shell('mahjong',base('72 lapka, négy egymásra épülő réteg és 36 pár. A felső lapkák takarják az alsókat; csak szabad oldallal rendelkező, felülről nem fedett lapkát választhatsz. A pálya automatikusan kever, ha elfogynának a lehetséges lépések.','<div class="scoreline"><span>Párok: <b id="pairs">0/36</b></span><span>Lépés: <b id="moves">0</b></span><span>Idő: <b id="mah-time">00:00</b></span></div><div class="mahjong-board" id="mah" aria-label="Négyrétegű Mahjong tábla"></div><div class="controls"><button class="btn" id="hint">Tipp / keverés</button><button class="btn" id="reset">Új elrendezés</button></div>'));
 draw();elapsedTimer=gameInterval(()=>{$('#mah-time').textContent=formatTime()},1000);
 }
