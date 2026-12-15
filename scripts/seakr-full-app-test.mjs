@@ -147,6 +147,53 @@ for (const [browserName, engine] of browsers) {
             }
           }
           if (browserName === 'chromium') {
+            // Game-specific rule and regression checks for the updated Minigames engine.
+            await page.locator('#games .game[data-id="mahjong"]').click();
+            const mahjongTiles = page.locator('#mah .mah-tile');
+            const mahjongCount = await mahjongTiles.count();
+            const mahjongBlocked = await page.locator('#mah .mah-tile.blocked:disabled').count();
+            const guaranteedPair = (await page.locator('#mah [data-i="0"]').innerText()) === (await page.locator('#mah [data-i="4"]').innerText());
+            add(browserName, route, 'mahjong-solitaire-layout',
+              mahjongCount === 20 && mahjongBlocked === 12 && guaranteedPair ? 'PASS' : 'FAIL',
+              '20 tiles, 12 initially blocked, guaranteed accessible pair='+guaranteedPair+'; blocked='+mahjongBlocked);
+            await page.locator('#mah [data-i="0"]').click();
+            await page.locator('#mah [data-i="4"]').click();
+            const mahjongPair = await page.locator('#pairs').innerText();
+            add(browserName, route, 'mahjong-match-and-unlock',
+              mahjongPair === '1/10' && !(await page.locator('#mah [data-i="1"]').isDisabled()) ? 'PASS' : 'FAIL',
+              'Matching the two outer tiles removes the pair and unlocks the next tile; pairs='+mahjongPair);
+            await page.locator('#close').click();
+
+            await page.locator('#games .game[data-id="mines"]').click();
+            await page.locator('#mine [data-i="0"]').click();
+            const firstMineCell = await page.locator('#mine [data-i="0"]').innerText();
+            add(browserName, route, 'minesweeper-first-click-safe',
+              firstMineCell !== '✹' ? 'PASS' : 'FAIL',
+              'The first revealed cell must never contain a mine; value='+firstMineCell);
+            await page.locator('#close').click();
+
+            await page.locator('#games .game[data-id="connect"]').click();
+            const connectColumns = await page.locator('#connect [data-col]').count();
+            add(browserName, route, 'connect-four-accessible-columns',
+              connectColumns === 7 ? 'PASS' : 'FAIL',
+              'Expected seven keyboard-accessible column buttons; found '+connectColumns);
+            await page.locator('#close').click();
+
+            await page.locator('#games .game[data-id="block"]').click();
+            const previews = await page.locator('#shapes .shape-preview').count();
+            await page.locator('#shapes [data-s]').first().click();
+            await page.locator('#bb [data-i="0"]').click();
+            const placedCells = await page.locator('#bb .cell.on').count();
+            const xpBeforeCompletion = await page.locator('#xpNote').innerText();
+            add(browserName, route, 'block-blast-shape-preview-and-placement',
+              previews === 3 && placedCells > 0 ? 'PASS' : 'FAIL',
+              'Shape previews='+previews+', placed cells='+placedCells);
+            add(browserName, route, 'block-blast-no-premature-xp',
+              !/XP jóváírva|XP szinkronizálása/.test(xpBeforeCompletion) ? 'PASS' : 'FAIL',
+              'Placing one block must not complete the game or award XP; status='+xpBeforeCompletion);
+            await page.locator('#close').click();
+          }
+          if (browserName === 'chromium') {
             const errorsBefore = results.filter(r => r.browser === browserName && r.route === route && r.kind === 'uncaught-js').length;
             await page.locator('#games .game[data-id="math"]').click();
             await page.locator('#close').click();
