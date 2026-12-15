@@ -153,6 +153,11 @@ for (const [browserName, engine] of browsers) {
             const mahjongCount = await mahjongTiles.count();
             const mahjongBlocked = await page.locator('#mah .mah-tile.blocked:disabled').count();
             const guaranteedPair = (await page.locator('#mah [data-i="0"]').innerText()) === (await page.locator('#mah [data-i="1"]').innerText());
+            const mahjongCustomIcons = await page.locator('#mah .mah-icon').count();
+            const mahjongNamedIcons = await page.locator('#mah .mah-tile[title]').count();
+            add(browserName, route, 'mahjong-seakr-custom-icons',
+              mahjongCustomIcons === 24 && mahjongNamedIcons === 24 ? 'PASS' : 'FAIL',
+              'Expected 24 inline SeakR SVG tiles with accessible names; SVGs='+mahjongCustomIcons+', named='+mahjongNamedIcons);
             add(browserName, route, 'mahjong-solitaire-layout',
               mahjongCount === 24 && mahjongBlocked === 12 && guaranteedPair ? 'PASS' : 'FAIL',
               '24 layered tiles, 12 initially blocked, guaranteed accessible pair='+guaranteedPair+'; blocked='+mahjongBlocked);
