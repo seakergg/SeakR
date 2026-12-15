@@ -157,11 +157,11 @@ for (const [browserName, engine] of browsers) {
             const mahjongLayers = await page.locator('#mah .mah-tile').evaluateAll(nodes => new Set(nodes.map(n => n.style.getPropertyValue('--z'))).size);
             const mahjongNamedIcons = await page.locator('#mah .mah-tile[title]').count();
             add(browserName, route, 'mahjong-reuses-module-icons',
-              mahjongSpriteIcons === 36 && mahjongNamedIcons === 36 ? 'PASS' : 'FAIL',
-              'Expected 36 tiles using existing SeakR module sprite icons; sprite uses='+mahjongSpriteIcons+', named='+mahjongNamedIcons);
+              mahjongSpriteIcons === 72 && mahjongNamedIcons === 72 ? 'PASS' : 'FAIL',
+              'Expected 72 tiles using existing SeakR module sprite icons; sprite uses='+mahjongSpriteIcons+', named='+mahjongNamedIcons);
             add(browserName, route, 'mahjong-three-layer-layout',
-              mahjongCount === 36 && mahjongLayers === 3 && mahjongBlocked >= 16 && guaranteedPair ? 'PASS' : 'FAIL',
-              '36 tiles, 3 layers, blocked='+mahjongBlocked+', guaranteed opening pair='+guaranteedPair);
+              mahjongCount === 72 && mahjongLayers === 4 && mahjongBlocked >= 20 && guaranteedPair ? 'PASS' : 'FAIL',
+              '72 tiles, 4 layers, blocked='+mahjongBlocked+', guaranteed opening pair='+guaranteedPair);
             const mahjongTimer = await page.locator('#mah-time').innerText();
             add(browserName, route, 'mahjong-elapsed-timer',
               /^\d{2}:\d{2}$/.test(mahjongTimer) ? 'PASS' : 'FAIL',
@@ -170,7 +170,7 @@ for (const [browserName, engine] of browsers) {
             await page.locator('#mah [data-i="1"]').click();
             const mahjongPair = await page.locator('#pairs').innerText();
             add(browserName, route, 'mahjong-match-and-unlock',
-              mahjongPair === '1/18' && !(await page.locator('#mah [data-i="2"]').isDisabled()) ? 'PASS' : 'FAIL',
+              mahjongPair === '1/36' && !(await page.locator('#mah [data-i="2"]').isDisabled()) ? 'PASS' : 'FAIL',
               'Matching the two outer tiles removes the pair and unlocks the next tile; pairs='+mahjongPair);
             await page.locator('#close').click();
 
