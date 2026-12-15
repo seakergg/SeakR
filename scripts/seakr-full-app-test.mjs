@@ -152,15 +152,15 @@ for (const [browserName, engine] of browsers) {
             const mahjongTiles = page.locator('#mah .mah-tile');
             const mahjongCount = await mahjongTiles.count();
             const mahjongBlocked = await page.locator('#mah .mah-tile.blocked:disabled').count();
-            const guaranteedPair = (await page.locator('#mah [data-i="0"]').innerText()) === (await page.locator('#mah [data-i="4"]').innerText());
+            const guaranteedPair = (await page.locator('#mah [data-i="0"]').innerText()) === (await page.locator('#mah [data-i="1"]').innerText());
             add(browserName, route, 'mahjong-solitaire-layout',
-              mahjongCount === 20 && mahjongBlocked === 12 && guaranteedPair ? 'PASS' : 'FAIL',
-              '20 tiles, 12 initially blocked, guaranteed accessible pair='+guaranteedPair+'; blocked='+mahjongBlocked);
+              mahjongCount === 24 && mahjongBlocked === 12 && guaranteedPair ? 'PASS' : 'FAIL',
+              '24 layered tiles, 12 initially blocked, guaranteed accessible pair='+guaranteedPair+'; blocked='+mahjongBlocked);
             await page.locator('#mah [data-i="0"]').click();
-            await page.locator('#mah [data-i="4"]').click();
+            await page.locator('#mah [data-i="1"]').click();
             const mahjongPair = await page.locator('#pairs').innerText();
             add(browserName, route, 'mahjong-match-and-unlock',
-              mahjongPair === '1/10' && !(await page.locator('#mah [data-i="1"]').isDisabled()) ? 'PASS' : 'FAIL',
+              mahjongPair === '1/12' && !(await page.locator('#mah [data-i="2"]').isDisabled()) ? 'PASS' : 'FAIL',
               'Matching the two outer tiles removes the pair and unlocks the next tile; pairs='+mahjongPair);
             await page.locator('#close').click();
 
