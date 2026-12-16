@@ -102,7 +102,7 @@ for (const [browserName, engine] of browsers) {
           add(browserName, route, 'daily-challenge-progress-ui', streakVisible && dailyAction ? 'PASS' : 'FAIL',
             'Daily challenge action and persistent streak indicator are present');
           const dailyLabel = await page.locator('#daily').innerText();
-          add(browserName, route, 'daily-challenge-label', /Napi kihívás|Mai kihívás teljesítve/.test(dailyLabel) ? 'PASS' : 'FAIL',
+          add(browserName, route, 'daily-challenge-label', /Daily challenge/.test(dailyLabel) ? 'PASS' : 'FAIL',
             'Daily challenge button has a user-facing state label: '+dailyLabel);
           if (await search.count()) {
             await search.fill('Wordle');
@@ -110,7 +110,7 @@ for (const [browserName, engine] of browsers) {
             add(browserName, route, 'game-search-filter', filtered === 1 ? 'PASS' : 'FAIL', 'Searching Wordle should show one card; detected '+filtered);
             await search.fill('');
           }
-          for (const category of ['Memória','Fejtörő']) {
+          for (const category of ['Memory','Brain Teaser']) {
             const filter = page.locator('#filters [data-cat="'+category+'"]');
             const exists = await filter.count();
             if (exists) await filter.click();
@@ -120,7 +120,7 @@ for (const [browserName, engine] of browsers) {
               exists && count > 0 && pressed === 'true' ? 'PASS' : 'FAIL',
               'Category button exists='+!!exists+', visible games='+count+', aria-pressed='+pressed);
           }
-          await page.locator('#filters [data-cat="Mind"]').click();
+          await page.locator('#filters [data-cat="Strategy"]').click();
           // Exercise every game launcher without completing rounds or awarding XP.
           for (const id of gameIds) {
             try {
@@ -147,7 +147,7 @@ for (const [browserName, engine] of browsers) {
             }
           }
           if (browserName === 'chromium') {
-            // Mahjong: three stacked layers, reused module sprite icons, accessible guaranteed opening pair.
+            // Mahjong: four stacked layers, reused module sprite icons, accessible guaranteed opening pair.
             await page.locator('#games .game[data-id="mahjong"]').click();
             const mahjongTiles = page.locator('#mah .mah-tile');
             const mahjongCount = await mahjongTiles.count();
@@ -332,7 +332,7 @@ for (const [browserName, engine] of browsers) {
           await page.locator('#favorite').click();
           const favoritePressed = await page.locator('#favorite').getAttribute('aria-pressed');
           await page.locator('#close').click();
-          await page.locator('#filters [data-cat="Kedvencek"]').click();
+          await page.locator('#filters [data-cat="Favorites"]').click();
           const favoriteVisible = await page.locator('#games .game[data-id="'+favoriteGameId+'"]').count();
           const favoritePersisted = await page.evaluate(() => JSON.parse(localStorage.getItem('seakr-minigames-favorites')||'[]'));
           add(browserName, route, 'minigame-favorites', favoritePressed === 'true' && favoriteVisible === 1 && favoritePersisted.includes(favoriteGameId) ? 'PASS' : 'FAIL',
