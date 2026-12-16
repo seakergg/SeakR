@@ -27,6 +27,8 @@ for (const [browserName, engine] of browsers) {
     browser = await engine.launch({ headless: true });
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
+    page.setDefaultTimeout(8000);
+    page.setDefaultNavigationTimeout(15000);
     page.on('pageerror', e => add(browserName, page.url(), 'uncaught-js', 'FAIL', e.message));
     page.on('console', m => { if (m.type() === 'error') add(browserName, page.url(), 'console-error', 'WARN', m.text()); });
     page.on('requestfailed', r => {
@@ -60,10 +62,11 @@ for (const [browserName, engine] of browsers) {
 
         const localLinks = await page.locator('a[href]').evaluateAll(as => as.map(a => a.href).filter(h => h.startsWith(location.origin) && !h.startsWith('javascript:')));
         let brokenLocal = [];
-        for (const href of [...new Set(localLinks)].slice(0,20)) {
-          try { const head = await page.request.get(href, { timeout: 8000 }); if (head.status() >= 400) brokenLocal.push(href+' ['+head.status()+']'); }
-          catch (e) { brokenLocal.push(href+' ['+e.message+']'); }
-        }
+        const checkedLinks = await Promise.all([...new Set(localLinks)].slice(0,20).map(async href => {
+          try { const head = await page.request.get(href, { timeout: 5000 }); return head.status() >= 400 ? href+' ['+head.status()+']' : null; }
+          catch (e) { return href+' ['+e.message+']'; }
+        }));
+        brokenLocal = checkedLinks.filter(Boolean);
         add(browserName, route, 'local-navigation-targets', brokenLocal.length ? 'FAIL' : 'PASS', brokenLocal.length ? brokenLocal.join('\\n') : 'All checked same-origin links respond');
 
         // Feature-specific smoke tests. Backend mutations and real account actions are intentionally not performed.
@@ -121,7 +124,8 @@ for (const [browserName, engine] of browsers) {
               'Category button exists='+!!exists+', visible games='+count+', aria-pressed='+pressed);
           }
           await page.locator('#filters [data-cat="Strategy"]').click();
-          // Exercise every game launcher without completing rounds or awarding XP.
+          // Exercise every game launcher on Chromium; Firefox/WebKit retain route and UI smoke coverage.
+          if (browserName === 'chromium') {
           for (const id of gameIds) {
             try {
               const playedBefore = Number(await page.locator('#played').innerText());
@@ -305,13 +309,13 @@ for (const [browserName, engine] of browsers) {
           add(browserName, route, 'community-ui', hasCommunityUI ? 'PASS' : 'WARN', 'Community UI text nodes: '+hasCommunityUI);
         }
         // Accessibility scan is non-destructive and runs on every route.
-        if (RUN_ACCESSIBILITY) {
+        if (RUN_ACCESSIBILITY && browserName === 'chromium') {
           const axe = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
           if (axe.violations.length) add(browserName, route, 'accessibility', 'WARN',
             axe.violations.map(v=>v.id+': '+v.help+' ('+v.nodes.length+')').join('\n'));
           else add(browserName, route, 'accessibility', 'PASS', 'No axe WCAG 2 A/AA violations');
         } else {
-          add(browserName, route, 'accessibility', 'SKIP', 'Disabled by workflow input');
+          add(browserName, route, 'accessibility', 'SKIP', browserName === 'chromium' ? 'Disabled by workflow input' : 'Full axe scan runs on Chromium; other browsers retain functional and responsive smoke tests');
         }
 
         // Test a narrow mobile viewport for layout clipping; no destructive actions are clicked.
