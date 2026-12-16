@@ -288,6 +288,7 @@ for (const [browserName, engine] of browsers) {
               'Dragging a shape onto the first valid board cell places it');
             await page.locator('#close').click();
           }
+          }
         }
         if (route === 'workspace/') {
           const editors = await page.locator('textarea, [contenteditable=true], .monaco-editor').count();
