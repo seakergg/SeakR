@@ -124,6 +124,8 @@ for (const [browserName, engine] of browsers) {
               'Category button exists='+!!exists+', visible games='+count+', aria-pressed='+pressed);
           }
           await page.locator('#filters [data-cat="Strategy"]').click();
+          // Restore the full catalog before launching every game; filtered-out cards are intentionally absent from the DOM.
+          await page.locator('#filters [data-cat="All"]').click();
           // Exercise every game launcher on Chromium; Firefox/WebKit retain route and UI smoke coverage.
           if (browserName === 'chromium') {
           for (const id of gameIds) {
