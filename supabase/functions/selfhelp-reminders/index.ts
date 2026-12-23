@@ -3,7 +3,7 @@ import webpush from "npm:web-push@3.6.7";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://seakergg.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-selfhelp-cron-secret, x-selfhelp-device-id",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
