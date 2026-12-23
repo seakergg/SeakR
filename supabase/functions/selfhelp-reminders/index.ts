@@ -196,6 +196,11 @@ Deno.serve(async (req: Request) => {
     const device = await requireDevice(req);
     if (!device) return json({ error: "Érvénytelen vagy hiányzó eszközazonosító." }, 401);
 
+    if (action === "delete-device") {
+      const { error } = await admin.from("selfhelp_devices").delete().eq("id", device.id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
     if (action === "config") {
       const config = await vapid();
       return json({ configured: true, publicKey: config.publicKey });
